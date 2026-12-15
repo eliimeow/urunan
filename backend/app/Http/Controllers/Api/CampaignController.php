@@ -41,9 +41,10 @@ class CampaignController extends Controller
         if ($request->filled('search')) {
             $search = trim($request->string('search')->toString());
             if ($search !== '') {
-                $query->where(function ($q) use ($search) {
-                    $q->where('title', 'like', "%{$search}%")
-                        ->orWhere('short_description', 'like', "%{$search}%");
+                $needle = '%' . mb_strtolower($search) . '%';
+                $query->where(function ($q) use ($needle) {
+                    $q->whereRaw('LOWER(title) LIKE ?', [$needle])
+                        ->orWhereRaw('LOWER(short_description) LIKE ?', [$needle]);
                 });
             }
         }
@@ -71,7 +72,7 @@ class CampaignController extends Controller
             $rows = DB::table('donations as d')
                 ->join('users as u', 'u.id', '=', 'd.user_id')
                 ->where('d.status', 'paid')
-                ->where('d.is_anonymous', 0)
+                ->where('d.is_anonymous', false)
                 ->whereBetween('d.paid_at', [$start, $end])
                 ->groupBy('u.id', 'u.name')
                 ->selectRaw('u.id as user_id, u.name as donor_name, SUM(d.amount) as total_donated, COUNT(*) as donations_count, MAX(d.paid_at) as last_donated_at')

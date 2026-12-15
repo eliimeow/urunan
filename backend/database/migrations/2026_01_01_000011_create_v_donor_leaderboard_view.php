@@ -20,7 +20,7 @@ return new class extends Migration
             FROM donations d
             JOIN users u ON u.id = d.user_id
             WHERE d.status = 'paid'
-              AND d.is_anonymous = 0
+              AND d.is_anonymous = FALSE
             GROUP BY u.id, u.name
         SQL);
     }

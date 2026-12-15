@@ -32,7 +32,7 @@ class AdminController extends Controller
     public function studentProfiles(Request $request): JsonResponse
     {
         $query = StudentProfile::with('user:id,name,email,phone,role')
-            ->orderByRaw("FIELD(verification_status, 'pending', 'rejected', 'approved')")
+            ->orderByRaw("CASE verification_status WHEN 'pending' THEN 1 WHEN 'rejected' THEN 2 WHEN 'approved' THEN 3 ELSE 4 END")
             ->orderByDesc('updated_at');
 
         if ($request->filled('status')) {
@@ -103,7 +103,7 @@ class AdminController extends Controller
             'user.studentProfile:user_id,nim,university,verification_status',
             'documents:id,campaign_id,type,title,mime_type,file_size',
         ])
-            ->orderByRaw("FIELD(status, 'pending_review', 'active', 'draft', 'rejected', 'completed', 'closed')")
+            ->orderByRaw("CASE status WHEN 'pending_review' THEN 1 WHEN 'active' THEN 2 WHEN 'draft' THEN 3 WHEN 'rejected' THEN 4 WHEN 'completed' THEN 5 WHEN 'closed' THEN 6 ELSE 7 END")
             ->orderByDesc('created_at');
 
         if ($request->filled('status')) {
@@ -166,7 +166,7 @@ class AdminController extends Controller
             'campaign:id,title,slug,user_id,collected_amount',
             'campaign.user:id,name,email',
         ])
-            ->orderByRaw("FIELD(status, 'pending', 'processed', 'failed')")
+            ->orderByRaw("CASE status WHEN 'pending' THEN 1 WHEN 'processed' THEN 2 WHEN 'failed' THEN 3 ELSE 4 END")
             ->orderByDesc('created_at');
 
         if ($request->filled('status')) {
@@ -235,7 +235,7 @@ class AdminController extends Controller
     public function reports(Request $request): JsonResponse
     {
         $query = Report::with(['campaign:id,title,slug,status'])
-            ->orderByRaw("FIELD(status, 'open', 'investigating', 'resolved', 'dismissed')")
+            ->orderByRaw("CASE status WHEN 'open' THEN 1 WHEN 'investigating' THEN 2 WHEN 'resolved' THEN 3 WHEN 'dismissed' THEN 4 ELSE 5 END")
             ->orderByDesc('created_at');
 
         return response()->json(['reports' => $query->get()]);
