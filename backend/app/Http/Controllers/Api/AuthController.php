@@ -86,7 +86,7 @@ class AuthController extends Controller
 
     public function googleCallback(): RedirectResponse
     {
-        $frontendUrl = rtrim(config('app.frontend_url', env('FRONTEND_URL', 'http://localhost:3000')), '/');
+        $frontendUrl = rtrim((string) config('app.frontend_url'), '/');
 
         try {
             $googleUser = Socialite::driver('google')->stateless()->user();

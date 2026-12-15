@@ -48,7 +48,7 @@ class DonationController extends Controller
             'expired_at' => now()->addHours(24),
         ]);
 
-        $frontendUrl = rtrim(env('FRONTEND_URL', 'http://localhost:3000'), '/');
+        $frontendUrl = rtrim((string) config('app.frontend_url'), '/');
 
         $payload = [
             'transaction_details' => [
