@@ -40,7 +40,10 @@ return new class extends Migration
             $table->index(['status', 'is_anonymous', 'paid_at', 'user_id', 'amount'], 'donations_leaderboard_period_index');
         });
 
-        DB::statement('ALTER TABLE donations ADD CONSTRAINT chk_donation_amount CHECK (amount >= 1000)');
+        // SQLite (dipakai saat testing) tidak mendukung ADD CONSTRAINT
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement('ALTER TABLE donations ADD CONSTRAINT chk_donation_amount CHECK (amount >= 1000)');
+        }
     }
 
     public function down(): void

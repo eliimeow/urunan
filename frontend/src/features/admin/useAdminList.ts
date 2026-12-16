@@ -1,0 +1,34 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getErrorMessage } from "@/lib/errors";
+import type { Page } from "@/types";
+
+/** Memuat satu halaman daftar admin. `fetchPage` harus stabil, misalnya fungsi dari api.ts. */
+export function useAdminList<T>(fetchPage: (page: number) => Promise<Page<T>>) {
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<Page<T> | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const latestRequest = useRef(0);
+
+  const reload = useCallback(async () => {
+    // Abaikan respons lama bila halaman sudah berganti sebelum selesai dimuat
+    const request = ++latestRequest.current;
+    setLoading(true);
+    try {
+      const result = await fetchPage(page);
+      if (request !== latestRequest.current) return;
+      setData(result);
+      setError(null);
+    } catch (err) {
+      if (request !== latestRequest.current) return;
+      setError(getErrorMessage(err, "Gagal memuat data."));
+    }
+    setLoading(false);
+  }, [fetchPage, page]);
+
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  return { items: data?.items ?? [], meta: data?.meta ?? null, loading, error, setPage, reload };
+}

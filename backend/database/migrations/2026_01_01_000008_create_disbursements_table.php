@@ -31,7 +31,10 @@ return new class extends Migration
             $table->index('campaign_id', 'disbursements_campaign_index');
         });
 
-        DB::statement('ALTER TABLE disbursements ADD CONSTRAINT chk_disb_amount CHECK (amount > 0)');
+        // SQLite (dipakai saat testing) tidak mendukung ADD CONSTRAINT
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement('ALTER TABLE disbursements ADD CONSTRAINT chk_disb_amount CHECK (amount > 0)');
+        }
     }
 
     public function down(): void

@@ -1,0 +1,175 @@
+<?php
+
+namespace App\Services\Campaign;
+
+use App\Exceptions\ApiException;
+use App\Models\Campaign;
+use App\Models\CampaignDocument;
+use App\Models\CampaignUpdate;
+use App\Models\Donation;
+use App\Models\User;
+use App\Services\Support\FileStorage;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Str;
+
+class CampaignService
+{
+    private const PER_PAGE = 12;
+    private const RECENT_DONATIONS_LIMIT = 30;
+
+    public function __construct(private FileStorage $files)
+    {
+    }
+
+    /** Daftar kampanye publik dengan filter kategori, pencarian, dan unggulan. */
+    public function browse(?string $categorySlug, ?string $search, bool $featuredOnly): LengthAwarePaginator
+    {
+        $search = trim((string) $search);
+
+        return Campaign::with([
+            'category:id,name,slug,icon',
+            'user:id,name,avatar',
+            'user.studentProfile:user_id,university,major,verification_status',
+        ])
+            ->whereIn('status', Campaign::PUBLIC_STATUSES)
+            ->when($categorySlug !== null, fn ($query) => $query
+                ->whereHas('category', fn ($category) => $category->where('slug', $categorySlug)))
+            ->when($search !== '', function ($query) use ($search) {
+                $needle = '%' . mb_strtolower($search) . '%';
+                $query->where(fn ($match) => $match
+                    ->whereRaw('LOWER(title) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(short_description) LIKE ?', [$needle]));
+            })
+            ->when($featuredOnly, fn ($query) => $query->where('is_featured', true))
+            ->orderByDesc('is_featured')
+            ->orderByDesc('published_at')
+            ->paginate(self::PER_PAGE);
+    }
+
+    /** Kampanye yang belum lolos peninjauan dianggap tidak ada bagi selain pemilik dan admin. */
+    public function findVisibleBySlug(string $slug, ?User $viewer): Campaign
+    {
+        $campaign = Campaign::with([
+            'category:id,name,slug,icon',
+            'user:id,name,avatar',
+            'user.studentProfile:user_id,university,faculty,major,verification_status',
+            'updates',
+            'documents:id,campaign_id,type,title,mime_type,file_size,created_at',
+        ])->where('slug', $slug)->first();
+
+        if (!$campaign || !$campaign->isVisibleTo($viewer)) {
+            throw new ApiException('Kampanye tidak ditemukan.', 404);
+        }
+
+        return $campaign;
+    }
+
+    /** @return Collection<int, Donation> */
+    public function recentDonations(Campaign $campaign): Collection
+    {
+        return Donation::with('user:id,name,avatar')
+            ->where('campaign_id', $campaign->id)
+            ->where('status', Donation::STATUS_PAID)
+            ->orderByDesc('paid_at')
+            ->limit(self::RECENT_DONATIONS_LIMIT)
+            ->get();
+    }
+
+    /** @return Collection<int, Campaign> */
+    public function ownedBy(User $user): Collection
+    {
+        return Campaign::with([
+            'category:id,name,slug',
+            'documents:id,campaign_id,type,title,mime_type,file_size,created_at',
+            'disbursements:id,campaign_id,amount,platform_fee,bank_name,account_holder,status,proof_path,note,processed_at,created_at',
+        ])
+            ->where('user_id', $user->id)
+            ->orderByDesc('created_at')
+            ->get();
+    }
+
+    /** @param  array<string, mixed>  $data  Data tervalidasi dari StoreCampaignRequest */
+    public function create(User $owner, array $data, ?UploadedFile $cover, bool $submitForReview): Campaign
+    {
+        $campaign = Campaign::create([
+            'user_id' => $owner->id,
+            'category_id' => $data['category_id'],
+            'title' => $data['title'],
+            'slug' => $this->generateSlug($data['title']),
+            'short_description' => $data['short_description'],
+            'story' => $data['story'],
+            'cover_image' => $cover ? $this->storeCover($cover) : null,
+            'target_amount' => $data['target_amount'],
+            'deadline_at' => $data['deadline_at'],
+            'status' => $submitForReview ? Campaign::STATUS_PENDING_REVIEW : Campaign::STATUS_DRAFT,
+        ]);
+
+        return $campaign->load('category:id,name,slug');
+    }
+
+    /** @param  array<string, mixed>  $data  Data tervalidasi dari UpdateCampaignRequest */
+    public function update(Campaign $campaign, array $data, ?UploadedFile $cover): Campaign
+    {
+        if ($cover) {
+            $data['cover_image'] = $this->storeCover($cover);
+        }
+
+        // Kampanye yang ditolak otomatis diajukan ulang setelah diperbaiki
+        if ($campaign->status === Campaign::STATUS_REJECTED) {
+            $data['status'] = Campaign::STATUS_PENDING_REVIEW;
+            $data['rejection_reason'] = null;
+        }
+
+        $campaign->update($data);
+
+        return $campaign->fresh();
+    }
+
+    public function submitForReview(Campaign $campaign): Campaign
+    {
+        if (!in_array($campaign->status, Campaign::SUBMITTABLE_STATUSES, true)) {
+            throw new ApiException('Hanya kampanye draft atau ditolak yang dapat diajukan ulang.');
+        }
+
+        $campaign->update([
+            'status' => Campaign::STATUS_PENDING_REVIEW,
+            'rejection_reason' => null,
+        ]);
+
+        return $campaign->fresh();
+    }
+
+    public function addDocument(Campaign $campaign, UploadedFile $file, string $type, ?string $title): CampaignDocument
+    {
+        return CampaignDocument::create([
+            'campaign_id' => $campaign->id,
+            'type' => $type,
+            'title' => $title ?? $file->getClientOriginalName(),
+            'file_path' => $this->files->storePrivate($file, "campaign-documents/{$campaign->id}"),
+            'mime_type' => $file->getClientMimeType(),
+            'file_size' => $file->getSize(),
+        ]);
+    }
+
+    public function addUpdate(Campaign $campaign, string $title, string $content, ?UploadedFile $image): CampaignUpdate
+    {
+        return CampaignUpdate::create([
+            'campaign_id' => $campaign->id,
+            'title' => $title,
+            'content' => $content,
+            'image' => $image ? $this->files->storePublic($image, 'campaigns/updates') : null,
+        ]);
+    }
+
+    private function storeCover(UploadedFile $cover): string
+    {
+        return $this->files->storePublic($cover, 'campaigns/covers');
+    }
+
+    private function generateSlug(string $title): string
+    {
+        return Str::slug($title) . '-' . Str::lower(Str::random(5));
+    }
+}

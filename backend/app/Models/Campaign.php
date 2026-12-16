@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\OrdersByPriority;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,7 +10,23 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Campaign extends Model
 {
-    use SoftDeletes;
+    use OrdersByPriority, SoftDeletes;
+
+    public const STATUS_DRAFT = 'draft';
+    public const STATUS_PENDING_REVIEW = 'pending_review';
+    public const STATUS_ACTIVE = 'active';
+    public const STATUS_COMPLETED = 'completed';
+    public const STATUS_CLOSED = 'closed';
+    public const STATUS_REJECTED = 'rejected';
+
+    /** Status yang tampil di halaman publik. */
+    public const PUBLIC_STATUSES = [self::STATUS_ACTIVE, self::STATUS_COMPLETED];
+
+    /** Belum lolos peninjauan: hanya terlihat oleh pemilik dan admin. */
+    public const HIDDEN_STATUSES = [self::STATUS_DRAFT, self::STATUS_PENDING_REVIEW, self::STATUS_REJECTED];
+
+    /** Status yang boleh diajukan (ulang) untuk ditinjau admin. */
+    public const SUBMITTABLE_STATUSES = [self::STATUS_DRAFT, self::STATUS_REJECTED];
 
     protected $fillable = [
         'user_id',
@@ -32,6 +49,9 @@ class Campaign extends Model
     ];
 
     protected $casts = [
+        'user_id' => 'integer',
+        'category_id' => 'integer',
+        'reviewed_by' => 'integer',
         'target_amount' => 'integer',
         'collected_amount' => 'integer',
         'donors_count' => 'integer',
@@ -79,5 +99,26 @@ class Campaign extends Model
     public function reports(): HasMany
     {
         return $this->hasMany(Report::class);
+    }
+
+    public function isOwnedBy(User $user): bool
+    {
+        return $this->user_id === $user->id;
+    }
+
+    public function isVisibleTo(?User $user): bool
+    {
+        return !in_array($this->status, self::HIDDEN_STATUSES, true)
+            || ($user !== null && ($this->isOwnedBy($user) || $user->isAdmin()));
+    }
+
+    /** Dana terkumpul dikurangi pencairan yang sedang menunggu atau sudah diproses. */
+    public function availableBalance(): int
+    {
+        $reserved = $this->disbursements()
+            ->whereIn('status', Disbursement::RESERVING_STATUSES)
+            ->sum('amount');
+
+        return max(0, $this->collected_amount - (int) $reserved);
     }
 }

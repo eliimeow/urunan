@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Models\Donation;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * Donasi yang tampil di halaman publik. Nama donatur anonim disamarkan.
+ *
+ * @mixin Donation
+ */
+class PublicDonationResource extends JsonResource
+{
+    public function toArray($request): array
+    {
+        return [
+            'id' => $this->id,
+            'donor_name' => $this->is_anonymous ? 'Hamba Allah' : ($this->user->name ?? 'Donatur'),
+            'is_anonymous' => $this->is_anonymous,
+            'amount' => $this->amount,
+            'message' => $this->message,
+            'paid_at' => $this->paid_at,
+        ];
+    }
+}

@@ -1,0 +1,112 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Disbursement;
+use App\Models\StudentProfile;
+use App\Services\Disbursement\DisbursementService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\CreatesDomainData;
+use Tests\TestCase;
+
+class StudentTest extends TestCase
+{
+    use CreatesDomainData, RefreshDatabase;
+
+    private const PROFILE = [
+        'nim' => '123', 'university' => 'UTM', 'major' => 'TI',
+        'bank_name' => 'BCA', 'account_number' => '987654', 'account_holder' => 'Budi',
+    ];
+
+    public function test_submit_profile_and_resubmit_keeps_files(): void
+    {
+        Storage::fake('local');
+        $user = $this->actingAsUser($this->makeUser());
+        $this->getJson('/api/student/profile')->assertOk()->assertExactJson(['profile' => null]);
+        $this->postJson('/api/student/profile', self::PROFILE)->assertJsonValidationErrors(['ktm', 'selfie']);
+
+        $this->post('/api/student/profile', self::PROFILE + ['ktm' => $this->fakeImage(), 'selfie' => $this->fakeImage()], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('message', 'Pengajuan verifikasi mahasiswa berhasil dikirim.')
+            ->assertJsonPath('profile.verification_status', 'pending')
+            ->assertJsonMissingPath('profile.account_number')
+            ->assertJsonMissingPath('profile.ktm_path');
+
+        $profile = StudentProfile::firstOrFail();
+        $this->assertSame('987654', $profile->account_number);
+        $this->assertStringStartsWith("private/student-kyc/{$user->id}/", $profile->ktm_path);
+        $profile->update(['verification_status' => 'rejected', 'rejection_reason' => 'Buram', 'reviewed_at' => now()]);
+
+        $this->actingAsUser($user->fresh());
+        $this->postJson('/api/student/profile', ['major' => 'SI'] + self::PROFILE)->assertOk();
+        $updated = $profile->fresh();
+        $this->assertSame(
+            ['SI', 'pending', null, null, $profile->ktm_path],
+            [$updated->major, $updated->verification_status, $updated->rejection_reason, $updated->reviewed_at, $updated->ktm_path]
+        );
+    }
+
+    public function test_nim_is_unique_per_university(): void
+    {
+        $this->makeProfile($this->makeUser('student'), ['nim' => '123', 'university' => 'UTM']);
+        $this->actingAsRole('donor');
+
+        $this->postJson('/api/student/profile', self::PROFILE)->assertJsonValidationErrors('university');
+    }
+
+    public function test_request_disbursement_respects_available_balance(): void
+    {
+        $owner = $this->verifiedStudent();
+        $campaign = $this->makeCampaign($owner, ['collected_amount' => 100000]);
+        $url = "/api/campaigns/{$campaign->id}/disbursements";
+        $this->actingAsUser($owner);
+
+        $this->postJson($url, ['amount' => 70000, 'note' => 'Obat'])->assertCreated()
+            ->assertJsonPath('message', 'Permintaan pencairan dana berhasil diajukan.')
+            ->assertJsonPath('disbursement.status', 'pending')
+            ->assertJsonPath('disbursement.bank_name', 'BCA');
+        $this->postJson($url, ['amount' => 30001])->assertStatus(422)->assertJsonValidationErrors('amount');
+        $this->postJson($url, ['amount' => 9999])->assertStatus(422)->assertJsonValidationErrors('amount');
+
+        Disbursement::query()->update(['amount' => 95000]);
+        $this->postJson($url, ['amount' => 10000])->assertStatus(422)
+            ->assertExactJson(['message' => 'Saldo tersedia untuk dicairkan hanya Rp 5.000']);
+
+        // Pencairan yang gagal tidak mengurangi saldo
+        Disbursement::query()->update(['status' => 'failed']);
+        $this->postJson($url, ['amount' => 100000])->assertCreated();
+    }
+
+    public function test_request_disbursement_guards(): void
+    {
+        $owner = $this->verifiedStudent();
+        $url = "/api/campaigns/{$this->makeCampaign($owner, ['collected_amount' => 100000])->id}/disbursements";
+
+        $this->actingAsRole('admin');
+        $this->postJson($url, [])->assertStatus(403)->assertJsonPath('message', 'Akses ditolak.');
+
+        $owner->studentProfile->update(['account_number' => null]);
+        $this->actingAsUser($owner->fresh());
+        $this->postJson($url, [])->assertStatus(422)
+            ->assertExactJson(['message' => 'Data rekening bank pada profil mahasiswa belum lengkap.']);
+
+        $owner->studentProfile->update(['verification_status' => 'pending']);
+        $this->actingAsUser($owner->fresh());
+        $this->postJson($url, [])->assertStatus(403)->assertJsonPath('message', 'Profil mahasiswa belum terverifikasi.');
+    }
+
+    public function test_balance_is_rechecked_with_fresh_data_when_creating_disbursement(): void
+    {
+        $owner = $this->verifiedStudent();
+        $campaign = $this->makeCampaign($owner, ['collected_amount' => 100000]);
+        $service = app(DisbursementService::class);
+
+        // Dua permintaan memegang data kampanye yang sama, saldo hanya cukup untuk satu
+        $stale = clone $campaign;
+        $service->request($campaign, $owner->studentProfile, 80000, null);
+
+        $this->expectExceptionMessage('Saldo tersedia untuk dicairkan hanya Rp 20.000');
+        $service->request($stale, $owner->studentProfile, 80000, null);
+    }
+}

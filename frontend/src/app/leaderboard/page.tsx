@@ -1,18 +1,25 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { apiFetch, formatDate, formatRupiah } from "@/lib/api";
-import type { LeaderboardEntry } from "@/types/urunan";
+import { Tabs, type TabItem } from "@/components/ui/Tabs";
+import { getLeaderboard, type LeaderboardPeriod } from "@/features/donations/api";
+import { LeaderboardTable } from "@/features/donations/components/LeaderboardTable";
+import type { LeaderboardEntry } from "@/types";
+
+const PERIODS: TabItem<LeaderboardPeriod>[] = [
+  { value: "all", label: "Sepanjang Waktu" },
+  { value: "month", label: "Bulan Ini" },
+];
 
 export default function LeaderboardPage() {
-  const [period, setPeriod] = useState<"all" | "month">("all");
+  const [period, setPeriod] = useState<LeaderboardPeriod>("all");
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setLoading(true);
-    apiFetch<{ leaderboard: LeaderboardEntry[] }>(`/api/leaderboard?period=${period}`)
-      .then((res) => setEntries(res.leaderboard || []))
+    getLeaderboard(period)
+      .then(setEntries)
       .catch(() => setEntries([]))
       .finally(() => setLoading(false));
   }, [period]);
@@ -28,22 +35,7 @@ export default function LeaderboardPage() {
         </div>
 
         <div className="flex rounded-xl border border-slate-200 bg-white p-1">
-          <button
-            onClick={() => setPeriod("all")}
-            className={`rounded-lg px-4 py-1.5 text-xs font-semibold ${
-              period === "all" ? "bg-emerald-600 text-white" : "text-slate-600"
-            }`}
-          >
-            Sepanjang Waktu
-          </button>
-          <button
-            onClick={() => setPeriod("month")}
-            className={`rounded-lg px-4 py-1.5 text-xs font-semibold ${
-              period === "month" ? "bg-emerald-600 text-white" : "text-slate-600"
-            }`}
-          >
-            Bulan Ini
-          </button>
+          <Tabs items={PERIODS} value={period} onChange={setPeriod} variant="segmented" />
         </div>
       </div>
 
@@ -55,35 +47,7 @@ export default function LeaderboardPage() {
             Belum ada data donatur untuk periode ini.
           </div>
         ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                <th className="px-4 py-3">Peringkat</th>
-                <th className="px-4 py-3">Donatur</th>
-                <th className="px-4 py-3 text-right">Frekuensi</th>
-                <th className="px-4 py-3 text-right">Total Donasi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {entries.map((row) => (
-                <tr key={row.user_id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3.5 font-extrabold text-emerald-700">#{row.rank_no}</td>
-                  <td className="px-4 py-3.5">
-                    <p className="font-bold text-slate-900">{row.donor_name}</p>
-                    <p className="text-[11px] text-slate-400">
-                      Terakhir berdonasi: {formatDate(row.last_donated_at)}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3.5 text-right text-xs font-semibold text-slate-600">
-                    {row.donations_count}x
-                  </td>
-                  <td className="px-4 py-3.5 text-right font-extrabold text-emerald-700">
-                    {formatRupiah(row.total_donated)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <LeaderboardTable entries={entries} />
         )}
       </div>
     </div>

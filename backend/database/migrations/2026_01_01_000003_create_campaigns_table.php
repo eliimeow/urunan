@@ -38,10 +38,16 @@ return new class extends Migration
             $table->index(['status', 'published_at'], 'campaigns_status_published_index');
             $table->index(['category_id', 'status'], 'campaigns_category_status_index');
             $table->index('user_id', 'campaigns_user_index');
-            $table->fullText(['title', 'short_description'], 'campaigns_search_fulltext');
+            // SQLite (dipakai saat testing) tidak mendukung index fulltext
+            if (DB::getDriverName() !== 'sqlite') {
+                $table->fullText(['title', 'short_description'], 'campaigns_search_fulltext');
+            }
         });
 
-        DB::statement('ALTER TABLE campaigns ADD CONSTRAINT chk_campaign_target CHECK (target_amount > 0)');
+        // SQLite (dipakai saat testing) tidak mendukung ADD CONSTRAINT
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement('ALTER TABLE campaigns ADD CONSTRAINT chk_campaign_target CHECK (target_amount > 0)');
+        }
     }
 
     public function down(): void

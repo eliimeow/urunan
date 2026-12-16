@@ -7,6 +7,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Donation extends Model
 {
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_PAID = 'paid';
+    public const STATUS_FAILED = 'failed';
+    public const STATUS_EXPIRED = 'expired';
+    public const STATUS_CANCELLED = 'cancelled';
+    public const STATUS_REFUNDED = 'refunded';
+
+    /** Status yang menarik kembali dana dari donasi lunas. */
+    public const REVERSED_STATUSES = [self::STATUS_CANCELLED, self::STATUS_REFUNDED];
+
     protected $fillable = [
         'order_id',
         'campaign_id',
@@ -26,6 +36,8 @@ class Donation extends Model
     ];
 
     protected $casts = [
+        'campaign_id' => 'integer',
+        'user_id' => 'integer',
         'is_anonymous' => 'boolean',
         'amount' => 'integer',
         'paid_at' => 'datetime',

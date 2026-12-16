@@ -1,0 +1,18 @@
+<?php
+
+use App\Http\Controllers\Api\Donation\DonationController;
+use App\Http\Controllers\Api\Donation\LeaderboardController;
+use App\Http\Controllers\Api\Donation\MidtransWebhookController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/leaderboard', [LeaderboardController::class, 'index']);
+
+// Dipanggil oleh Midtrans; keasliannya diperiksa lewat signature SHA-512
+Route::post('/midtrans/webhook', MidtransWebhookController::class);
+
+// Donasi wajib login
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/campaigns/{campaign}/donate', [DonationController::class, 'store']);
+    Route::get('/my/donations', [DonationController::class, 'index']);
+    Route::get('/donations/{orderId}', [DonationController::class, 'show']);
+});

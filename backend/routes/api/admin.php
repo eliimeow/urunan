@@ -1,0 +1,26 @@
+<?php
+
+use App\Http\Controllers\Api\Admin\CampaignModerationController;
+use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\Admin\DisbursementController;
+use App\Http\Controllers\Api\Admin\ReportController;
+use App\Http\Controllers\Api\Admin\StudentVerificationController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(function () {
+    Route::get('/stats', [DashboardController::class, 'stats']);
+    Route::get('/audit-logs', [DashboardController::class, 'auditLogs']);
+
+    Route::get('/students', [StudentVerificationController::class, 'index']);
+    Route::get('/students/{studentProfile}/documents/{type}', [StudentVerificationController::class, 'document']);
+    Route::post('/students/{studentProfile}/review', [StudentVerificationController::class, 'review']);
+
+    Route::get('/campaigns', [CampaignModerationController::class, 'index']);
+    Route::post('/campaigns/{campaign}/review', [CampaignModerationController::class, 'review']);
+
+    Route::get('/disbursements', [DisbursementController::class, 'index']);
+    Route::post('/disbursements/{disbursement}/process', [DisbursementController::class, 'process']);
+
+    Route::get('/reports', [ReportController::class, 'index']);
+    Route::post('/reports/{report}/handle', [ReportController::class, 'handle']);
+});

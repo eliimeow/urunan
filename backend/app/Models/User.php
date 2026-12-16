@@ -14,6 +14,10 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
+    public const ROLE_DONOR = 'donor';
+    public const ROLE_STUDENT = 'student';
+    public const ROLE_ADMIN = 'admin';
+
     protected $fillable = [
         'name',
         'email',
@@ -53,11 +57,16 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return $this->role === 'admin';
+        return $this->role === self::ROLE_ADMIN;
     }
 
     public function isStudent(): bool
     {
-        return $this->role === 'student';
+        return $this->role === self::ROLE_STUDENT;
+    }
+
+    public function hasVerifiedStudentProfile(): bool
+    {
+        return (bool) $this->studentProfile?->isApproved();
     }
 }

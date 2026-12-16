@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Http\Controllers\Api\Campaign;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Campaign\StoreCampaignRequest;
+use App\Http\Requests\Campaign\UpdateCampaignRequest;
+use App\Models\Campaign;
+use App\Services\Campaign\CampaignService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/** Pengelolaan kampanye oleh penggalang dana. */
+class MyCampaignController extends Controller
+{
+    public function __construct(private CampaignService $campaigns)
+    {
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        return response()->json(['campaigns' => $this->campaigns->ownedBy($request->user())]);
+    }
+
+    public function store(StoreCampaignRequest $request): JsonResponse
+    {
+        $campaign = $this->campaigns->create(
+            $request->user(),
+            $request->validated(),
+            $request->file('cover_image'),
+            $request->boolean('submit_for_review', true)
+        );
+
+        return response()->json([
+            'message' => 'Kampanye berhasil dibuat.',
+            'campaign' => $campaign,
+        ], 201);
+    }
+
+    public function update(UpdateCampaignRequest $request, Campaign $campaign): JsonResponse
+    {
+        return response()->json([
+            'message' => 'Kampanye berhasil diperbarui.',
+            'campaign' => $this->campaigns->update($campaign, $request->validated(), $request->file('cover_image')),
+        ]);
+    }
+
+    public function submitForReview(Campaign $campaign): JsonResponse
+    {
+        $this->authorize('submitForReview', $campaign);
+
+        return response()->json([
+            'message' => 'Kampanye diajukan untuk ditinjau admin.',
+            'campaign' => $this->campaigns->submitForReview($campaign),
+        ]);
+    }
+}

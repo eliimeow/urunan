@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Http\Controllers\Api\Donation;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Donation\StoreDonationRequest;
+use App\Models\Campaign;
+use App\Services\Donation\DonationService;
+use App\Services\Midtrans\MidtransClient;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class DonationController extends Controller
+{
+    public function __construct(private DonationService $donations, private MidtransClient $midtrans)
+    {
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        return response()->json($this->donations->historyOf($request->user()));
+    }
+
+    public function store(StoreDonationRequest $request, Campaign $campaign): JsonResponse
+    {
+        $donation = $this->donations->donate($campaign, $request->user(), $request->validated());
+
+        return response()->json([
+            'donation' => $donation,
+            'snap_token' => $donation->snap_token,
+            'snap_redirect_url' => $donation->snap_redirect_url,
+        ] + $this->midtrans->browserConfig(), 201);
+    }
+
+    public function show(Request $request, string $orderId): JsonResponse
+    {
+        $donation = $this->donations->findByOrderId($orderId);
+        $this->authorize('view', $donation);
+
+        if ($request->boolean('refresh')) {
+            $donation = $this->donations->refreshStatus($donation);
+        }
+
+        return response()->json(['donation' => $donation] + $this->midtrans->browserConfig());
+    }
+}

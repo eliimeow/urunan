@@ -1,0 +1,29 @@
+<?php
+
+use App\Http\Controllers\Api\Campaign\CampaignController;
+use App\Http\Controllers\Api\Campaign\CampaignDocumentController;
+use App\Http\Controllers\Api\Campaign\CampaignUpdateController;
+use App\Http\Controllers\Api\Campaign\CategoryController;
+use App\Http\Controllers\Api\Campaign\MyCampaignController;
+use App\Http\Controllers\Api\Campaign\ReportController;
+use Illuminate\Support\Facades\Route;
+
+// Publik
+Route::get('/categories', [CategoryController::class, 'index']);
+Route::get('/campaigns', [CampaignController::class, 'index']);
+Route::get('/campaigns/{slug}', [CampaignController::class, 'show']);
+Route::post('/campaigns/{campaign}/report', [ReportController::class, 'store']);
+
+// Mahasiswa (penggalang dana) & admin
+Route::middleware(['auth:sanctum', 'role:student,admin'])->group(function () {
+    Route::get('/my/campaigns', [MyCampaignController::class, 'index']);
+    Route::post('/campaigns', [MyCampaignController::class, 'store']);
+    Route::put('/campaigns/{campaign}', [MyCampaignController::class, 'update']);
+    Route::post('/campaigns/{campaign}/submit-review', [MyCampaignController::class, 'submitForReview']);
+    Route::post('/campaigns/{campaign}/documents', [CampaignDocumentController::class, 'store']);
+    Route::post('/campaigns/{campaign}/updates', [CampaignUpdateController::class, 'store']);
+});
+
+// Dokumen privat: hak akses pemilik atau admin diperiksa oleh CampaignPolicy
+Route::middleware('auth:sanctum')
+    ->get('/campaign-documents/{document}/download', [CampaignDocumentController::class, 'download']);

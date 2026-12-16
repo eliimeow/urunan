@@ -2,11 +2,21 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\OrdersByPriority;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Disbursement extends Model
 {
+    use OrdersByPriority;
+
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_PROCESSED = 'processed';
+    public const STATUS_FAILED = 'failed';
+
+    /** Status yang mengurangi saldo kampanye yang bisa dicairkan. */
+    public const RESERVING_STATUSES = [self::STATUS_PENDING, self::STATUS_PROCESSED];
+
     protected $fillable = [
         'campaign_id',
         'amount',
@@ -22,6 +32,8 @@ class Disbursement extends Model
     ];
 
     protected $casts = [
+        'campaign_id' => 'integer',
+        'processed_by' => 'integer',
         'amount' => 'integer',
         'platform_fee' => 'integer',
         'account_number' => 'encrypted',

@@ -2,11 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\OrdersByPriority;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class StudentProfile extends Model
 {
+    use OrdersByPriority;
+
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_APPROVED = 'approved';
+    public const STATUS_REJECTED = 'rejected';
+
     protected $fillable = [
         'user_id',
         'nim',
@@ -33,9 +40,21 @@ class StudentProfile extends Model
     ];
 
     protected $casts = [
+        'user_id' => 'integer',
+        'reviewed_by' => 'integer',
         'account_number' => 'encrypted',
         'reviewed_at' => 'datetime',
     ];
+
+    public function isApproved(): bool
+    {
+        return $this->verification_status === self::STATUS_APPROVED;
+    }
+
+    public function hasCompleteBankAccount(): bool
+    {
+        return !empty($this->bank_name) && !empty($this->account_number) && !empty($this->account_holder);
+    }
 
     public function user(): BelongsTo
     {

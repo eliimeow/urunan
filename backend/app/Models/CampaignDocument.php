@@ -17,6 +17,7 @@ class CampaignDocument extends Model
     ];
 
     protected $casts = [
+        'campaign_id' => 'integer',
         'file_size' => 'integer',
     ];
 

@@ -17,6 +17,10 @@ class CampaignUpdate extends Model
         'image',
     ];
 
+    protected $casts = [
+        'campaign_id' => 'integer',
+    ];
+
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(Campaign::class);

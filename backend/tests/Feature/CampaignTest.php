@@ -1,0 +1,260 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\CampaignDocument;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\CreatesDomainData;
+use Tests\TestCase;
+
+class CampaignTest extends TestCase
+{
+    use CreatesDomainData, RefreshDatabase;
+
+    private const JSON = ['Accept' => 'application/json'];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+        Storage::fake('public');
+    }
+
+    private function payload(array $overrides = []): array
+    {
+        return $overrides + [
+            'category_id' => $this->makeCategory()->id,
+            'title' => 'Kampanye Baru',
+            'short_description' => 'Ringkas',
+            'story' => 'Cerita',
+            'target_amount' => 500000,
+            'deadline_at' => now()->addDays(5)->toDateString(),
+        ];
+    }
+
+    public function test_categories_only_lists_active(): void
+    {
+        $this->makeCategory('aktif');
+        $this->makeCategory('mati')->update(['is_active' => false]);
+
+        $this->getJson('/api/categories')->assertOk()
+            ->assertJsonCount(1, 'categories')->assertJsonPath('categories.0.slug', 'aktif');
+    }
+
+    public function test_index_filters_public_campaigns(): void
+    {
+        $owner = $this->verifiedStudent();
+        $this->makeCampaign($owner, ['title' => 'Obat DBD', 'slug' => 'obat']);
+        $this->makeCampaign($owner, ['title' => 'Laptop', 'slug' => 'laptop', 'is_featured' => true, 'category_id' => $this->makeCategory('kuliah')->id]);
+        $this->makeCampaign($owner, ['title' => 'Selesai', 'slug' => 'selesai', 'status' => 'completed', 'published_at' => now()->subDay()]);
+        $this->makeCampaign($owner, ['slug' => 'draft', 'status' => 'draft']);
+
+        $slugs = fn (string $query) => array_column($this->getJson("/api/campaigns{$query}")->assertOk()->json('data'), 'slug');
+
+        $this->assertSame(['laptop', 'obat', 'selesai'], $slugs(''));
+        $this->assertSame(['laptop'], $slugs('?category=kuliah'));
+        $this->assertSame(['obat'], $slugs('?search=%20dbd%20'));
+        $this->assertSame(['laptop'], $slugs('?featured=1'));
+        $this->getJson('/api/campaigns')->assertJsonPath('per_page', 12)
+            ->assertJsonPath('data.0.user.student_profile.university', 'Universitas Contoh');
+    }
+
+    public function test_show_masks_anonymous_donors(): void
+    {
+        $campaign = $this->makeCampaign($this->verifiedStudent());
+        $donor = $this->makeUser('donor', ['name' => 'Siti']);
+        $this->makeDonation($campaign, $donor, ['status' => 'paid', 'paid_at' => now()]);
+        $this->makeDonation($campaign, $donor, ['status' => 'paid', 'paid_at' => now()->subHour(), 'is_anonymous' => true]);
+        $this->makeDonation($campaign, $donor);
+
+        $response = $this->getJson("/api/campaigns/{$campaign->slug}")->assertOk()
+            ->assertJsonCount(2, 'recent_donations')
+            ->assertJsonPath('recent_donations.0.donor_name', 'Siti')
+            ->assertJsonPath('recent_donations.1.donor_name', 'Hamba Allah')
+            ->assertJsonStructure(['campaign' => ['category', 'user', 'updates', 'documents']]);
+
+        $this->assertSame(
+            ['id', 'donor_name', 'is_anonymous', 'amount', 'message', 'paid_at'],
+            array_keys($response->json('recent_donations.0'))
+        );
+        $this->getJson('/api/campaigns/tidak-ada')->assertNotFound();
+    }
+
+    public function test_leaderboard_periods(): void
+    {
+        $campaign = $this->makeCampaign($this->verifiedStudent());
+        $a = $this->makeUser('donor', ['name' => 'A']);
+        $b = $this->makeUser('donor', ['name' => 'B']);
+        $paid = fn ($user, $amount, $at, $anonymous = false) => $this->makeDonation($campaign, $user, [
+            'status' => 'paid', 'amount' => $amount, 'paid_at' => $at, 'is_anonymous' => $anonymous,
+        ]);
+        $paid($a, 100000, now());
+        $paid($b, 20000, now());
+        $paid($b, 900000, now()->subMonths(2));
+        $paid($a, 5000000, now(), true);
+
+        $all = $this->getJson('/api/leaderboard')->assertOk()->assertJsonPath('period', 'all')->json('leaderboard');
+        $this->assertSame(['B', 'A'], array_column($all, 'donor_name'));
+        $this->assertEquals([1, 2], array_column($all, 'rank_no'));
+
+        $month = $this->getJson('/api/leaderboard?period=month')->assertOk()->assertJsonPath('period', 'month')->json('leaderboard');
+        $this->assertSame(['A', 'B'], array_column($month, 'donor_name'));
+        $this->assertEquals([100000, 20000], array_column($month, 'total_donated'));
+        $this->assertEquals([1, 2], array_column($month, 'rank_no'));
+    }
+
+    public function test_report_campaign(): void
+    {
+        $url = "/api/campaigns/{$this->makeCampaign($this->verifiedStudent())->id}/report";
+
+        $this->postJson($url, ['reason' => 'fraud', 'reporter_name' => 'Pelapor'])->assertCreated()
+            ->assertJsonPath('report.status', 'open')->assertJsonPath('report.reporter_name', 'Pelapor');
+        $this->postJson($url, ['reason' => 'salah'])->assertJsonValidationErrors('reason');
+    }
+
+    public function test_create_requires_role_and_verified_profile(): void
+    {
+        $this->postJson('/api/campaigns', [])->assertStatus(401);
+
+        $this->actingAsRole('donor');
+        $this->postJson('/api/campaigns', [])->assertStatus(403)
+            ->assertJsonPath('message', 'Anda tidak memiliki akses untuk fitur ini.');
+
+        // Otorisasi diperiksa lebih dulu daripada validasi
+        $this->actingAsRole('student');
+        $this->postJson('/api/campaigns', [])->assertStatus(403)
+            ->assertJsonPath('message', 'Profil mahasiswa Anda harus diverifikasi terlebih dahulu sebelum membuat kampanye.');
+
+        $this->actingAsRole('admin');
+        $this->postJson('/api/campaigns', [])->assertStatus(422);
+        $this->postJson('/api/campaigns', $this->payload())->assertCreated();
+    }
+
+    public function test_student_creates_campaign(): void
+    {
+        $this->actingAsUser($this->verifiedStudent());
+
+        $campaign = $this->post('/api/campaigns', $this->payload(['cover_image' => $this->fakeImage()]), self::JSON)
+            ->assertCreated()
+            ->assertJsonPath('message', 'Kampanye berhasil dibuat.')
+            ->assertJsonPath('campaign.status', 'pending_review')
+            ->assertJsonPath('campaign.category.slug', 'kesehatan')
+            ->json('campaign');
+
+        $this->assertMatchesRegularExpression('/^kampanye-baru-[a-z0-9]{5}$/', $campaign['slug']);
+        $this->assertStringStartsWith('/storage/campaigns/covers/', $campaign['cover_image']);
+        Storage::disk('public')->assertExists(substr($campaign['cover_image'], strlen('/storage/')));
+
+        $this->postJson('/api/campaigns', $this->payload(['submit_for_review' => false]))->assertCreated()
+            ->assertJsonPath('campaign.status', 'draft')->assertJsonPath('campaign.cover_image', null);
+        $this->getJson('/api/my/campaigns')->assertOk()->assertJsonCount(2, 'campaigns')
+            ->assertJsonStructure(['campaigns' => [['category', 'documents', 'disbursements']]]);
+    }
+
+    public function test_update_checks_owner_and_resubmits_rejected_campaign(): void
+    {
+        $owner = $this->verifiedStudent();
+        $campaign = $this->makeCampaign($owner, ['status' => 'rejected', 'rejection_reason' => 'Kurang']);
+
+        $this->actingAsUser($this->verifiedStudent());
+        $this->putJson("/api/campaigns/{$campaign->id}", ['target_amount' => 1])
+            ->assertStatus(403)->assertJsonPath('message', 'Akses ditolak.');
+
+        $this->actingAsUser($owner);
+        $this->putJson("/api/campaigns/{$campaign->id}", ['title' => 'Judul Baru', 'status' => 'active', 'collected_amount' => 999])
+            ->assertOk()
+            ->assertJsonPath('campaign.title', 'Judul Baru')
+            ->assertJsonPath('campaign.status', 'pending_review')
+            ->assertJsonPath('campaign.rejection_reason', null)
+            ->assertJsonPath('campaign.collected_amount', 0);
+
+        $active = $this->makeCampaign($owner, ['cover_image' => '/storage/lama.png']);
+        $this->actingAsRole('admin');
+        $this->putJson("/api/campaigns/{$active->id}", ['title' => 'Oleh Admin'])->assertOk()
+            ->assertJsonPath('campaign.status', 'active')->assertJsonPath('campaign.cover_image', '/storage/lama.png');
+        $cover = $this->put("/api/campaigns/{$active->id}", ['cover_image' => $this->fakeImage()], self::JSON)
+            ->assertOk()->json('campaign.cover_image');
+        $this->assertStringStartsWith('/storage/campaigns/covers/', $cover);
+    }
+
+    public function test_submit_for_review_is_owner_only(): void
+    {
+        $owner = $this->verifiedStudent();
+        $url = "/api/campaigns/{$this->makeCampaign($owner, ['status' => 'draft'])->id}/submit-review";
+
+        $this->actingAsRole('admin');
+        $this->postJson($url)->assertStatus(403)->assertJsonPath('message', 'Akses ditolak.');
+
+        $this->actingAsUser($owner);
+        $this->postJson($url)->assertOk()->assertJsonPath('campaign.status', 'pending_review');
+        $this->postJson($url)->assertStatus(422)
+            ->assertExactJson(['message' => 'Hanya kampanye draft atau ditolak yang dapat diajukan ulang.']);
+    }
+
+    public function test_documents_are_private(): void
+    {
+        $owner = $this->verifiedStudent();
+        $campaign = $this->makeCampaign($owner);
+        $url = "/api/campaigns/{$campaign->id}/documents";
+
+        $this->actingAsUser($owner);
+        $this->post($url, ['type' => 'medical', 'file' => $this->fakeImage('surat.png')], self::JSON)->assertCreated()
+            ->assertJsonPath('document.title', 'surat.png')->assertJsonPath('document.type', 'medical');
+        $this->post($url, ['type' => 'medical', 'file' => UploadedFile::fake()->create('x.exe', 1)], self::JSON)
+            ->assertStatus(422);
+        $document = CampaignDocument::firstOrFail();
+        $this->assertStringStartsWith("private/campaign-documents/{$campaign->id}/", $document->file_path);
+
+        $download = "/api/campaign-documents/{$document->id}/download";
+        $this->get($download)->assertOk();
+
+        $this->actingAsRole('donor');
+        $this->getJson($download)->assertStatus(403)->assertJsonPath('message', 'Akses ditolak.');
+        $this->actingAsRole('student');
+        $this->postJson($url, [])->assertStatus(403)->assertJsonPath('message', 'Akses ditolak.');
+
+        $this->actingAsRole('admin');
+        $this->get($download)->assertOk();
+        Storage::disk('local')->delete($document->file_path);
+        $this->getJson($download)->assertStatus(404)->assertExactJson(['message' => 'File tidak ditemukan.']);
+    }
+
+    public function test_campaign_updates(): void
+    {
+        $owner = $this->verifiedStudent();
+        $campaign = $this->makeCampaign($owner);
+        $url = "/api/campaigns/{$campaign->id}/updates";
+
+        $this->actingAsUser($owner);
+        $update = $this->post($url, ['title' => 'Kabar', 'content' => 'Membaik', 'image' => $this->fakeImage()], self::JSON)
+            ->assertCreated()->assertJsonPath('message', 'Kabar terbaru berhasil dipublikasikan.')->json('update');
+        $this->assertStringStartsWith('/storage/campaigns/updates/', $update['image']);
+
+        $this->actingAsRole('student');
+        $this->postJson($url, [])->assertStatus(403)->assertJsonPath('message', 'Akses ditolak.');
+        $this->assertSame(1, $campaign->updates()->count());
+    }
+
+    public function test_unreviewed_campaigns_are_only_visible_to_owner_and_admin(): void
+    {
+        $owner = $this->verifiedStudent();
+        $url = fn (string $status) => '/api/campaigns/' . $this->makeCampaign($owner, ['status' => $status])->slug;
+        $hidden = array_map($url, ['draft', 'pending_review', 'rejected']);
+
+        foreach ($hidden as $path) {
+            $this->getJson($path)->assertStatus(404)->assertExactJson(['message' => 'Kampanye tidak ditemukan.']);
+        }
+        foreach (['active', 'completed', 'closed'] as $status) {
+            $this->getJson($url($status))->assertOk();
+        }
+
+        $this->actingAsRole('donor');
+        $this->getJson($hidden[0])->assertStatus(404);
+        $this->actingAsUser($owner);
+        $this->getJson($hidden[0])->assertOk();
+        $this->actingAsRole('admin');
+        $this->getJson($hidden[0])->assertOk();
+    }
+}

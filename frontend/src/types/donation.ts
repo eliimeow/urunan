@@ -1,0 +1,36 @@
+import type { Campaign } from "./campaign";
+
+export interface Donation {
+  id: number;
+  order_id: string;
+  campaign_id: number;
+  user_id: number;
+  is_anonymous: boolean;
+  message: string | null;
+  amount: number;
+  status: "pending" | "paid" | "failed" | "expired" | "cancelled" | "refunded";
+  snap_token: string | null;
+  snap_redirect_url: string | null;
+  payment_type: string | null;
+  paid_at: string | null;
+  created_at: string;
+  campaign?: Pick<Campaign, "id" | "title" | "slug" | "cover_image" | "status">;
+}
+
+export interface PublicDonation {
+  id: number;
+  donor_name: string;
+  is_anonymous: boolean;
+  amount: number;
+  message: string | null;
+  paid_at: string;
+}
+
+export interface LeaderboardEntry {
+  rank_no: number;
+  user_id: number;
+  donor_name: string;
+  total_donated: number;
+  donations_count: number;
+  last_donated_at: string;
+}
