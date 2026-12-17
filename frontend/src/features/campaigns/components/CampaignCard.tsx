@@ -1,9 +1,13 @@
 import Link from "next/link";
-import { ProgressBar } from "@/components/ui/ProgressBar";
+import { Hint } from "@/components/common/Hint";
+import { ProgressBar } from "@/components/common/ProgressBar";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { resolveAssetUrl } from "@/lib/assets";
 import { daysRemaining, formatRupiah } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { Campaign } from "@/types";
-import { fundingPercent } from "../utils";
+import { coverColor, fundingPercent } from "../utils";
 
 export function CampaignCard({ campaign }: { campaign: Campaign }) {
   const coverUrl = resolveAssetUrl(campaign.cover_image);
@@ -12,81 +16,56 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
   return (
     <Link
       href={`/campaigns/${campaign.slug}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+      className="group rounded-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
     >
-      <div className="relative h-44 w-full bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600">
-        {coverUrl ? (
-          <img
-            src={coverUrl}
-            alt={campaign.title}
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-          />
-        ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center p-4 text-center text-white">
-            <span className="text-xs font-semibold uppercase tracking-wider opacity-85">
-              {campaign.category?.name ?? "Urunan Mahasiswa"}
-            </span>
-            <p className="mt-1 line-clamp-2 text-sm font-medium opacity-95">
-              {campaign.user?.student_profile?.university ?? "Kampus Indonesia"}
-            </p>
-          </div>
-        )}
-        <div className="absolute left-3 top-3 flex gap-1.5">
-          {campaign.category && (
-            <span className="rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-slate-800 shadow-sm">
-              {campaign.category.name}
-            </span>
-          )}
-          {campaign.is_featured && (
-            <span className="rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-slate-900 shadow-sm">
-              Mendesak
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div className="flex flex-1 flex-col p-4">
-        <div className="mb-1.5 flex items-center gap-1.5 text-xs text-slate-500">
-          <span className="font-medium text-slate-700">{campaign.user?.name}</span>
-          {campaign.user?.student_profile?.verification_status === "approved" && (
-            <span className="inline-flex items-center rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-              Terverifikasi
-            </span>
-          )}
-        </div>
-
-        <h3 className="line-clamp-2 text-base font-bold text-slate-900 group-hover:text-emerald-700">
-          {campaign.title}
-        </h3>
-        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-600">
-          {campaign.short_description}
-        </p>
-
-        <div className="mt-auto pt-4">
-          <ProgressBar
-            percent={fundingPercent(campaign)}
-            className="h-2"
-            barClassName="transition-all"
-          />
-
-          <div className="mt-2.5 flex items-end justify-between">
-            <div>
-              <p className="text-[11px] text-slate-500">Terkumpul</p>
-              <p className="text-sm font-bold text-emerald-700">
-                {formatRupiah(campaign.collected_amount)}
+      <Card className="h-full gap-0 overflow-hidden py-0 transition-all group-hover:translate-x-boxShadowX group-hover:translate-y-boxShadowY group-hover:shadow-none">
+        <div className={cn("relative h-44 w-full border-b-2 border-border", coverColor(campaign))}>
+          {coverUrl ? (
+            <img src={coverUrl} alt={campaign.title} className="h-full w-full object-cover" />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center px-4 pt-8 text-center">
+              <p className="line-clamp-2 text-xl font-heading">
+                {campaign.user?.student_profile?.university ?? "Kampus Indonesia"}
               </p>
             </div>
-            <div className="text-right">
-              <p className="text-[11px] text-slate-500">
-                {campaign.donors_count} donatur
-              </p>
-              <p className="text-xs font-semibold text-slate-700">
-                {daysLeft > 0 ? `${daysLeft} hari lagi` : "Berakhir"}
-              </p>
+          )}
+          <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+            {campaign.category && <Badge variant="neutral">{campaign.category.name}</Badge>}
+            {campaign.is_featured && <Badge className="bg-danger font-heading">Mendesak</Badge>}
+          </div>
+        </div>
+
+        <div className="flex flex-1 flex-col p-4">
+          <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+            <span>{campaign.user?.name}</span>
+            {campaign.user?.student_profile?.verification_status === "approved" && (
+              <Hint label="KTM dan identitas sudah diperiksa admin">
+                <span>
+                  <Badge className="bg-main">Terverifikasi</Badge>
+                </span>
+              </Hint>
+            )}
+          </div>
+
+          <h3 className="line-clamp-2 text-lg leading-snug">{campaign.title}</h3>
+          <p className="mt-1.5 line-clamp-2 text-sm">{campaign.short_description}</p>
+
+          <div className="mt-auto pt-4">
+            <ProgressBar percent={fundingPercent(campaign)} />
+
+            <div className="mt-3 flex items-end justify-between text-sm">
+              <div>
+                <p>Terkumpul</p>
+                <p className="text-base font-heading">{formatRupiah(campaign.collected_amount)}</p>
+              </div>
+              <div className="text-right">
+                <p>{campaign.donors_count} donatur</p>
+                <p className="font-heading">{daysLeft > 0 ? `${daysLeft} hari lagi` : "Berakhir"}</p>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </Card>
     </Link>
   );
 }

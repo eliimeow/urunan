@@ -1,12 +1,12 @@
+import { PagedList } from "@/components/common/PagedList";
+import { usePagedList } from "@/hooks/usePagedList";
 import { getStudents, reviewStudent, type StudentReviewAction } from "../api";
 import { askRejectionReason } from "../askRejectionReason";
 import type { PerformAction } from "../useAdminActions";
-import { useAdminList } from "../useAdminList";
-import { AdminList } from "./AdminList";
 import { ActionButton, AdminRow } from "./AdminRow";
 
 export function StudentReviewList({ perform }: { perform: PerformAction }) {
-  const list = useAdminList(getStudents);
+  const list = usePagedList(getStudents);
 
   async function review(id: number, action: StudentReviewAction) {
     const rejection_reason = askRejectionReason(action, "Dokumen tidak sesuai");
@@ -18,7 +18,7 @@ export function StudentReviewList({ perform }: { perform: PerformAction }) {
   }
 
   return (
-    <AdminList
+    <PagedList
       list={list}
       emptyText="Belum ada pengajuan verifikasi."
       renderItem={(student) => (
@@ -28,10 +28,10 @@ export function StudentReviewList({ perform }: { perform: PerformAction }) {
           meta={`${student.university} • ${student.major}`}
           status={student.verification_status}
         >
-          <ActionButton tone="success" onClick={() => review(student.id, "approve")}>
+          <ActionButton tone="success" hint="Setujui; mahasiswa dapat membuat kampanye" onClick={() => review(student.id, "approve")}>
             Approve
           </ActionButton>
-          <ActionButton tone="danger" onClick={() => review(student.id, "reject")}>
+          <ActionButton tone="danger" hint="Tolak dan tuliskan alasannya" onClick={() => review(student.id, "reject")}>
             Reject
           </ActionButton>
         </AdminRow>

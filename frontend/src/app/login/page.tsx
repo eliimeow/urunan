@@ -1,9 +1,10 @@
 import { Suspense } from "react";
+import { LoadingState } from "@/components/common/Loading";
 import { LoginForm } from "@/features/auth/components/LoginForm";
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="p-10 text-center text-sm text-slate-500">Memuat...</div>}>
+    <Suspense fallback={<LoadingState />}>
       <LoginForm />
     </Suspense>
   );

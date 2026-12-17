@@ -1,5 +1,8 @@
 import { useState } from "react";
-import type { RunAction } from "@/hooks/useActionFeedback";
+import { StatusBadge } from "@/components/common/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import type { RunAction } from "@/lib/run-action";
 import { formatRupiah } from "@/lib/format";
 import type { Campaign } from "@/types";
 import { CampaignUpdateForm } from "./CampaignUpdateForm";
@@ -25,34 +28,31 @@ export function MyCampaignItem({ campaign, open, onToggle, run, onChanged }: MyC
   }
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold uppercase text-slate-700">
-            {campaign.status}
-          </span>
-          <h3 className="mt-1.5 text-base font-bold text-slate-900">{campaign.title}</h3>
-          <p className="text-xs text-slate-500">
-            Terkumpul {formatRupiah(campaign.collected_amount)} / {formatRupiah(campaign.target_amount)}
-          </p>
-        </div>
-        <button
-          onClick={handleToggle}
-          className="rounded-xl border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          {open ? "Tutup Kelola" : "Kelola Bukti, Update & Cairkan"}
-        </button>
-      </div>
-
-      {everOpened && (
-        <div hidden={!open}>
-          <div className="mt-4 grid gap-4 border-t border-slate-100 pt-4 md:grid-cols-3">
-            <DocumentUploadForm {...formProps} />
-            <CampaignUpdateForm {...formProps} />
-            <DisbursementForm {...formProps} />
+    <Card>
+      <CardContent>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <StatusBadge status={campaign.status} />
+            <h3 className="mt-2 text-lg">{campaign.title}</h3>
+            <p className="text-sm">
+              Terkumpul {formatRupiah(campaign.collected_amount)} / {formatRupiah(campaign.target_amount)}
+            </p>
           </div>
+          <Button variant="neutral" size="sm" aria-expanded={open} onClick={handleToggle}>
+            {open ? "Tutup Kelola" : "Kelola Bukti, Update & Cairkan"}
+          </Button>
         </div>
-      )}
-    </div>
+
+        {everOpened && (
+          <div hidden={!open}>
+            <div className="mt-4 grid gap-4 border-t-2 border-border pt-4 md:grid-cols-3">
+              <DocumentUploadForm {...formProps} />
+              <CampaignUpdateForm {...formProps} />
+              <DisbursementForm {...formProps} />
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

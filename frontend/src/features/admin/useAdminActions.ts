@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useActionFeedback } from "@/hooks/useActionFeedback";
+import { runAction } from "@/lib/run-action";
 import type { AdminStats } from "@/types";
 import { getStats } from "./api";
 
@@ -9,10 +9,9 @@ export type PerformAction = (
   successMessage: string
 ) => Promise<boolean>;
 
-/** Statistik serta pesan sukses/gagal yang dipakai bersama oleh semua tab. */
+/** Statistik dan pelaksana aksi yang dipakai bersama oleh semua tab. */
 export function useAdminActions(enabled: boolean) {
   const [stats, setStats] = useState<AdminStats | null>(null);
-  const { message, error, run } = useActionFeedback();
 
   const reloadStats = useCallback(
     () =>
@@ -27,7 +26,7 @@ export function useAdminActions(enabled: boolean) {
   }, [enabled, reloadStats]);
 
   const perform: PerformAction = async (action, successMessage) => {
-    const succeeded = await run(async () => {
+    const succeeded = await runAction(async () => {
       await action();
       return { message: successMessage };
     }, "Aksi gagal diproses.");
@@ -35,5 +34,5 @@ export function useAdminActions(enabled: boolean) {
     return succeeded;
   };
 
-  return { stats, message, error, perform };
+  return { stats, perform };
 }

@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { compactInputClass } from "@/components/ui/form";
+import { FileInput } from "@/components/common/form";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { CampaignDocument } from "@/types";
 import { uploadDocument } from "../api";
 import { ManagePanelForm, type CampaignActionFormProps } from "./ManagePanelForm";
@@ -33,32 +35,27 @@ export function DocumentUploadForm({ campaignId, run, onSuccess }: CampaignActio
     <ManagePanelForm
       title="Upload Bukti Pendukung"
       submitLabel="Upload Bukti"
-      submitClassName="bg-slate-800"
+      submitClassName="bg-warning"
       onSubmit={handleSubmit}
     >
-      <select
+      <NativeSelect
         value={type}
         onChange={(e) => setType(e.target.value as CampaignDocument["type"])}
-        className={compactInputClass}
+        aria-label="Jenis dokumen"
+        className="w-full"
       >
         {DOCUMENT_TYPES.map((item) => (
-          <option key={item.value} value={item.value}>
+          <NativeSelectOption key={item.value} value={item.value}>
             {item.label}
-          </option>
+          </NativeSelectOption>
         ))}
-      </select>
-      <input
+      </NativeSelect>
+      <Input
         placeholder="Judul dokumen"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        className={compactInputClass}
       />
-      <input
-        type="file"
-        required
-        onChange={(e) => setFile(e.target.files?.[0] || null)}
-        className="w-full text-[11px]"
-      />
+      <FileInput required aria-label="File bukti" onChange={setFile} />
     </ManagePanelForm>
   );
 }

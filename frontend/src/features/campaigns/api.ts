@@ -1,6 +1,15 @@
 import { api } from "@/lib/api-client";
 import { toFormData } from "@/lib/form-data";
-import type { Campaign, CampaignDocument, Category, PublicDonation, ReportItem } from "@/types";
+import { fromPaginator } from "@/lib/pagination";
+import type {
+  Campaign,
+  CampaignDocument,
+  Category,
+  Page,
+  PageMeta,
+  PublicDonation,
+  ReportItem,
+} from "@/types";
 
 export interface CampaignDetail {
   campaign: Campaign;
@@ -26,12 +35,16 @@ export interface UploadDocumentInput {
 export const getCategories = () =>
   api.get<{ categories: Category[] }>("/api/categories").then((res) => res.categories || []);
 
-export function getCampaigns(filters: { category: string; search: string }): Promise<Campaign[]> {
-  const params = new URLSearchParams();
+export function getCampaigns(filters: {
+  category: string;
+  search: string;
+  page: number;
+}): Promise<Page<Campaign>> {
+  const params = new URLSearchParams({ page: String(filters.page) });
   if (filters.category) params.set("category", filters.category);
   if (filters.search.trim()) params.set("search", filters.search.trim());
 
-  return api.get<{ data: Campaign[] }>(`/api/campaigns?${params}`).then((res) => res.data || []);
+  return api.get<{ data: Campaign[] } & PageMeta>(`/api/campaigns?${params}`).then(fromPaginator);
 }
 
 export const getCampaign = (slug: string) => api.get<CampaignDetail>(`/api/campaigns/${slug}`);

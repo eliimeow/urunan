@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { toast } from "@/components/ui/toast";
 import type { MessageResponse } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/errors";
 
@@ -8,23 +8,19 @@ export type RunAction = (
   fallbackError: string
 ) => Promise<boolean>;
 
-/** Satu pesan sukses/gagal yang dipakai bersama oleh beberapa form di satu halaman. */
-export function useActionFeedback() {
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const run: RunAction = useCallback(async (action, fallbackError) => {
-    setError(null);
-    setMessage(null);
-    try {
-      const res = await action();
-      setMessage(res.message);
-      return true;
-    } catch (err) {
-      setError(getErrorMessage(err, fallbackError));
-      return false;
-    }
-  }, []);
-
-  return { message, error, run };
-}
+/** Satu toast per aksi: memproses, lalu berubah menjadi berhasil atau gagal. */
+export const runAction: RunAction = async (action, fallbackError) => {
+  const id = toast.add({ type: "loading", title: "Memproses..." });
+  try {
+    const { message } = await action();
+    toast.update(id, { type: "success", title: "Berhasil", description: message });
+    return true;
+  } catch (err) {
+    toast.update(id, {
+      type: "error",
+      title: "Gagal",
+      description: getErrorMessage(err, fallbackError),
+    });
+    return false;
+  }
+};

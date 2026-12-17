@@ -1,36 +1,40 @@
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "@/components/ui/toast";
 import { getCategories, getMyCampaigns } from "@/features/campaigns/api";
-import { getMyDonations } from "@/features/donations/api";
 import { getStudentProfile } from "@/features/students/api";
-import type { Campaign, Category, Donation, StudentProfile, User } from "@/types";
+import { getErrorMessage } from "@/lib/errors";
+import type { Campaign, Category, StudentProfile, User } from "@/types";
 
 export function canManageCampaigns(user: User): boolean {
   return user.role === "student" || user.role === "admin";
 }
 
 export function useDashboardData(user: User | null) {
-  const [donations, setDonations] = useState<Donation[]>([]);
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  /** Hanya true saat pertama kali dimuat, agar isian form tidak hilang saat memuat ulang. */
+  const [loading, setLoading] = useState(true);
 
   const reload = useCallback(async () => {
     if (!user) return;
     try {
-      const [donationList, studentProfile, categoryList] = await Promise.all([
-        getMyDonations(),
-        getStudentProfile(),
-        getCategories(),
-      ]);
-      setDonations(donationList);
+      const [studentProfile, categoryList] = await Promise.all([getStudentProfile(), getCategories()]);
       setProfile(studentProfile);
       setCategories(categoryList);
 
       if (canManageCampaigns(user)) {
         setCampaigns(await getMyCampaigns());
       }
-    } catch {
-      // Data lama tetap ditampilkan bila gagal memuat ulang
+    } catch (err) {
+      // Data lama tetap ditampilkan
+      toast.add({
+        type: "error",
+        title: "Gagal memuat dashboard",
+        description: getErrorMessage(err, "Silakan muat ulang halaman."),
+      });
+    } finally {
+      setLoading(false);
     }
   }, [user]);
 
@@ -38,5 +42,5 @@ export function useDashboardData(user: User | null) {
     reload();
   }, [reload]);
 
-  return { donations, profile, categories, campaigns, reload };
+  return { profile, categories, campaigns, loading, reload };
 }

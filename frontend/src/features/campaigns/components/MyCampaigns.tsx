@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { RunAction } from "@/hooks/useActionFeedback";
+import type { RunAction } from "@/lib/run-action";
 import type { Campaign, Category } from "@/types";
 import { CreateCampaignForm } from "./CreateCampaignForm";
 import { MyCampaignItem } from "./MyCampaignItem";

@@ -13,16 +13,16 @@ const PAYMENT_LOGOS = [
 
 export function PaymentChannels() {
   return (
-    <section className="border-t border-slate-200 bg-white py-10">
+    <section className="border-t-4 border-border bg-warning py-10">
       <div className="mx-auto max-w-6xl px-4 text-center">
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <p className="font-heading tracking-wider uppercase">
           Pembayaran Aman via Midtrans
         </p>
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-4">
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-4">
           {PAYMENT_LOGOS.map((item) => (
             <div
               key={item.name}
-              className="flex h-10 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5"
+              className="flex h-11 items-center justify-center rounded-base border-2 border-border bg-secondary-background px-3 py-1.5 shadow-shadow"
             >
               <img src={item.src} alt={item.name} className="h-5 w-auto object-contain" />
             </div>

@@ -1,36 +1,42 @@
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDate, formatRupiah } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { LeaderboardEntry } from "@/types";
+
+/** Warna untuk peringkat 1 sampai 3. */
+const RANK_COLORS: Record<number, string> = { 1: "bg-warning", 2: "bg-info", 3: "bg-danger" };
 
 export function LeaderboardTable({ entries }: { entries: LeaderboardEntry[] }) {
   return (
-    <table className="w-full text-left text-sm">
-      <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
-        <tr>
-          <th className="px-4 py-3">Peringkat</th>
-          <th className="px-4 py-3">Donatur</th>
-          <th className="px-4 py-3 text-right">Frekuensi</th>
-          <th className="px-4 py-3 text-right">Total Donasi</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-slate-100">
+    <Table className="border-0 max-sm:[&_td]:px-2 max-sm:[&_th]:px-2">
+      <TableHeader>
+        <TableRow className="bg-main">
+          <TableHead>Peringkat</TableHead>
+          <TableHead>Donatur</TableHead>
+          <TableHead className="text-right">Frekuensi</TableHead>
+          <TableHead className="text-right">Total Donasi</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {entries.map((row) => (
-          <tr key={row.user_id} className="hover:bg-slate-50">
-            <td className="px-4 py-3.5 font-extrabold text-emerald-700">#{row.rank_no}</td>
-            <td className="px-4 py-3.5">
-              <p className="font-bold text-slate-900">{row.donor_name}</p>
-              <p className="text-[11px] text-slate-400">
-                Terakhir berdonasi: {formatDate(row.last_donated_at)}
-              </p>
-            </td>
-            <td className="px-4 py-3.5 text-right text-xs font-semibold text-slate-600">
-              {row.donations_count}x
-            </td>
-            <td className="px-4 py-3.5 text-right font-extrabold text-emerald-700">
+          <TableRow key={row.user_id} className="bg-secondary-background hover:bg-background">
+            <TableCell>
+              <Badge variant="neutral" className={cn("text-sm font-heading", RANK_COLORS[row.rank_no])}>
+                #{row.rank_no}
+              </Badge>
+            </TableCell>
+            <TableCell>
+              <p className="font-heading">{row.donor_name}</p>
+              <p className="text-xs">Terakhir berdonasi: {formatDate(row.last_donated_at)}</p>
+            </TableCell>
+            <TableCell className="text-right">{row.donations_count}x</TableCell>
+            <TableCell className="text-right font-heading whitespace-nowrap">
               {formatRupiah(row.total_donated)}
-            </td>
-          </tr>
+            </TableCell>
+          </TableRow>
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   );
 }

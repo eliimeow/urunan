@@ -2,8 +2,13 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { Tabs } from "@/components/ui/Tabs";
-import { TextField } from "@/components/ui/form";
+import { Alert } from "@/components/common/Alert";
+import { TextField } from "@/components/common/form";
+import { LoadingButton } from "@/components/common/LoadingButton";
+import { Tabs } from "@/components/common/Tabs";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/errors";
 import { useAuth } from "../AuthProvider";
 import { GOOGLE_LOGIN_URL, login, register } from "../api";
@@ -34,9 +39,6 @@ const REDIRECT_ERRORS: Record<string, string> = {
   banned: "Akun ini dinonaktifkan oleh admin.",
   google: "Login dengan Google gagal. Silakan coba lagi.",
 };
-
-const authInputClass =
-  "w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none";
 
 export function LoginForm() {
   const router = useRouter();
@@ -72,6 +74,11 @@ export function LoginForm() {
           : await register({ name, email, phone, password });
 
       await loginWithToken(token);
+      toast.add({
+        type: "success",
+        title: mode === "login" ? "Berhasil masuk" : "Akun berhasil dibuat",
+        description: "Selamat datang di Urunan!",
+      });
       router.push(searchParams.get("next") || "/dashboard");
     } catch (err) {
       setError(getErrorMessage(err, "Terjadi kesalahan"));
@@ -82,90 +89,80 @@ export function LoginForm() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-160px)] max-w-md items-center px-4 py-10">
-      <div className="w-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-6 flex rounded-xl bg-slate-100 p-1">
-          <Tabs items={MODES} value={mode} onChange={handleModeChange} variant="auth" />
-        </div>
-
-        <h1 className="text-xl font-bold text-slate-900">{copy.title}</h1>
-        <p className="mt-1 text-xs text-slate-500">{copy.subtitle}</p>
-
-        {error && (
-          <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
-            {error}
+      <Card className="w-full">
+        <CardContent>
+          <div className="mb-6">
+            <Tabs items={MODES} value={mode} onChange={handleModeChange} fullWidth />
           </div>
-        )}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
-          {mode === "register" && (
-            <>
-              <TextField
-                label="Nama Lengkap"
-                type="text"
-                required
-                value={name}
-                onChange={setName}
-                placeholder="Contoh: Siti Aminah"
-                className={authInputClass}
-              />
-              <TextField
-                label="No. HP / WhatsApp (opsional)"
-                type="tel"
-                value={phone}
-                onChange={setPhone}
-                placeholder="0812xxxxxxxx"
-                className={authInputClass}
-              />
-            </>
-          )}
-          <TextField
-            label="Email"
-            type="email"
-            required
-            value={email}
-            onChange={setEmail}
-            placeholder="nama@email.com"
-            className={authInputClass}
-          />
-          <TextField
-            label="Password"
-            type="password"
-            required
-            minLength={8}
-            value={password}
-            onChange={setPassword}
-            placeholder="Minimal 8 karakter"
-            className={authInputClass}
-          />
+          <h1 className="text-2xl">{copy.title}</h1>
+          <p className="mt-1 text-sm">{copy.subtitle}</p>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60"
+          {error && <Alert tone="error">{error}</Alert>}
+
+          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            {mode === "register" && (
+              <>
+                <TextField
+                  label="Nama Lengkap"
+                  type="text"
+                  required
+                  value={name}
+                  onChange={setName}
+                  placeholder="Contoh: Siti Aminah"
+                />
+                <TextField
+                  label="No. HP / WhatsApp (opsional)"
+                  type="tel"
+                  value={phone}
+                  onChange={setPhone}
+                  placeholder="0812xxxxxxxx"
+                />
+              </>
+            )}
+            <TextField
+              label="Email"
+              type="email"
+              required
+              value={email}
+              onChange={setEmail}
+              placeholder="nama@email.com"
+            />
+            <TextField
+              label="Password"
+              type="password"
+              required
+              minLength={8}
+              value={password}
+              onChange={setPassword}
+              placeholder="Minimal 8 karakter"
+            />
+
+            <LoadingButton type="submit" loading={loading} className="w-full">
+              {loading ? "Memproses..." : copy.submit}
+            </LoadingButton>
+          </form>
+
+          <div className="my-5 flex items-center gap-3">
+            <div className="h-0.5 flex-1 bg-border" />
+            <span className="text-sm">atau</span>
+            <div className="h-0.5 flex-1 bg-border" />
+          </div>
+
+          <Button
+            variant="neutral"
+            onClick={() => {
+              window.location.href = GOOGLE_LOGIN_URL;
+            }}
+            className="w-full"
           >
-            {loading ? "Memproses..." : copy.submit}
-          </button>
-        </form>
+            <img src="/images/google-logo.svg" alt="Google" className="h-5 w-5" />
+            Masuk dengan Google
+          </Button>
 
-        <div className="my-5 flex items-center gap-3">
-          <div className="h-px flex-1 bg-slate-200" />
-          <span className="text-xs text-slate-400">atau</span>
-          <div className="h-px flex-1 bg-slate-200" />
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            window.location.href = GOOGLE_LOGIN_URL;
-          }}
-          className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          <img src="/images/google-logo.svg" alt="Google" className="h-5 w-5" />
-          Masuk dengan Google
-        </button>
-
-        <DemoAccounts />
-      </div>
+          <DemoAccounts />
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -2,6 +2,8 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
+import { LoadingState } from "@/components/common/Loading";
+import { Card } from "@/components/ui/card";
 import { useAuth } from "@/features/auth/AuthProvider";
 
 function CallbackHandler() {
@@ -23,17 +25,16 @@ function CallbackHandler() {
 
   return (
     <div className="flex min-h-[60vh] items-center justify-center">
-      <div className="rounded-2xl border border-slate-200 bg-white px-6 py-5 text-center shadow-sm">
-        <p className="text-sm font-semibold text-slate-800">Menyelesaikan login Google...</p>
-        <p className="mt-1 text-xs text-slate-500">Mohon tunggu sebentar.</p>
-      </div>
+      <Card>
+        <LoadingState label="Menyelesaikan login Google..." className="py-4" />
+      </Card>
     </div>
   );
 }
 
 export default function GoogleCallbackPage() {
   return (
-    <Suspense fallback={<div className="p-10 text-center text-sm text-slate-500">Memuat...</div>}>
+    <Suspense fallback={<LoadingState />}>
       <CallbackHandler />
     </Suspense>
   );

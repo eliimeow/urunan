@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { compactInputClass } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
 import { requestDisbursement } from "../api";
 import { ManagePanelForm, type CampaignActionFormProps } from "./ManagePanelForm";
 
@@ -23,23 +23,21 @@ export function DisbursementForm({ campaignId, run, onSuccess }: CampaignActionF
     <ManagePanelForm
       title="Ajukan Pencairan Dana"
       submitLabel="Ajukan Pencairan"
-      submitClassName="bg-blue-600"
+      submitClassName="bg-info"
       onSubmit={handleSubmit}
     >
-      <input
+      <Input
         type="number"
         min={10000}
         required
         placeholder="Nominal (Rp)"
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
-        className={compactInputClass}
       />
-      <input
+      <Input
         placeholder="Catatan penggunaan dana"
         value={note}
         onChange={(e) => setNote(e.target.value)}
-        className={compactInputClass}
       />
     </ManagePanelForm>
   );

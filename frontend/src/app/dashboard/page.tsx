@@ -1,29 +1,30 @@
 "use client";
 
+import { GraduationCap, HandHeart, Megaphone } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Alert } from "@/components/ui/Alert";
-import { Tabs, type TabItem } from "@/components/ui/Tabs";
+import { LoadingState } from "@/components/common/Loading";
+import { PanelLayout, type PanelItem } from "@/components/layout/PanelLayout";
+import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { MyCampaigns } from "@/features/campaigns/components/MyCampaigns";
 import { canManageCampaigns, useDashboardData } from "@/features/dashboard/useDashboardData";
 import { DonationHistory } from "@/features/donations/components/DonationHistory";
 import { StudentVerificationForm } from "@/features/students/components/StudentVerificationForm";
-import { useActionFeedback } from "@/hooks/useActionFeedback";
+import { runAction } from "@/lib/run-action";
 
 type DashboardTab = "donations" | "kyc" | "campaigns";
 
-const BASE_TABS: TabItem<DashboardTab>[] = [
-  { value: "donations", label: "Riwayat Donasi" },
-  { value: "kyc", label: "Verifikasi Mahasiswa" },
+const BASE_ITEMS: PanelItem<DashboardTab>[] = [
+  { value: "donations", label: "Riwayat Donasi", icon: HandHeart },
+  { value: "kyc", label: "Verifikasi Mahasiswa", icon: GraduationCap },
 ];
-const CAMPAIGN_TAB: TabItem<DashboardTab> = { value: "campaigns", label: "Kampanye Saya" };
+const CAMPAIGN_ITEM: PanelItem<DashboardTab> = { value: "campaigns", label: "Kampanye Saya", icon: Megaphone };
 
 export default function DashboardPage() {
   const router = useRouter();
   const { user, loading: authLoading, refreshUser } = useAuth();
-  const { donations, profile, categories, campaigns, reload } = useDashboardData(user);
-  const { message, error, run } = useActionFeedback();
+  const { profile, categories, campaigns, loading, reload } = useDashboardData(user);
   const [tab, setTab] = useState<DashboardTab>("donations");
 
   useEffect(() => {
@@ -38,47 +39,49 @@ export default function DashboardPage() {
   }
 
   if (authLoading || !user) {
-    return <div className="mx-auto max-w-5xl px-4 py-12 text-sm text-slate-500">Memuat dashboard...</div>;
+    return <LoadingState label="Memuat dashboard..." className="min-h-[60vh]" />;
   }
 
   const isCampaigner = canManageCampaigns(user);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">Halo, {user.name}</h1>
-          <p className="text-xs text-slate-500">
-            Peran: <span className="font-semibold uppercase text-emerald-700">{user.role}</span> &bull;{" "}
-            {user.email}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <Tabs
-            items={isCampaigner ? [...BASE_TABS, CAMPAIGN_TAB] : BASE_TABS}
-            value={tab}
-            onChange={setTab}
-            variant="primary"
-          />
-        </div>
-      </div>
-
-      {message && <Alert tone="success">{message}</Alert>}
-      {error && <Alert tone="error">{error}</Alert>}
-
+    <PanelLayout
+      user={user}
+      label="Dashboard"
+      items={isCampaigner ? [...BASE_ITEMS, CAMPAIGN_ITEM] : BASE_ITEMS}
+      value={tab}
+      onChange={setTab}
+      title={`Halo, ${user.name}`}
+      description={
+        <p className="flex flex-wrap items-center gap-2">
+          Peran: <Badge className="bg-warning uppercase">{user.role}</Badge>
+        </p>
+      }
+    >
       {/* Tab disembunyikan, bukan dilepas, agar isian form tidak hilang saat berpindah tab */}
       <div hidden={tab !== "donations"}>
-        <DonationHistory donations={donations} />
+        <DonationHistory />
       </div>
       <div hidden={tab !== "kyc"}>
-        <StudentVerificationForm profile={profile} run={run} onSubmitted={handleVerificationSubmitted} />
+        {loading ? (
+          <LoadingState label="Memuat data verifikasi..." />
+        ) : (
+          <StudentVerificationForm
+            profile={profile}
+            run={runAction}
+            onSubmitted={handleVerificationSubmitted}
+          />
+        )}
       </div>
       {isCampaigner && (
         <div hidden={tab !== "campaigns"}>
-          <MyCampaigns campaigns={campaigns} categories={categories} run={run} onChanged={reload} />
+          {loading ? (
+            <LoadingState label="Memuat kampanye Anda..." />
+          ) : (
+            <MyCampaigns campaigns={campaigns} categories={categories} run={runAction} onChanged={reload} />
+          )}
         </div>
       )}
-    </div>
+    </PanelLayout>
   );
 }

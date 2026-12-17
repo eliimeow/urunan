@@ -1,16 +1,12 @@
-interface ProgressBarProps {
-  percent: number;
-  className: string;
-  barClassName?: string;
-}
+import { Hint } from "@/components/common/Hint";
+import { Progress } from "@/components/ui/progress";
 
-export function ProgressBar({ percent, className, barClassName = "" }: ProgressBarProps) {
+export function ProgressBar({ percent, className }: { percent: number; className?: string }) {
   return (
-    <div className={`w-full overflow-hidden rounded-full bg-slate-100 ${className}`}>
-      <div
-        className={`h-full rounded-full bg-emerald-600 ${barClassName}`}
-        style={{ width: `${percent}%` }}
-      />
-    </div>
+    <Hint label={`${percent}% dari target terkumpul`}>
+      <div className={className}>
+        <Progress value={percent} aria-label="Dana terkumpul" />
+      </div>
+    </Hint>
   );
 }

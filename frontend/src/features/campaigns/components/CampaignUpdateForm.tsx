@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { compactInputClass } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { addCampaignUpdate } from "../api";
 import { ManagePanelForm, type CampaignActionFormProps } from "./ManagePanelForm";
 
@@ -23,23 +24,20 @@ export function CampaignUpdateForm({ campaignId, run, onSuccess }: CampaignActio
     <ManagePanelForm
       title="Kabar Terbaru"
       submitLabel="Publikasikan Update"
-      submitClassName="bg-emerald-600"
       onSubmit={handleSubmit}
     >
-      <input
+      <Input
         required
         placeholder="Judul kabar"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        className={compactInputClass}
       />
-      <textarea
+      <Textarea
         required
         rows={2}
         placeholder="Tulis perkembangan kondisi..."
         value={content}
         onChange={(e) => setContent(e.target.value)}
-        className={compactInputClass}
       />
     </ManagePanelForm>
   );

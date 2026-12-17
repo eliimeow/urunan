@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { Hint } from "@/components/common/Hint";
+import { getNavLinks } from "@/components/layout/nav-links";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { cn } from "@/lib/utils";
 
 export function Navbar() {
   const { user, loading, logout } = useAuth();
@@ -11,89 +19,63 @@ export function Navbar() {
 
   async function handleLogout() {
     await logout();
+    toast.add({ type: "info", title: "Anda telah keluar", description: "Sampai jumpa lagi!" });
     router.push("/");
   }
 
   const navLinkClass = (href: string) =>
-    `px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-      pathname === href
-        ? "bg-emerald-50 text-emerald-700"
-        : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-    }`;
+    cn(
+      "rounded-base border-2 px-3 py-1.5 text-sm font-heading transition-colors",
+      pathname === href ? "border-border bg-main" : "border-transparent hover:border-border"
+    );
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+    <header className="sticky top-0 z-40 border-b-4 border-border bg-secondary-background">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
         <div className="flex items-center gap-6">
           <Link href="/" className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-lg font-bold text-white shadow-sm">
+            <span className="flex size-10 items-center justify-center rounded-base border-2 border-border bg-main text-lg font-heading">
               U
             </span>
-            <div>
-              <span className="text-lg font-bold tracking-tight text-slate-900">Urunan</span>
-              <span className="ml-1.5 hidden rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 sm:inline">
-                Mahasiswa
-              </span>
-            </div>
+            <span className="text-xl font-heading tracking-tight">Urunan</span>
+            <Badge className="hidden bg-warning lg:inline-flex">Mahasiswa</Badge>
           </Link>
 
           <nav className="hidden items-center gap-1 md:flex">
-            <Link href="/" className={navLinkClass("/")}>
-              Jelajah
-            </Link>
-            <Link href="/leaderboard" className={navLinkClass("/leaderboard")}>
-              Leaderboard
-            </Link>
-            {user && (
-              <Link href="/dashboard" className={navLinkClass("/dashboard")}>
-                Dashboard
+            {getNavLinks(user).map((link) => (
+              <Link key={link.href} href={link.href} className={navLinkClass(link.href)}>
+                {link.label}
               </Link>
-            )}
-            {user?.role === "admin" && (
-              <Link href="/admin" className={navLinkClass("/admin")}>
-                Admin Panel
-              </Link>
-            )}
+            ))}
           </nav>
         </div>
 
-        <div className="flex items-center gap-2">
-          {loading ? (
-            <div className="h-9 w-24 animate-pulse rounded-lg bg-slate-100" />
-          ) : user ? (
-            <div className="flex items-center gap-3">
-              <Link
-                href="/dashboard"
-                className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1 pl-1.5 pr-3 text-sm hover:bg-slate-100"
-              >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">
+        {loading ? (
+          <Spinner className="size-6" aria-label="Memuat akun" />
+        ) : user ? (
+          <div className="flex items-center gap-3">
+            <Link href="/dashboard" aria-label={`Dashboard ${user.name}`} className="flex items-center gap-2 text-sm">
+              <Avatar size="sm">
+                <AvatarFallback className="bg-main font-heading">
                   {user.name.charAt(0).toUpperCase()}
-                </span>
-                <span className="max-w-[120px] truncate font-medium text-slate-800">
-                  {user.name}
-                </span>
-                <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold uppercase text-emerald-700 border border-emerald-200">
-                  {user.role === "student" ? "Mahasiswa" : user.role}
-                </span>
-              </Link>
-              <button
-                onClick={handleLogout}
-                className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100"
-              >
+                </AvatarFallback>
+              </Avatar>
+              <span className="hidden max-w-[120px] truncate font-heading sm:inline">{user.name}</span>
+              <Badge className="hidden uppercase lg:inline-flex">
+                {user.role === "student" ? "Mahasiswa" : user.role}
+              </Badge>
+            </Link>
+            <Hint label="Keluar dari akun ini" side="bottom">
+              <Button variant="neutral" size="sm" onClick={handleLogout}>
                 Keluar
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <Link
-                href="/login"
-                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
-              >
-                Masuk / Daftar
-              </Link>
-            </div>
-          )}
-        </div>
+              </Button>
+            </Hint>
+          </div>
+        ) : (
+          <Link href="/login" className={buttonVariants()}>
+            Masuk / Daftar
+          </Link>
+        )}
       </div>
     </header>
   );

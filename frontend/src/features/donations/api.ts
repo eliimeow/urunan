@@ -1,5 +1,6 @@
 import { api } from "@/lib/api-client";
-import type { Donation, LeaderboardEntry } from "@/types";
+import { fromPaginator } from "@/lib/pagination";
+import type { Donation, LeaderboardEntry, Page, PageMeta } from "@/types";
 
 export type LeaderboardPeriod = "all" | "month";
 
@@ -20,8 +21,8 @@ export interface DonateResponse {
 export const donate = (campaignId: number, input: DonateInput) =>
   api.post<DonateResponse>(`/api/campaigns/${campaignId}/donate`, input);
 
-export const getMyDonations = () =>
-  api.get<{ data: Donation[] }>("/api/my/donations").then((res) => res.data || []);
+export const getMyDonations = (page: number): Promise<Page<Donation>> =>
+  api.get<{ data: Donation[] } & PageMeta>(`/api/my/donations?page=${page}`).then(fromPaginator);
 
 /** `refresh` meminta backend menanyakan status terbaru ke Midtrans. */
 export const getDonation = (orderId: string, refresh = false) =>

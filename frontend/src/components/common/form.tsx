@@ -1,8 +1,8 @@
-import type { InputHTMLAttributes, ReactNode } from "react";
-
-/** Gaya input bersama, dipakai juga oleh <select> dan <textarea>. */
-export const inputClass = "w-full rounded-xl border border-slate-300 px-3 py-2 text-sm";
-export const compactInputClass = "w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs";
+import type { ComponentProps, ReactNode } from "react";
+import { LoadingButton } from "@/components/common/LoadingButton";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 interface FieldProps {
   label: string;
@@ -10,16 +10,17 @@ interface FieldProps {
   children: ReactNode;
 }
 
+/** Label membungkus input, jadi klik pada label langsung memfokuskan input. */
 export function Field({ label, className, children }: FieldProps) {
   return (
-    <div className={className}>
-      <label className="mb-1 block text-xs font-semibold text-slate-700">{label}</label>
+    <Label className={cn("block", className)}>
+      <span className="mb-2 block">{label}</span>
       {children}
-    </div>
+    </Label>
   );
 }
 
-interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "value"> {
+interface TextFieldProps extends Omit<ComponentProps<"input">, "onChange" | "value"> {
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -27,49 +28,49 @@ interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "on
   wrapperClassName?: string;
 }
 
-export function TextField({
-  label,
-  onChange,
-  wrapperClassName,
-  className = inputClass,
-  ...input
-}: TextFieldProps) {
+export function TextField({ label, onChange, wrapperClassName, ...input }: TextFieldProps) {
   return (
     <Field label={label} className={wrapperClassName}>
-      <input {...input} onChange={(e) => onChange(e.target.value)} className={className} />
+      <Input {...input} onChange={(e) => onChange(e.target.value)} />
     </Field>
   );
 }
 
-interface FileFieldProps {
+interface FileInputProps extends Omit<ComponentProps<"input">, "onChange" | "type"> {
+  onChange: (file: File | null) => void;
+}
+
+export function FileInput({ onChange, ...input }: FileInputProps) {
+  return (
+    <Input
+      {...input}
+      type="file"
+      onChange={(e) => onChange(e.target.files?.[0] || null)}
+      className="cursor-pointer file:mr-3 file:cursor-pointer"
+    />
+  );
+}
+
+interface ImageFieldProps {
   label: string;
   required?: boolean;
   onChange: (file: File | null) => void;
 }
 
-export function ImageField({ label, required, onChange }: FileFieldProps) {
+export function ImageField({ label, required, onChange }: ImageFieldProps) {
   return (
     <Field label={label}>
-      <input
-        type="file"
-        accept="image/*"
-        required={required}
-        onChange={(e) => onChange(e.target.files?.[0] || null)}
-        className="w-full text-xs"
-      />
+      <FileInput accept="image/*" required={required} onChange={onChange} />
     </Field>
   );
 }
 
-export function SubmitButton({ children }: { children: ReactNode }) {
+export function SubmitButton({ loading, children }: { loading: boolean; children: ReactNode }) {
   return (
     <div className="sm:col-span-2">
-      <button
-        type="submit"
-        className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
-      >
+      <LoadingButton type="submit" loading={loading}>
         {children}
-      </button>
+      </LoadingButton>
     </div>
   );
 }

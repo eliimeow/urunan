@@ -1,5 +1,7 @@
-import type { FormEvent, ReactNode } from "react";
-import type { RunAction } from "@/hooks/useActionFeedback";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { LoadingButton } from "@/components/common/LoadingButton";
+import type { RunAction } from "@/lib/run-action";
+import { cn } from "@/lib/utils";
 
 /** Props bersama untuk form di panel "Kelola" kampanye. */
 export interface CampaignActionFormProps {
@@ -11,8 +13,8 @@ export interface CampaignActionFormProps {
 interface ManagePanelFormProps {
   title: string;
   submitLabel: string;
-  submitClassName: string;
-  onSubmit: () => void;
+  submitClassName?: string;
+  onSubmit: () => Promise<void>;
   children: ReactNode;
 }
 
@@ -23,18 +25,30 @@ export function ManagePanelForm({
   onSubmit,
   children,
 }: ManagePanelFormProps) {
-  function handleSubmit(e: FormEvent) {
+  const [submitting, setSubmitting] = useState(false);
+
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    onSubmit();
+    setSubmitting(true);
+    await onSubmit();
+    setSubmitting(false);
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-2 rounded-xl bg-slate-50 p-3">
-      <p className="text-xs font-bold text-slate-800">{title}</p>
+    <form
+      onSubmit={handleSubmit}
+      className="flex flex-col gap-3 rounded-base border-2 border-border bg-background p-4"
+    >
+      <p className="font-heading">{title}</p>
       {children}
-      <button className={`w-full rounded-lg py-1.5 text-xs font-semibold text-white ${submitClassName}`}>
+      <LoadingButton
+        type="submit"
+        size="sm"
+        loading={submitting}
+        className={cn("mt-auto w-full", submitClassName)}
+      >
         {submitLabel}
-      </button>
+      </LoadingButton>
     </form>
   );
 }

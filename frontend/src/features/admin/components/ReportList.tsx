@@ -1,11 +1,11 @@
+import { PagedList } from "@/components/common/PagedList";
+import { usePagedList } from "@/hooks/usePagedList";
 import { getReports, handleReport, type ReportResult } from "../api";
 import type { PerformAction } from "../useAdminActions";
-import { useAdminList } from "../useAdminList";
-import { AdminList } from "./AdminList";
 import { ActionButton, AdminRow } from "./AdminRow";
 
 export function ReportList({ perform }: { perform: PerformAction }) {
-  const list = useAdminList(getReports);
+  const list = usePagedList(getReports);
 
   async function handle(id: number, status: ReportResult) {
     const succeeded = await perform(
@@ -16,7 +16,7 @@ export function ReportList({ perform }: { perform: PerformAction }) {
   }
 
   return (
-    <AdminList
+    <PagedList
       list={list}
       emptyText="Belum ada laporan masuk."
       renderItem={(report) => (
@@ -26,13 +26,13 @@ export function ReportList({ perform }: { perform: PerformAction }) {
           meta={report.detail || "-"}
           status={report.status}
         >
-          <ActionButton tone="plain" onClick={() => handle(report.id, "investigating")}>
+          <ActionButton tone="warning" hint="Tandai sedang diselidiki" onClick={() => handle(report.id, "investigating")}>
             Investigasi
           </ActionButton>
-          <ActionButton tone="success" onClick={() => handle(report.id, "resolved")}>
+          <ActionButton tone="success" hint="Laporan sudah ditangani" onClick={() => handle(report.id, "resolved")}>
             Selesai
           </ActionButton>
-          <ActionButton tone="muted" onClick={() => handle(report.id, "dismissed")}>
+          <ActionButton tone="neutral" hint="Laporan tidak perlu ditindaklanjuti" onClick={() => handle(report.id, "dismissed")}>
             Abaikan
           </ActionButton>
         </AdminRow>

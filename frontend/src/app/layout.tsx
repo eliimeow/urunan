@@ -3,6 +3,8 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
+import { Toaster } from "@/components/ui/toast";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/features/auth/AuthProvider";
 
 const geistSans = localFont({
@@ -28,12 +30,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id">
-      <body className={`${geistSans.variable} ${geistMono.variable} min-h-screen bg-slate-50 text-slate-900 antialiased`}>
+    <html lang="id" className={`${geistSans.variable} ${geistMono.variable}`}>
+      <body className="min-h-screen antialiased">
         <AuthProvider>
-          <Navbar />
-          <main className="min-h-[calc(100vh-140px)]">{children}</main>
-          <Footer />
+          <TooltipProvider delay={200}>
+            <Navbar />
+            <main className="min-h-[calc(100vh-140px)]">{children}</main>
+            <Footer />
+          </TooltipProvider>
+          <Toaster />
         </AuthProvider>
       </body>
     </html>

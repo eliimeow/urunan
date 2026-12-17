@@ -1,9 +1,11 @@
 "use client";
 
+import { Banknote, Flag, GraduationCap, Megaphone, ScrollText } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Alert } from "@/components/ui/Alert";
-import { Tabs, type TabItem } from "@/components/ui/Tabs";
+import { LoadingState } from "@/components/common/Loading";
+import { PanelLayout, type PanelItem } from "@/components/layout/PanelLayout";
+import { Card, CardContent } from "@/components/ui/card";
 import { AuditLogList } from "@/features/admin/components/AuditLogList";
 import { CampaignModerationList } from "@/features/admin/components/CampaignModerationList";
 import { DisbursementList } from "@/features/admin/components/DisbursementList";
@@ -15,19 +17,11 @@ import { useAuth } from "@/features/auth/AuthProvider";
 
 type AdminTab = "students" | "campaigns" | "disbursements" | "reports" | "audit";
 
-const TABS: TabItem<AdminTab>[] = [
-  { value: "students", label: "Verifikasi Mahasiswa" },
-  { value: "campaigns", label: "Moderasi Kampanye" },
-  { value: "disbursements", label: "Pencairan Dana" },
-  { value: "reports", label: "Laporan" },
-  { value: "audit", label: "Audit Log" },
-];
-
 export default function AdminPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const isAdmin = !authLoading && user?.role === "admin";
-  const { stats, message, error, perform } = useAdminActions(isAdmin);
+  const { stats, perform } = useAdminActions(isAdmin);
   const [tab, setTab] = useState<AdminTab>("students");
 
   useEffect(() => {
@@ -36,40 +30,40 @@ export default function AdminPage() {
     }
   }, [authLoading, isAdmin, router]);
 
-  if (!isAdmin) {
-    return <div className="mx-auto max-w-6xl px-4 py-12 text-sm text-slate-500">Memuat panel admin...</div>;
+  if (!isAdmin || !user) {
+    return <LoadingState label="Memuat panel admin..." className="min-h-[60vh]" />;
   }
 
+  const items: PanelItem<AdminTab>[] = [
+    { value: "students", label: "Verifikasi Mahasiswa", icon: GraduationCap, count: stats?.pending_students },
+    { value: "campaigns", label: "Moderasi Kampanye", icon: Megaphone, count: stats?.pending_campaigns },
+    { value: "disbursements", label: "Pencairan Dana", icon: Banknote, count: stats?.pending_disbursements },
+    { value: "reports", label: "Laporan", icon: Flag, count: stats?.open_reports },
+    { value: "audit", label: "Audit Log", icon: ScrollText },
+  ];
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="text-2xl font-extrabold text-slate-900">Admin Panel Urunan</h1>
-      <p className="mt-1 text-xs text-slate-500">
-        Verifikasi mahasiswa, moderasi kampanye, pencairan dana, dan audit log.
-      </p>
-
+    <PanelLayout
+      user={user}
+      label="Kelola Platform"
+      items={items}
+      value={tab}
+      onChange={setTab}
+      title="Admin Panel Urunan"
+      description="Verifikasi mahasiswa, moderasi kampanye, pencairan dana, dan audit log."
+    >
       {stats && <StatsGrid stats={stats} />}
-      {message && (
-        <Alert tone="success" dense>
-          {message}
-        </Alert>
-      )}
-      {error && (
-        <Alert tone="error" dense>
-          {error}
-        </Alert>
-      )}
 
-      <div className="mt-6 flex flex-wrap gap-2">
-        <Tabs items={TABS} value={tab} onChange={setTab} variant="dark" />
-      </div>
-
-      <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        {tab === "students" && <StudentReviewList perform={perform} />}
-        {tab === "campaigns" && <CampaignModerationList perform={perform} />}
-        {tab === "disbursements" && <DisbursementList perform={perform} />}
-        {tab === "reports" && <ReportList perform={perform} />}
-        {tab === "audit" && <AuditLogList />}
-      </div>
-    </div>
+      <Card className="mt-6">
+        <CardContent>
+          <h2 className="mb-4 text-xl">{items.find((item) => item.value === tab)?.label}</h2>
+          {tab === "students" && <StudentReviewList perform={perform} />}
+          {tab === "campaigns" && <CampaignModerationList perform={perform} />}
+          {tab === "disbursements" && <DisbursementList perform={perform} />}
+          {tab === "reports" && <ReportList perform={perform} />}
+          {tab === "audit" && <AuditLogList />}
+        </CardContent>
+      </Card>
+    </PanelLayout>
   );
 }

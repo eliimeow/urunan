@@ -1,5 +1,11 @@
 import { FormEvent, useState } from "react";
-import { inputClass } from "@/components/ui/form";
+import { Alert } from "@/components/common/Alert";
+import { LoadingButton } from "@/components/common/LoadingButton";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/errors";
 import type { ReportItem } from "@/types";
 import { reportCampaign } from "../api";
@@ -22,66 +28,69 @@ interface ReportModalProps {
 export function ReportModal({ campaignId, open, onClose }: ReportModalProps) {
   const [reason, setReason] = useState<ReportItem["reason"]>("fraud");
   const [detail, setDetail] = useState("");
-  const [status, setStatus] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    setStatus(null);
+    setError(null);
+    setSending(true);
     try {
       await reportCampaign(campaignId, { reason, detail });
-      setStatus("Laporan terkirim. Terima kasih telah membantu menjaga platform.");
       setDetail("");
+      onClose();
+      toast.add({
+        type: "success",
+        title: "Laporan terkirim",
+        description: "Terima kasih telah membantu menjaga platform.",
+      });
     } catch (err) {
-      setStatus(getErrorMessage(err, "Gagal mengirim laporan."));
+      setError(getErrorMessage(err, "Gagal mengirim laporan."));
+    } finally {
+      setSending(false);
     }
   }
 
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-        <h3 className="text-lg font-bold text-slate-900">Laporkan Kampanye</h3>
-        <p className="mt-1 text-xs text-slate-500">
-          Jika Anda menemukan kejanggalan, sampaikan kepada tim moderasi kami.
-        </p>
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3">
-          <select
+    <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Laporkan Kampanye</DialogTitle>
+          <DialogDescription>
+            Jika Anda menemukan kejanggalan, sampaikan kepada tim moderasi kami.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <NativeSelect
+            aria-label="Alasan laporan"
             value={reason}
             onChange={(e) => setReason(e.target.value as ReportItem["reason"])}
-            className={inputClass}
+            className="w-full"
           >
             {REASONS.map((item) => (
-              <option key={item.value} value={item.value}>
+              <NativeSelectOption key={item.value} value={item.value}>
                 {item.label}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
-          <textarea
+          </NativeSelect>
+          <Textarea
+            aria-label="Detail laporan"
             rows={3}
             value={detail}
             onChange={(e) => setDetail(e.target.value)}
             placeholder="Jelaskan detail laporan Anda..."
-            className={inputClass}
           />
-          {status && <p className="text-xs font-medium text-emerald-700">{status}</p>}
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600"
-            >
+          {error && <Alert tone="error">{error}</Alert>}
+          <DialogFooter>
+            <Button variant="neutral" onClick={onClose}>
               Tutup
-            </button>
-            <button
-              type="submit"
-              className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
-            >
+            </Button>
+            <LoadingButton type="submit" loading={sending} className="bg-danger">
               Kirim Laporan
-            </button>
-          </div>
+            </LoadingButton>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

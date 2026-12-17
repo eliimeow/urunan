@@ -1,22 +1,25 @@
+import { CircleCheck, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
+import { Alert as BaseAlert, AlertDescription } from "@/components/ui/alert";
+import { cn } from "@/lib/utils";
 
 const TONES = {
-  success: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  error: "border-rose-200 bg-rose-50 text-rose-700",
+  success: { className: "bg-main", icon: CircleCheck },
+  error: { className: "bg-danger", icon: TriangleAlert },
 };
 
 interface AlertProps {
   tone: keyof typeof TONES;
-  dense?: boolean;
+  className?: string;
   children: ReactNode;
 }
 
-export function Alert({ tone, dense = false, children }: AlertProps) {
+export function Alert({ tone, className, children }: AlertProps) {
+  const { className: toneClass, icon: Icon } = TONES[tone];
   return (
-    <div
-      className={`mt-4 rounded-xl border px-4 text-xs font-semibold ${dense ? "py-2.5" : "py-3"} ${TONES[tone]}`}
-    >
-      {children}
-    </div>
+    <BaseAlert className={cn("mt-4", toneClass, className)}>
+      <Icon />
+      <AlertDescription>{children}</AlertDescription>
+    </BaseAlert>
   );
 }

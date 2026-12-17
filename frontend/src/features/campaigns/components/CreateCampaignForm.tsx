@@ -1,6 +1,9 @@
 import { FormEvent, useState } from "react";
-import { Field, ImageField, SubmitButton, TextField, inputClass } from "@/components/ui/form";
-import type { RunAction } from "@/hooks/useActionFeedback";
+import { Field, ImageField, SubmitButton, TextField } from "@/components/common/form";
+import { Card, CardContent } from "@/components/ui/card";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
+import type { RunAction } from "@/lib/run-action";
 import type { Category } from "@/types";
 import { createCampaign } from "../api";
 
@@ -18,12 +21,14 @@ export function CreateCampaignForm({ categories, run, onCreated }: CreateCampaig
   const [targetAmount, setTargetAmount] = useState("1000000");
   const [deadline, setDeadline] = useState("");
   const [cover, setCover] = useState<File | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   // Kategori pertama terpilih sampai pengguna memilih sendiri
   const categoryId = selectedCategory || String(categories[0]?.id ?? "");
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    setSubmitting(true);
     const created = await run(
       () =>
         createCampaign({
@@ -37,6 +42,7 @@ export function CreateCampaignForm({ categories, run, onCreated }: CreateCampaig
         }),
       "Gagal membuat kampanye."
     );
+    setSubmitting(false);
     if (!created) return;
 
     setTitle("");
@@ -47,59 +53,60 @@ export function CreateCampaignForm({ categories, run, onCreated }: CreateCampaig
   }
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h2 className="text-lg font-bold text-slate-900">Buat Kampanye Baru</h2>
-      <form onSubmit={handleSubmit} className="mt-4 grid gap-4 sm:grid-cols-2">
-        <Field label="Kategori">
-          <select
-            value={categoryId}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className={inputClass}
-          >
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <TextField
-          label="Target Dana (Rp)"
-          type="number"
-          min={10000}
-          required
-          value={targetAmount}
-          onChange={setTargetAmount}
-        />
-        <TextField
-          label="Judul Kampanye"
-          required
-          maxLength={160}
-          value={title}
-          onChange={setTitle}
-          wrapperClassName="sm:col-span-2"
-        />
-        <TextField
-          label="Ringkasan Singkat"
-          required
-          maxLength={300}
-          value={shortDescription}
-          onChange={setShortDescription}
-          wrapperClassName="sm:col-span-2"
-        />
-        <Field label="Cerita Lengkap" className="sm:col-span-2">
-          <textarea
+    <Card>
+      <CardContent>
+        <h2 className="text-xl">Buat Kampanye Baru</h2>
+        <form onSubmit={handleSubmit} className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Field label="Kategori">
+            <NativeSelect
+              value={categoryId}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              className="w-full"
+            >
+              {categories.map((category) => (
+                <NativeSelectOption key={category.id} value={category.id}>
+                  {category.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+          <TextField
+            label="Target Dana (Rp)"
+            type="number"
+            min={10000}
             required
-            rows={4}
-            value={story}
-            onChange={(e) => setStory(e.target.value)}
-            className={inputClass}
+            value={targetAmount}
+            onChange={setTargetAmount}
           />
-        </Field>
-        <TextField label="Batas Waktu" type="date" required value={deadline} onChange={setDeadline} />
-        <ImageField label="Gambar Sampul" onChange={setCover} />
-        <SubmitButton>Ajukan Kampanye</SubmitButton>
-      </form>
-    </div>
+          <TextField
+            label="Judul Kampanye"
+            required
+            maxLength={160}
+            value={title}
+            onChange={setTitle}
+            wrapperClassName="sm:col-span-2"
+          />
+          <TextField
+            label="Ringkasan Singkat"
+            required
+            maxLength={300}
+            value={shortDescription}
+            onChange={setShortDescription}
+            wrapperClassName="sm:col-span-2"
+          />
+          <Field label="Cerita Lengkap" className="sm:col-span-2">
+            <Textarea
+              required
+              rows={4}
+              value={story}
+              onChange={(e) => setStory(e.target.value)}
+            />
+          </Field>
+          <TextField label="Batas Waktu" type="date" required value={deadline} onChange={setDeadline} />
+          <ImageField label="Gambar Sampul" onChange={setCover} />
+          <SubmitButton loading={submitting}>Ajukan Kampanye</SubmitButton>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

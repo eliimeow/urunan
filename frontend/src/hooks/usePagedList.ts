@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getErrorMessage } from "@/lib/errors";
 import type { Page } from "@/types";
 
-/** Memuat satu halaman daftar admin. `fetchPage` harus stabil, misalnya fungsi dari api.ts. */
-export function useAdminList<T>(fetchPage: (page: number) => Promise<Page<T>>) {
+export type PagedListState<T> = ReturnType<typeof usePagedList<T>>;
+
+/** Memuat satu halaman daftar. `fetchPage` harus stabil, misalnya fungsi dari api.ts. */
+export function usePagedList<T>(fetchPage: (page: number) => Promise<Page<T>>) {
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Page<T> | null>(null);
   const [loading, setLoading] = useState(true);

@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { Alert } from "@/components/common/Alert";
+import { LoadingState } from "@/components/common/Loading";
+import { buttonVariants } from "@/components/ui/button";
 import { DonationStatusCard } from "@/features/donations/components/DonationStatusCard";
 import { useDonationStatus } from "@/features/donations/useDonationStatus";
 
@@ -14,15 +17,16 @@ function DonationStatusContent() {
     searchParams.get("refresh") === "1"
   );
 
-  if (loading) {
-    return <div className="mx-auto max-w-xl px-4 py-12 text-center text-sm text-slate-500">Memuat status...</div>;
+  // Saat cek ulang, kartu lama tetap tampil dan spinner muncul di tombolnya
+  if (loading && !donation) {
+    return <LoadingState label="Memuat status..." className="min-h-[60vh]" />;
   }
 
   if (!isLoggedIn) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <p className="text-sm text-slate-600">Silakan masuk untuk melihat detail transaksi Anda.</p>
-        <Link href="/login" className="mt-4 inline-block rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white">
+        <p className="text-sm">Silakan masuk untuk melihat detail transaksi Anda.</p>
+        <Link href="/login" className={buttonVariants({ className: "mt-4" })}>
           Masuk
         </Link>
       </div>
@@ -32,8 +36,8 @@ function DonationStatusContent() {
   if (error || !donation) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <p className="text-sm font-medium text-rose-600">{error || "Transaksi tidak ditemukan."}</p>
-        <Link href="/dashboard" className="mt-4 inline-block text-sm font-semibold text-emerald-700 hover:underline">
+        <Alert tone="error">{error || "Transaksi tidak ditemukan."}</Alert>
+        <Link href="/dashboard" className="mt-4 inline-block text-sm text-link">
           &larr; Ke Dashboard
         </Link>
       </div>
@@ -42,14 +46,14 @@ function DonationStatusContent() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-12">
-      <DonationStatusCard donation={donation} onRefresh={refresh} />
+      <DonationStatusCard donation={donation} refreshing={loading} onRefresh={refresh} />
     </div>
   );
 }
 
 export default function DonationStatusPage() {
   return (
-    <Suspense fallback={<div className="p-10 text-center text-sm text-slate-500">Memuat...</div>}>
+    <Suspense fallback={<LoadingState />}>
       <DonationStatusContent />
     </Suspense>
   );

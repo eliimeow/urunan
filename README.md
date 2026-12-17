@@ -14,7 +14,7 @@ Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Larav
    ```bash
    cd backend
    php artisan migrate:fresh --seed
-   php artisan serve
+   .\serve.bat
    ```
 4. Jalankan frontend:
    ```bash
@@ -46,7 +46,8 @@ Alur request: **Route → FormRequest → Controller → Service → Model**.
 | --- | --- |
 | `app` | Route Next.js; hanya menyusun komponen |
 | `features/<domain>` | `api.ts`, hook, dan `components` milik satu domain |
-| `components/ui`, `components/layout` | Komponen yang dipakai lintas domain |
+| `components/ui` | Komponen dasar dari [neobrutalism-components](https://github.com/ekmas/neobrutalism-components) (MIT, Tailwind CSS v4) |
+| `components/common`, `components/layout` | Komponen yang dipakai lintas domain |
 | `lib` | Klien API, format, dan utilitas tanpa React |
 | `types` | Tipe data dari API |
 
