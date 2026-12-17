@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { toast } from "@/components/ui/toast";
 import { getCategories, getMyCampaigns } from "@/features/campaigns/api";
 import { getStudentProfile } from "@/features/students/api";
 import { getErrorMessage } from "@/lib/errors";
@@ -15,9 +14,11 @@ export function useDashboardData(user: User | null) {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   /** Hanya true saat pertama kali dimuat, agar isian form tidak hilang saat memuat ulang. */
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     if (!user) return;
+    setError(null);
     try {
       const [studentProfile, categoryList] = await Promise.all([getStudentProfile(), getCategories()]);
       setProfile(studentProfile);
@@ -28,11 +29,7 @@ export function useDashboardData(user: User | null) {
       }
     } catch (err) {
       // Data lama tetap ditampilkan
-      toast.add({
-        type: "error",
-        title: "Gagal memuat dashboard",
-        description: getErrorMessage(err, "Silakan muat ulang halaman."),
-      });
+      setError(getErrorMessage(err, "Silakan muat ulang halaman."));
     } finally {
       setLoading(false);
     }
@@ -42,5 +39,5 @@ export function useDashboardData(user: User | null) {
     reload();
   }, [reload]);
 
-  return { profile, categories, campaigns, loading, reload };
+  return { profile, categories, campaigns, loading, error, reload };
 }

@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LoadingState } from "@/components/common/Loading";
+import { Alert } from "@/components/common/Alert";
+import { TableSkeleton } from "@/components/common/skeletons";
 import { Pagination } from "@/components/common/Pagination";
 import { Tabs, type TabItem } from "@/components/common/Tabs";
 import { Card } from "@/components/ui/card";
-import { toast } from "@/components/ui/toast";
 import { getLeaderboard, type LeaderboardPeriod } from "@/features/donations/api";
 import { LeaderboardTable } from "@/features/donations/components/LeaderboardTable";
 import { getErrorMessage } from "@/lib/errors";
@@ -22,6 +22,7 @@ export default function LeaderboardPage() {
   const [period, setPeriod] = useState<LeaderboardPeriod>("all");
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
 
   // Backend mengirim seluruh peringkat sekaligus, jadi dibagi per halaman di sini
@@ -35,15 +36,12 @@ export default function LeaderboardPage() {
   useEffect(() => {
     setLoading(true);
     setPage(1);
+    setError(null);
     getLeaderboard(period)
       .then(setEntries)
       .catch((err) => {
         setEntries([]);
-        toast.add({
-          type: "error",
-          title: "Gagal memuat leaderboard",
-          description: getErrorMessage(err, "Silakan coba lagi."),
-        });
+        setError(getErrorMessage(err, "Silakan coba lagi."));
       })
       .finally(() => setLoading(false));
   }, [period]);
@@ -61,12 +59,18 @@ export default function LeaderboardPage() {
         <Tabs items={PERIODS} value={period} onChange={setPeriod} />
       </div>
 
+      {error && (
+        <Alert tone="error" title="Gagal memuat leaderboard">
+          {error}
+        </Alert>
+      )}
+
       <Card className="mt-6 overflow-hidden py-0">
         {loading ? (
-          <LoadingState label="Memuat leaderboard..." />
+          <TableSkeleton />
         ) : entries.length === 0 ? (
           <div className="p-8 text-center text-sm">
-            Belum ada data donatur untuk periode ini.
+            {error ? "Data belum bisa ditampilkan." : "Belum ada data donatur untuk periode ini."}
           </div>
         ) : (
           <LeaderboardTable entries={entries.slice((page - 1) * PER_PAGE, page * PER_PAGE)} />

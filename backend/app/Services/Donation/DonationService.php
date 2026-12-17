@@ -8,6 +8,7 @@ use App\Models\Donation;
 use App\Models\User;
 use App\Services\Midtrans\MidtransClient;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -60,7 +61,12 @@ class DonationService
         } catch (Throwable $e) {
             $donation->update(['status' => Donation::STATUS_FAILED]);
 
-            throw new ApiException($e->getMessage(), 502, ['order_id' => $donation->order_id]);
+            report($e);
+            $message = $e instanceof ConnectionException
+                ? 'Layanan pembayaran sedang tidak bisa dihubungi. Silakan coba lagi nanti.'
+                : $e->getMessage();
+
+            throw new ApiException($message, 502, ['order_id' => $donation->order_id]);
         }
 
         return $donation->fresh();

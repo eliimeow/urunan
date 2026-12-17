@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Alert } from "@/components/common/Alert";
 import { Hint } from "@/components/common/Hint";
 import { LoadingButton } from "@/components/common/LoadingButton";
 import { StatusBadge } from "@/components/common/StatusBadge";
@@ -9,6 +10,18 @@ import { formatDate, formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Donation } from "@/types";
 
+const STATUS_ALERTS: Record<
+  Donation["status"],
+  { tone: "success" | "info" | "warning" | "error"; title: string; message: string }
+> = {
+  paid: { tone: "success", title: "Donasi berhasil", message: "Terima kasih atas donasi Anda!" },
+  pending: { tone: "warning", title: "Menunggu pembayaran", message: "Selesaikan pembayaran agar donasi tercatat." },
+  failed: { tone: "error", title: "Pembayaran gagal", message: "Donasi ini tidak tercatat. Silakan coba donasi lagi." },
+  expired: { tone: "error", title: "Pembayaran kedaluwarsa", message: "Batas waktunya sudah lewat. Silakan donasi ulang." },
+  cancelled: { tone: "error", title: "Pembayaran dibatalkan", message: "Donasi ini tidak diproses." },
+  refunded: { tone: "info", title: "Dana dikembalikan", message: "Donasi ini sudah direfund." },
+};
+
 interface DonationStatusCardProps {
   donation: Donation;
   refreshing: boolean;
@@ -16,6 +29,8 @@ interface DonationStatusCardProps {
 }
 
 export function DonationStatusCard({ donation, refreshing, onRefresh }: DonationStatusCardProps) {
+  const statusAlert = STATUS_ALERTS[donation.status];
+
   return (
     <Card>
       <CardContent>
@@ -23,6 +38,10 @@ export function DonationStatusCard({ donation, refreshing, onRefresh }: Donation
           <span className="text-sm">Order ID: {donation.order_id}</span>
           <StatusBadge status={donation.status} />
         </div>
+
+        <Alert key={donation.status} tone={statusAlert.tone} title={statusAlert.title}>
+          {statusAlert.message}
+        </Alert>
 
         <h1 className="mt-4 text-4xl">{formatRupiah(donation.amount)}</h1>
         <p className="mt-2 text-sm">

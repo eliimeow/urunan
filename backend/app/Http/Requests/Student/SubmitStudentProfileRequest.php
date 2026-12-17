@@ -34,4 +34,36 @@ class SubmitStudentProfileRequest extends FormRequest
             'selfie' => [$fileRequirement, 'image', 'max:4096'],
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            'required' => ':attribute wajib diisi.',
+            'max' => ':attribute maksimal :max karakter.',
+            'university.unique' => 'NIM ini sudah terdaftar di universitas tersebut.',
+            'entry_year.*' => 'Tahun Masuk tidak valid.',
+            'campus_email.email' => 'Format Email Kampus tidak valid.',
+            'image' => ':attribute harus berupa gambar JPG atau PNG.',
+            'ktm.max' => ':attribute maksimal 4 MB.',
+            'selfie.max' => ':attribute maksimal 4 MB.',
+            'uploaded' => ':attribute gagal diunggah. Ukurannya mungkin terlalu besar.',
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'nim' => 'NIM',
+            'university' => 'Universitas',
+            'faculty' => 'Fakultas',
+            'major' => 'Program Studi',
+            'entry_year' => 'Tahun Masuk',
+            'campus_email' => 'Email Kampus',
+            'bank_name' => 'Nama Bank',
+            'account_number' => 'No. Rekening',
+            'account_holder' => 'Nama Pemilik Rekening',
+            'ktm' => 'Foto KTM',
+            'selfie' => 'Selfie dengan KTM',
+        ];
+    }
 }

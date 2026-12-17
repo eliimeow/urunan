@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Alert } from "@/components/common/Alert";
-import { LoadingState } from "@/components/common/Loading";
+import { LoadError } from "@/components/common/LoadError";
+import { DonateSkeleton } from "@/components/common/skeletons";
 import { Card, CardContent } from "@/components/ui/card";
 import { CampaignNotFound } from "@/features/campaigns/components/CampaignNotFound";
 import { useCampaignDetail } from "@/features/campaigns/useCampaignDetail";
@@ -14,9 +15,10 @@ import { resolveAssetUrl } from "@/lib/assets";
 
 export default function DonatePage() {
   const { slug } = useParams<{ slug: string }>();
-  const { campaign, loading } = useCampaignDetail(slug);
+  const { campaign, loading, error, reload } = useCampaignDetail(slug);
 
-  if (loading) return <LoadingState label="Memuat kampanye..." className="min-h-[60vh]" />;
+  if (loading) return <DonateSkeleton />;
+  if (error) return <LoadError message={error} onRetry={reload} />;
   if (!campaign) return <CampaignNotFound />;
 
   const coverUrl = resolveAssetUrl(campaign.cover_image);

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Alert } from "@/components/common/Alert";
-import { LoadingState } from "@/components/common/Loading";
+import { DonationStatusSkeleton } from "@/components/common/skeletons";
 import { buttonVariants } from "@/components/ui/button";
 import { DonationStatusCard } from "@/features/donations/components/DonationStatusCard";
 import { useDonationStatus } from "@/features/donations/useDonationStatus";
@@ -19,7 +19,7 @@ function DonationStatusContent() {
 
   // Saat cek ulang, kartu lama tetap tampil dan spinner muncul di tombolnya
   if (loading && !donation) {
-    return <LoadingState label="Memuat status..." className="min-h-[60vh]" />;
+    return <DonationStatusSkeleton />;
   }
 
   if (!isLoggedIn) {
@@ -33,7 +33,7 @@ function DonationStatusContent() {
     );
   }
 
-  if (error || !donation) {
+  if (!donation) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
         <Alert tone="error">{error || "Transaksi tidak ditemukan."}</Alert>
@@ -46,6 +46,13 @@ function DonationStatusContent() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-12">
+      {error && (
+        <div className="mb-6">
+          <Alert tone="error" title="Gagal memeriksa status">
+            {error}
+          </Alert>
+        </div>
+      )}
       <DonationStatusCard donation={donation} refreshing={loading} onRefresh={refresh} />
     </div>
   );
@@ -53,7 +60,7 @@ function DonationStatusContent() {
 
 export default function DonationStatusPage() {
   return (
-    <Suspense fallback={<LoadingState />}>
+    <Suspense fallback={<DonationStatusSkeleton />}>
       <DonationStatusContent />
     </Suspense>
   );

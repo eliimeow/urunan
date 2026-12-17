@@ -3,7 +3,7 @@ import { Alert } from "@/components/common/Alert";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import type { RunAction } from "@/lib/run-action";
+import { useActionAlert } from "@/hooks/useActionAlert";
 import { formatRupiah } from "@/lib/format";
 import type { Campaign } from "@/types";
 import { CampaignImagesForm } from "./CampaignImagesForm";
@@ -15,13 +15,13 @@ interface MyCampaignItemProps {
   campaign: Campaign;
   open: boolean;
   onToggle: () => void;
-  run: RunAction;
   onChanged: () => Promise<void>;
 }
 
-export function MyCampaignItem({ campaign, open, onToggle, run, onChanged }: MyCampaignItemProps) {
+export function MyCampaignItem({ campaign, open, onToggle, onChanged }: MyCampaignItemProps) {
   // Setelah pernah dibuka, panel cukup disembunyikan agar isian form tidak hilang
   const [everOpened, setEverOpened] = useState(false);
+  const { alert, run } = useActionAlert();
   const formProps = { campaignId: campaign.id, run, onSuccess: onChanged };
 
   function handleToggle() {
@@ -58,6 +58,7 @@ export function MyCampaignItem({ campaign, open, onToggle, run, onChanged }: MyC
 
         {everOpened && (
           <div hidden={!open}>
+            {alert}
             <div className="mt-4 grid gap-4 border-t-2 border-border pt-4 md:grid-cols-2">
               <CampaignImagesForm {...formProps} images={campaign.images ?? []} />
               <DocumentUploadForm {...formProps} />

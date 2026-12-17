@@ -1,26 +1,22 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { LoadingState } from "@/components/common/Loading";
-import { getFundraiser, type FundraiserDetail } from "@/features/campaigns/api";
+import { useCallback } from "react";
+import { LoadError } from "@/components/common/LoadError";
+import { FundraiserSkeleton } from "@/components/common/skeletons";
+import { getFundraiser } from "@/features/campaigns/api";
 import { CampaignCard } from "@/features/campaigns/components/CampaignCard";
 import { CampaignNotFound } from "@/features/campaigns/components/CampaignNotFound";
 import { FundraiserHeader } from "@/features/campaigns/components/FundraiserHeader";
+import { useLoad } from "@/hooks/useLoad";
 
 export default function FundraiserPage() {
   const { id } = useParams<{ id: string }>();
-  const [detail, setDetail] = useState<FundraiserDetail | null>(null);
-  const [loading, setLoading] = useState(true);
+  const fetchDetail = useCallback(() => getFundraiser(id), [id]);
+  const { data: detail, loading, error, reload } = useLoad(fetchDetail);
 
-  useEffect(() => {
-    getFundraiser(id)
-      .then(setDetail)
-      .catch(() => setDetail(null))
-      .finally(() => setLoading(false));
-  }, [id]);
-
-  if (loading) return <LoadingState label="Memuat profil..." className="min-h-[60vh]" />;
+  if (loading) return <FundraiserSkeleton />;
+  if (error) return <LoadError message={error} onRetry={reload} />;
   if (!detail) return <CampaignNotFound title="Profil penggalang dana tidak ditemukan" />;
 
   return (

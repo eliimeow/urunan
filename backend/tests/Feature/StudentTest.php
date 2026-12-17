@@ -52,7 +52,16 @@ class StudentTest extends TestCase
         $this->makeProfile($this->makeUser('student'), ['nim' => '123', 'university' => 'UTM']);
         $this->actingAsRole('donor');
 
-        $this->postJson('/api/student/profile', self::PROFILE)->assertJsonValidationErrors('university');
+        $this->postJson('/api/student/profile', self::PROFILE)->assertJsonValidationErrors([
+            'university' => 'NIM ini sudah terdaftar di universitas tersebut.',
+            'ktm' => 'Foto KTM wajib diisi.',
+        ]);
+        $this->postJson('/api/student/profile', ['entry_year' => 'abc', 'nim' => str_repeat('1', 31)])
+            ->assertJsonValidationErrors([
+                'entry_year' => 'Tahun Masuk tidak valid.',
+                'nim' => 'NIM maksimal 30 karakter.',
+                'bank_name' => 'Nama Bank wajib diisi.',
+            ]);
     }
 
     public function test_request_disbursement_respects_available_balance(): void
@@ -66,7 +75,8 @@ class StudentTest extends TestCase
             ->assertJsonPath('message', 'Permintaan pencairan dana berhasil diajukan.')
             ->assertJsonPath('disbursement.status', 'pending')
             ->assertJsonPath('disbursement.bank_name', 'BCA');
-        $this->postJson($url, ['amount' => 30001])->assertStatus(422)->assertJsonValidationErrors('amount');
+        $this->postJson($url, ['amount' => 30001])->assertStatus(422)
+            ->assertJsonValidationErrors(['amount' => 'Saldo tersedia untuk dicairkan hanya Rp 30.000.']);
         $this->postJson($url, ['amount' => 9999])->assertStatus(422)->assertJsonValidationErrors('amount');
 
         Disbursement::query()->update(['amount' => 95000]);

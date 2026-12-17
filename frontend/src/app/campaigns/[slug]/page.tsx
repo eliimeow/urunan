@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { LoadingState } from "@/components/common/Loading";
+import { LoadError } from "@/components/common/LoadError";
+import { CampaignDetailSkeleton } from "@/components/common/skeletons";
 import { CampaignContent } from "@/features/campaigns/components/CampaignContent";
 import { CampaignHeader } from "@/features/campaigns/components/CampaignHeader";
 import { CampaignNotFound } from "@/features/campaigns/components/CampaignNotFound";
@@ -13,13 +14,14 @@ import { DonationCard } from "@/features/donations/components/DonationCard";
 
 export default function CampaignDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const { campaign, engagement, loading } = useCampaignDetail(slug);
+  const { campaign, engagement, loading, error, reload } = useCampaignDetail(slug);
   const [reportOpen, setReportOpen] = useState(false);
 
   if (loading) {
-    return <LoadingState label="Memuat kampanye..." className="min-h-[60vh]" />;
+    return <CampaignDetailSkeleton />;
   }
 
+  if (error) return <LoadError message={error} onRetry={reload} />;
   if (!campaign || !engagement) return <CampaignNotFound />;
 
   return (

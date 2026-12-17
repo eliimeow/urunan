@@ -3,15 +3,16 @@
 import { GraduationCap, HandHeart, Megaphone } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LoadingState } from "@/components/common/Loading";
+import { FormSkeleton, ListSkeleton, PanelSkeleton } from "@/components/common/skeletons";
+import { Alert } from "@/components/common/Alert";
 import { PanelLayout, type PanelItem } from "@/components/layout/PanelLayout";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { MyCampaigns } from "@/features/campaigns/components/MyCampaigns";
 import { canManageCampaigns, useDashboardData } from "@/features/dashboard/useDashboardData";
 import { DonationHistory } from "@/features/donations/components/DonationHistory";
 import { StudentVerificationForm } from "@/features/students/components/StudentVerificationForm";
-import { runAction } from "@/lib/run-action";
 
 type DashboardTab = "donations" | "kyc" | "campaigns";
 
@@ -24,7 +25,7 @@ const CAMPAIGN_ITEM: PanelItem<DashboardTab> = { value: "campaigns", label: "Kam
 export default function DashboardPage() {
   const router = useRouter();
   const { user, loading: authLoading, refreshUser } = useAuth();
-  const { profile, categories, campaigns, loading, reload } = useDashboardData(user);
+  const { profile, categories, campaigns, loading, error, reload } = useDashboardData(user);
   const [tab, setTab] = useState<DashboardTab>("donations");
 
   useEffect(() => {
@@ -39,10 +40,12 @@ export default function DashboardPage() {
   }
 
   if (authLoading || !user) {
-    return <LoadingState label="Memuat dashboard..." className="min-h-[60vh]" />;
+    return <PanelSkeleton />;
   }
 
   const isCampaigner = canManageCampaigns(user);
+  // Gagal di muat pertama: form tidak ditampilkan agar tidak terlihat kosong
+  const failed = Boolean(error) && !profile && campaigns.length === 0;
 
   return (
     <PanelLayout
@@ -58,27 +61,34 @@ export default function DashboardPage() {
         </p>
       }
     >
+      {error && (
+        <Alert tone="error" title="Gagal memuat dashboard" className="mt-0 mb-6">
+          {error}
+          <Button variant="neutral" size="xs" onClick={reload} className="mt-2">
+            Coba lagi
+          </Button>
+        </Alert>
+      )}
       {/* Tab disembunyikan, bukan dilepas, agar isian form tidak hilang saat berpindah tab */}
       <div hidden={tab !== "donations"}>
         <DonationHistory />
       </div>
       <div hidden={tab !== "kyc"}>
-        {loading ? (
-          <LoadingState label="Memuat data verifikasi..." />
+        {failed ? null : loading ? (
+          <FormSkeleton fields={5} />
         ) : (
           <StudentVerificationForm
             profile={profile}
-            run={runAction}
             onSubmitted={handleVerificationSubmitted}
           />
         )}
       </div>
       {isCampaigner && (
         <div hidden={tab !== "campaigns"}>
-          {loading ? (
-            <LoadingState label="Memuat kampanye Anda..." />
+          {failed ? null : loading ? (
+            <ListSkeleton rows={2} />
           ) : (
-            <MyCampaigns campaigns={campaigns} categories={categories} run={runAction} onChanged={reload} />
+            <MyCampaigns campaigns={campaigns} categories={categories} onChanged={reload} />
           )}
         </div>
       )}

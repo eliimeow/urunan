@@ -3,17 +3,16 @@ import { Field, ImageField, SubmitButton, TextField } from "@/components/common/
 import { Card, CardContent } from "@/components/ui/card";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import type { RunAction } from "@/lib/run-action";
+import { useActionAlert } from "@/hooks/useActionAlert";
 import type { Category } from "@/types";
 import { createCampaign } from "../api";
 
 interface CreateCampaignFormProps {
   categories: Category[];
-  run: RunAction;
   onCreated: () => Promise<void>;
 }
 
-export function CreateCampaignForm({ categories, run, onCreated }: CreateCampaignFormProps) {
+export function CreateCampaignForm({ categories, onCreated }: CreateCampaignFormProps) {
   const [selectedCategory, setSelectedCategory] = useState("");
   const [title, setTitle] = useState("");
   const [shortDescription, setShortDescription] = useState("");
@@ -22,6 +21,7 @@ export function CreateCampaignForm({ categories, run, onCreated }: CreateCampaig
   const [deadline, setDeadline] = useState("");
   const [cover, setCover] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const { alert, run } = useActionAlert();
 
   // Kategori pertama terpilih sampai pengguna memilih sendiri
   const categoryId = selectedCategory || String(categories[0]?.id ?? "");
@@ -56,6 +56,7 @@ export function CreateCampaignForm({ categories, run, onCreated }: CreateCampaig
     <Card>
       <CardContent>
         <h2 className="text-xl">Buat Kampanye Baru</h2>
+        {alert}
         <form onSubmit={handleSubmit} className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label="Kategori">
             <NativeSelect

@@ -3,7 +3,7 @@
 import { Banknote, Flag, GraduationCap, Megaphone, ScrollText } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LoadingState } from "@/components/common/Loading";
+import { PanelSkeleton } from "@/components/common/skeletons";
 import { PanelLayout, type PanelItem } from "@/components/layout/PanelLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { AuditLogList } from "@/features/admin/components/AuditLogList";
@@ -31,7 +31,7 @@ export default function AdminPage() {
   }, [authLoading, isAdmin, router]);
 
   if (!isAdmin || !user) {
-    return <LoadingState label="Memuat panel admin..." className="min-h-[60vh]" />;
+    return <PanelSkeleton />;
   }
 
   const items: PanelItem<AdminTab>[] = [

@@ -31,4 +31,14 @@ class RequestDisbursementRequest extends FormRequest
             'note' => ['nullable', 'string', 'max:500'],
         ];
     }
+
+    public function messages(): array
+    {
+        $rupiah = fn (int $amount) => 'Rp ' . number_format($amount, 0, ',', '.');
+
+        return [
+            'amount.min' => 'Minimal pencairan ' . $rupiah(DisbursementService::MIN_AMOUNT) . '.',
+            'amount.max' => 'Saldo tersedia untuk dicairkan hanya ' . $rupiah($this->route('campaign')->availableBalance()) . '.',
+        ];
+    }
 }

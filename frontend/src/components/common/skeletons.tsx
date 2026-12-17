@@ -1,0 +1,221 @@
+import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+
+/** Kerangka pengganti isi halaman selama data pertama kali dimuat. Bentuknya meniru halaman aslinya. */
+
+function Busy({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
+  return (
+    <div role="status" aria-busy="true" aria-label={label} className={className}>
+      {children}
+    </div>
+  );
+}
+
+function Lines({ count, className }: { count: number; className?: string }) {
+  return (
+    <div className={cn("space-y-2", className)}>
+      {Array.from({ length: count }, (_, i) => (
+        <Skeleton key={i} className={cn("h-4", i === count - 1 ? "w-2/3" : "w-full")} />
+      ))}
+    </div>
+  );
+}
+
+export function CampaignCardSkeleton() {
+  return (
+    <Card className="h-full gap-0 overflow-hidden py-0">
+      <Skeleton className="h-44 w-full rounded-none border-0 border-b-2" />
+      <div className="space-y-3 p-4">
+        <Skeleton className="h-4 w-1/3" />
+        <Skeleton className="h-6 w-5/6" />
+        <Lines count={2} />
+        <Skeleton className="mt-4 h-4 w-full" />
+        <div className="flex justify-between">
+          <Skeleton className="h-10 w-1/3" />
+          <Skeleton className="h-10 w-1/4" />
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+export function CampaignGridSkeleton({ count = 6 }: { count?: number }) {
+  return (
+    <Busy label="Memuat kampanye" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {Array.from({ length: count }, (_, i) => (
+        <CampaignCardSkeleton key={i} />
+      ))}
+    </Busy>
+  );
+}
+
+/** Daftar baris, untuk riwayat donasi dan daftar di panel. */
+export function ListSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <Busy label="Memuat data" className="space-y-3">
+      {Array.from({ length: rows }, (_, i) => (
+        <Card key={i}>
+          <CardContent className="flex items-center justify-between gap-4">
+            <div className="w-2/3 space-y-2">
+              <Skeleton className="h-5 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+            </div>
+            <Skeleton className="h-8 w-20" />
+          </CardContent>
+        </Card>
+      ))}
+    </Busy>
+  );
+}
+
+export function TableSkeleton({ rows = 6 }: { rows?: number }) {
+  return (
+    <Busy label="Memuat data" className="divide-y-2 divide-border">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="flex items-center gap-4 p-4">
+          <Skeleton className="size-8 shrink-0" />
+          <Skeleton className="h-5 flex-1" />
+          <Skeleton className="h-5 w-24" />
+        </div>
+      ))}
+    </Busy>
+  );
+}
+
+export function FormSkeleton({ fields = 4 }: { fields?: number }) {
+  return (
+    <Busy label="Memuat form">
+      <Card>
+        <CardContent className="space-y-5">
+          <Skeleton className="h-7 w-1/3" />
+          {Array.from({ length: fields }, (_, i) => (
+            <div key={i} className="space-y-2">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          ))}
+          <Skeleton className="h-10 w-32" />
+        </CardContent>
+      </Card>
+    </Busy>
+  );
+}
+
+export function CampaignDetailSkeleton() {
+  return (
+    <Busy label="Memuat kampanye" className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+      <Skeleton className="h-4 w-40" />
+      <Card>
+        <CardContent className="space-y-4">
+          <Skeleton className="h-9 w-3/4" />
+          <Skeleton className="h-4 w-1/3" />
+          <Skeleton className="aspect-video w-full" />
+          <div className="flex gap-3">
+            <Skeleton className="h-9 w-24" />
+            <Skeleton className="h-9 w-24" />
+            <Skeleton className="h-9 w-24" />
+          </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="space-y-3">
+          <Skeleton className="h-6 w-1/4" />
+          <Lines count={6} />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="space-y-3">
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-8 w-1/2" />
+          <Skeleton className="h-11 w-full" />
+        </CardContent>
+      </Card>
+    </Busy>
+  );
+}
+
+export function DonateSkeleton() {
+  return (
+    <Busy label="Memuat kampanye" className="mx-auto max-w-xl px-4 py-8">
+      <Skeleton className="mb-4 h-4 w-40" />
+      <Card>
+        <CardContent className="space-y-6">
+          <div className="flex items-center gap-4">
+            <Skeleton className="size-20 shrink-0" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-6 w-full" />
+              <Skeleton className="h-4 w-1/2" />
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            {Array.from({ length: 6 }, (_, i) => (
+              <Skeleton key={i} className="h-11" />
+            ))}
+          </div>
+          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-11 w-full" />
+        </CardContent>
+      </Card>
+    </Busy>
+  );
+}
+
+export function FundraiserSkeleton() {
+  return (
+    <Busy label="Memuat profil" className="mx-auto max-w-6xl px-4 py-8">
+      <Card>
+        <CardContent className="flex items-center gap-5">
+          <Skeleton className="size-20 shrink-0 rounded-full" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-7 w-1/3" />
+            <Skeleton className="h-4 w-1/2" />
+          </div>
+        </CardContent>
+      </Card>
+      <Skeleton className="mt-10 mb-4 h-7 w-32" />
+      <CampaignGridSkeleton count={3} />
+    </Busy>
+  );
+}
+
+export function DonationStatusSkeleton() {
+  return (
+    <Busy label="Memuat status" className="mx-auto max-w-xl px-4 py-12">
+      <Card>
+        <CardContent className="space-y-5">
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-7 w-1/2" />
+          <Lines count={4} />
+          <Skeleton className="h-10 w-40" />
+        </CardContent>
+      </Card>
+    </Busy>
+  );
+}
+
+/** Halaman dengan sidebar (dashboard dan admin). */
+export function PanelSkeleton() {
+  return (
+    <Busy label="Memuat halaman" className="mx-auto flex max-w-6xl gap-6 px-4 py-8">
+      <div className="hidden w-60 shrink-0 space-y-3 md:block">
+        <Skeleton className="h-8 w-2/3" />
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className="h-10 w-full" />
+        ))}
+      </div>
+      <div className="min-w-0 flex-1 space-y-4">
+        <Skeleton className="h-9 w-1/2" />
+        <ListSkeleton rows={3} />
+      </div>
+    </Busy>
+  );
+}
+
+export function AuthFormSkeleton() {
+  return (
+    <div className="mx-auto max-w-md px-4 py-12">
+      <FormSkeleton fields={2} />
+    </div>
+  );
+}

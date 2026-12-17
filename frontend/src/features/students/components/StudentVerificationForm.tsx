@@ -1,14 +1,16 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Alert } from "@/components/common/Alert";
-import { ImageField, SubmitButton, TextField } from "@/components/common/form";
+import { Field, ImageField, SubmitButton, TextField } from "@/components/common/form";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Card, CardContent } from "@/components/ui/card";
-import type { RunAction } from "@/lib/run-action";
+import { useActionAlert } from "@/hooks/useActionAlert";
+import { ApiError } from "@/lib/errors";
 import type { StudentProfile } from "@/types";
 import { submitStudentProfile, type StudentProfileInput } from "../api";
+import { validateProfile, type ProfileErrors } from "../validate-profile";
+import { BankCombobox } from "./BankCombobox";
 
 const DEFAULT_ENTRY_YEAR = "2022";
-const DEFAULT_BANK = "BCA";
 
 const EMPTY_FORM: StudentProfileInput = {
   nim: "",
@@ -17,7 +19,7 @@ const EMPTY_FORM: StudentProfileInput = {
   major: "",
   entry_year: DEFAULT_ENTRY_YEAR,
   campus_email: "",
-  bank_name: DEFAULT_BANK,
+  bank_name: "",
   account_number: "",
   account_holder: "",
   ktm: null,
@@ -26,18 +28,26 @@ const EMPTY_FORM: StudentProfileInput = {
 
 interface StudentVerificationFormProps {
   profile: StudentProfile | null;
-  run: RunAction;
   onSubmitted: () => Promise<void>;
 }
 
-export function StudentVerificationForm({ profile, run, onSubmitted }: StudentVerificationFormProps) {
+export function StudentVerificationForm({ profile, onSubmitted }: StudentVerificationFormProps) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState<ProfileErrors>({});
+  const { alert, run, show } = useActionAlert();
 
   const setField =
     <K extends keyof StudentProfileInput>(key: K) =>
-    (value: StudentProfileInput[K]) =>
+    (value: StudentProfileInput[K]) => {
       setForm((current) => ({ ...current, [key]: value }));
+      // Pesan kolom ini hilang begitu diperbaiki
+      setErrors((current) => {
+        const remaining = { ...current };
+        delete remaining[key];
+        return remaining;
+      });
+    };
 
   // No. rekening tidak pernah dikirim backend, jadi tidak ikut diisi ulang
   useEffect(() => {
@@ -50,17 +60,37 @@ export function StudentVerificationForm({ profile, run, onSubmitted }: StudentVe
       major: profile.major,
       entry_year: String(profile.entry_year || DEFAULT_ENTRY_YEAR),
       campus_email: profile.campus_email || "",
-      bank_name: profile.bank_name || DEFAULT_BANK,
+      bank_name: profile.bank_name || "",
       account_holder: profile.account_holder || "",
     }));
   }, [profile]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    setSubmitting(true);
-    if (await run(() => submitStudentProfile(form), "Gagal mengirim verifikasi.")) {
-      await onSubmitted();
+    const invalid = validateProfile(form, !profile);
+    setErrors(invalid);
+
+    // Rinciannya tampil di bawah tiap kolom, jadi alert cukup ringkas
+    const problems = Object.values(invalid);
+    if (problems.length > 0) {
+      show(
+        "error",
+        "Verifikasi gagal dikirim",
+        problems.length > 1 ? `Periksa ${problems.length} kolom yang ditandai merah.` : problems[0]
+      );
+      return;
     }
+
+    setSubmitting(true);
+    const submitted = await run(async () => {
+      try {
+        return await submitStudentProfile(form);
+      } catch (err) {
+        if (err instanceof ApiError) setErrors(err.fieldErrors);
+        throw err;
+      }
+    }, "Gagal mengirim verifikasi.");
+    if (submitted) await onSubmitted();
     setSubmitting(false);
   }
 
@@ -78,28 +108,43 @@ export function StudentVerificationForm({ profile, run, onSubmitted }: StudentVe
         </div>
 
         {profile?.rejection_reason && (
-          <Alert tone="error">Alasan penolakan: {profile.rejection_reason}</Alert>
+          <Alert tone="error" title="Verifikasi ditolak">
+            {profile.rejection_reason}
+          </Alert>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-5 grid gap-4 sm:grid-cols-2">
-          <TextField label="NIM" required value={form.nim} onChange={setField("nim")} />
-          <TextField label="Universitas" required value={form.university} onChange={setField("university")} />
-          <TextField label="Fakultas" value={form.faculty} onChange={setField("faculty")} />
-          <TextField label="Program Studi" required value={form.major} onChange={setField("major")} />
-          <TextField label="Tahun Masuk" type="number" value={form.entry_year} onChange={setField("entry_year")} />
-          <TextField label="Email Kampus" type="email" value={form.campus_email} onChange={setField("campus_email")} />
-          <TextField
-            label="Nama Bank"
-            required
-            value={form.bank_name}
-            onChange={setField("bank_name")}
-            placeholder="BCA / BRI / BNI / Mandiri"
-          />
+        {!alert && profile?.verification_status === "pending" && (
+          <Alert tone="info" title="Sedang ditinjau">
+            Admin sedang memeriksa data Anda.
+          </Alert>
+        )}
+        {!alert && profile?.verification_status === "approved" && (
+          <Alert tone="success" title="Akun terverifikasi">
+            Anda sudah bisa membuat kampanye. Mengubah data di bawah akan memulai verifikasi dari awal.
+          </Alert>
+        )}
+        {alert}
+
+        <form noValidate onSubmit={handleSubmit} className="mt-5 grid gap-4 sm:grid-cols-2">
+          <TextField label="NIM" required value={form.nim} onChange={setField("nim")} error={errors.nim} />
+          <TextField label="Universitas" required value={form.university} onChange={setField("university")} error={errors.university} />
+          <TextField label="Fakultas" value={form.faculty} onChange={setField("faculty")} error={errors.faculty} />
+          <TextField label="Program Studi" required value={form.major} onChange={setField("major")} error={errors.major} />
+          <TextField label="Tahun Masuk" type="number" value={form.entry_year} onChange={setField("entry_year")} error={errors.entry_year} />
+          <TextField label="Email Kampus" type="email" value={form.campus_email} onChange={setField("campus_email")} error={errors.campus_email} />
+          <Field label="Nama Bank" error={errors.bank_name}>
+            <BankCombobox
+              value={form.bank_name}
+              onChange={setField("bank_name")}
+              invalid={Boolean(errors.bank_name)}
+            />
+          </Field>
           <TextField
             label="No. Rekening"
             required
             value={form.account_number}
             onChange={setField("account_number")}
+            error={errors.account_number}
             placeholder="Nomor rekening penerima pencairan"
           />
           <TextField
@@ -107,10 +152,11 @@ export function StudentVerificationForm({ profile, run, onSubmitted }: StudentVe
             required
             value={form.account_holder}
             onChange={setField("account_holder")}
+            error={errors.account_holder}
             wrapperClassName="sm:col-span-2"
           />
-          <ImageField label="Foto KTM (JPG/PNG)" required={!profile} onChange={setField("ktm")} />
-          <ImageField label="Selfie dengan KTM" required={!profile} onChange={setField("selfie")} />
+          <ImageField label="Foto KTM (JPG/PNG)" required={!profile} onChange={setField("ktm")} error={errors.ktm} />
+          <ImageField label="Selfie dengan KTM" required={!profile} onChange={setField("selfie")} error={errors.selfie} />
           <SubmitButton loading={submitting}>
             {profile ? "Perbarui Pengajuan Verifikasi" : "Kirim Verifikasi Mahasiswa"}
           </SubmitButton>

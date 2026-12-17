@@ -5,15 +5,6 @@ import { getErrorMessage } from "@/lib/errors";
 import type { Donation } from "@/types";
 import { getDonation } from "./api";
 
-const STATUS_MESSAGES: Record<Donation["status"], string> = {
-  paid: "Pembayaran diterima. Terima kasih atas donasi Anda!",
-  pending: "Pembayaran belum diterima.",
-  failed: "Pembayaran gagal.",
-  expired: "Batas waktu pembayaran sudah lewat.",
-  cancelled: "Pembayaran dibatalkan.",
-  refunded: "Dana sudah dikembalikan.",
-};
-
 export function useDonationStatus(orderId: string, refreshOnLoad: boolean) {
   const { token, loading: authLoading } = useAuth();
   const [donation, setDonation] = useState<Donation | null>(null);
@@ -27,11 +18,12 @@ export function useDonationStatus(orderId: string, refreshOnLoad: boolean) {
       try {
         const latest = await getDonation(orderId, refresh);
         setDonation(latest);
-        if (refresh) {
+        // Status lain langsung terlihat dari alert di kartu donasi
+        if (refresh && latest.status === "pending") {
           toast.add({
-            type: latest.status === "paid" ? "success" : "info",
+            type: "info",
             title: "Status diperbarui",
-            description: STATUS_MESSAGES[latest.status],
+            description: "Pembayaran belum diterima.",
           });
         }
       } catch (err) {

@@ -1,19 +1,22 @@
 import { useRef, type ReactNode } from "react";
 import { Alert } from "@/components/common/Alert";
-import { LoadingOverlay, LoadingState } from "@/components/common/Loading";
+import { LoadingOverlay } from "@/components/common/Loading";
 import { LoadingButton } from "@/components/common/LoadingButton";
 import { Pagination } from "@/components/common/Pagination";
+import { ListSkeleton } from "@/components/common/skeletons";
 import type { PagedListState } from "@/hooks/usePagedList";
 
 interface PagedListProps<T> {
   list: PagedListState<T>;
   emptyText: ReactNode;
   className?: string;
+  /** Kerangka saat data pertama dimuat; bawaannya daftar baris. */
+  skeleton?: ReactNode;
   renderItem: (item: T) => ReactNode;
 }
 
 /** Kerangka daftar berhalaman: status memuat, gagal, kosong, dan navigasi halaman. */
-export function PagedList<T>({ list, emptyText, className = "space-y-3", renderItem }: PagedListProps<T>) {
+export function PagedList<T>({ list, emptyText, className = "space-y-3", skeleton, renderItem }: PagedListProps<T>) {
   const { items, meta, loading, error, setPage, reload } = list;
   const topRef = useRef<HTMLDivElement>(null);
 
@@ -35,7 +38,7 @@ export function PagedList<T>({ list, emptyText, className = "space-y-3", renderI
           </LoadingButton>
         </Alert>
       )}
-      {!meta && loading && !error && <LoadingState label="Memuat data..." />}
+      {!meta && loading && !error && (skeleton ?? <ListSkeleton />)}
       {meta && (
         <LoadingOverlay loading={loading}>
           {items.length === 0 ? (

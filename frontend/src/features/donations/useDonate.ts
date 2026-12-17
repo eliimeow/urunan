@@ -47,5 +47,5 @@ export function useDonate(campaign: Campaign) {
     }
   }
 
-  return { submit, donating, error, isLoggedIn: Boolean(user), authLoading };
+  return { submit, donating, error, setError, isLoggedIn: Boolean(user), authLoading };
 }

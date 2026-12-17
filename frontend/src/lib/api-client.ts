@@ -1,4 +1,5 @@
 import { API_URL } from "./config";
+import { ApiError } from "./errors";
 import { getStoredToken } from "./token-storage";
 
 /** Bentuk umum respons untuk aksi yang mengubah data. */
@@ -8,14 +9,21 @@ export interface MessageResponse {
 
 const GET_TIMEOUT_MS = 20_000;
 
-/** Ambil pesan validasi pertama dari Laravel, lalu `message`, lalu pesan umum. */
-function extractErrorMessage(
+/** Pesannya: validasi pertama dari Laravel, lalu `message`, lalu pesan umum. */
+function toApiError(
   data: { message?: string; errors?: Record<string, string[]> },
   status: number
-): string {
-  const firstError =
-    data?.errors && typeof data.errors === "object" ? Object.values(data.errors).flat()[0] : null;
-  return firstError || data?.message || `Request gagal (${status})`;
+): ApiError {
+  const fieldErrors = Object.fromEntries(
+    Object.entries(data?.errors ?? {}).map(([field, messages]) => [field, messages[0]])
+  );
+  // 502 dikirim sengaja oleh backend dengan pesan yang jelas; 5xx lain berisi detail teknis
+  if (status >= 500 && status !== 502) {
+    return new ApiError("Server sedang bermasalah. Silakan coba lagi nanti.", status);
+  }
+
+  const firstError = Object.values(fieldErrors)[0];
+  return new ApiError(firstError || data?.message || `Request gagal (${status})`, status, fieldErrors);
 }
 
 /** `fetch` gagal tanpa respons: server mati, terputus, atau melewati batas waktu. */
@@ -45,7 +53,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(extractErrorMessage(data, res.status));
+    throw toApiError(data, res.status);
   }
 
   return data as T;

@@ -98,7 +98,11 @@ export function LoginForm() {
           <h1 className="text-2xl">{copy.title}</h1>
           <p className="mt-1 text-sm">{copy.subtitle}</p>
 
-          {error && <Alert tone="error">{error}</Alert>}
+          {error && (
+            <Alert tone="error" onDismiss={() => setError(null)}>
+              {error}
+            </Alert>
+          )}
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             {mode === "register" && (

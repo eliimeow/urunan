@@ -80,7 +80,11 @@ export function ReportModal({ campaignId, open, onClose }: ReportModalProps) {
             onChange={(e) => setDetail(e.target.value)}
             placeholder="Jelaskan detail laporan Anda..."
           />
-          {error && <Alert tone="error">{error}</Alert>}
+          {error && (
+            <Alert tone="error" onDismiss={() => setError(null)}>
+              {error}
+            </Alert>
+          )}
           <DialogFooter>
             <Button variant="neutral" onClick={onClose}>
               Tutup

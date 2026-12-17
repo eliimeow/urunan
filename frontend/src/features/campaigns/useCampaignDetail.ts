@@ -1,21 +1,16 @@
-import { useEffect, useState } from "react";
-import type { Campaign, CampaignEngagement } from "@/types";
+import { useCallback } from "react";
+import { useLoad } from "@/hooks/useLoad";
 import { getCampaign } from "./api";
 
 export function useCampaignDetail(slug: string) {
-  const [campaign, setCampaign] = useState<Campaign | null>(null);
-  const [engagement, setEngagement] = useState<CampaignEngagement | null>(null);
-  const [loading, setLoading] = useState(true);
+  const fetchCampaign = useCallback(() => getCampaign(slug), [slug]);
+  const { data, loading, error, reload } = useLoad(fetchCampaign);
 
-  useEffect(() => {
-    getCampaign(slug)
-      .then((data) => {
-        setCampaign(data.campaign);
-        setEngagement(data.engagement);
-      })
-      .catch(() => setCampaign(null))
-      .finally(() => setLoading(false));
-  }, [slug]);
-
-  return { campaign, engagement, loading };
+  return {
+    campaign: data?.campaign ?? null,
+    engagement: data?.engagement ?? null,
+    loading,
+    error,
+    reload,
+  };
 }

@@ -1,0 +1,62 @@
+<?php
+
+// Pesan validasi berbahasa Indonesia. Aturan yang tidak ada di sini memakai lang/en.
+return [
+
+    'after' => ':attribute harus setelah hari ini.',
+    'array' => ':attribute tidak valid.',
+    'boolean' => ':attribute tidak valid.',
+    'date' => ':attribute bukan tanggal yang valid.',
+    'email' => 'Format :attribute tidak valid.',
+    'exists' => ':attribute yang dipilih tidak valid.',
+    'file' => ':attribute harus berupa file.',
+    'image' => ':attribute harus berupa gambar.',
+    'in' => ':attribute yang dipilih tidak valid.',
+    'integer' => ':attribute harus berupa angka.',
+    'max' => [
+        'array' => ':attribute maksimal :max item.',
+        'file' => ':attribute maksimal :max KB.',
+        'numeric' => ':attribute maksimal :max.',
+        'string' => ':attribute maksimal :max karakter.',
+    ],
+    'mimes' => ':attribute harus berformat: :values.',
+    'min' => [
+        'array' => ':attribute minimal :min item.',
+        'file' => ':attribute minimal :min KB.',
+        'numeric' => ':attribute minimal :min.',
+        'string' => ':attribute minimal :min karakter.',
+    ],
+    'required' => ':attribute wajib diisi.',
+    'required_if' => ':attribute wajib diisi.',
+    'string' => ':attribute harus berupa teks.',
+    'unique' => ':attribute sudah terdaftar.',
+    'uploaded' => ':attribute gagal diunggah. Ukurannya mungkin terlalu besar.',
+
+    'attributes' => [
+        'amount' => 'Nominal',
+        'category_id' => 'Kategori',
+        'content' => 'Isi kabar',
+        'cover_image' => 'Gambar sampul',
+        'deadline_at' => 'Batas waktu',
+        'detail' => 'Detail',
+        'email' => 'Email',
+        'file' => 'File',
+        'image' => 'Gambar',
+        'images' => 'Foto',
+        'images.*' => 'Foto',
+        'message' => 'Pesan',
+        'name' => 'Nama',
+        'note' => 'Catatan',
+        'password' => 'Password',
+        'phone' => 'No. HP',
+        'proof' => 'Bukti transfer',
+        'reason' => 'Alasan',
+        'rejection_reason' => 'Alasan penolakan',
+        'short_description' => 'Ringkasan',
+        'story' => 'Cerita',
+        'target_amount' => 'Target dana',
+        'title' => 'Judul',
+        'type' => 'Jenis',
+    ],
+
+];
