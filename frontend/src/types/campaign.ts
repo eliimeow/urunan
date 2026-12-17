@@ -18,6 +18,35 @@ export interface CampaignUpdate {
   created_at: string;
 }
 
+export interface CampaignImage {
+  id: number;
+  campaign_id: number;
+  path: string;
+}
+
+export type ReactionType = "like" | "dislike";
+
+export interface CampaignEngagement {
+  likes_count: number;
+  dislikes_count: number;
+  my_reaction: ReactionType | null;
+}
+
+/** Profil publik penggalang dana. */
+export interface Fundraiser {
+  id: number;
+  name: string;
+  avatar: string | null;
+  joined_at: string;
+  student_profile: Pick<
+    StudentProfile,
+    "university" | "faculty" | "major" | "verification_status"
+  > | null;
+  campaigns_count: number;
+  total_collected: number;
+  total_donors: number;
+}
+
 export interface CampaignDocument {
   id: number;
   campaign_id: number;
@@ -40,6 +69,7 @@ export interface Campaign {
   target_amount: number;
   collected_amount: number;
   donors_count: number;
+  views_count: number;
   deadline_at: string;
   status: "draft" | "pending_review" | "active" | "completed" | "closed" | "rejected";
   rejection_reason: string | null;
@@ -55,6 +85,7 @@ export interface Campaign {
     student_profile?: Pick<StudentProfile, "university" | "faculty" | "major" | "verification_status" | "nim"> | null;
   };
   updates?: CampaignUpdate[];
+  images?: CampaignImage[];
   documents?: CampaignDocument[];
   disbursements?: Disbursement[];
 }

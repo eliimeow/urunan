@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
 class CampaignService
 {
     private const PER_PAGE = 12;
-    private const RECENT_DONATIONS_LIMIT = 30;
+    private const DONATIONS_PER_PAGE = 10;
 
     public function __construct(private FileStorage $files)
     {
@@ -56,25 +56,32 @@ class CampaignService
             'user:id,name,avatar',
             'user.studentProfile:user_id,university,faculty,major,verification_status',
             'updates',
+            'images:id,campaign_id,path',
             'documents:id,campaign_id,type,title,mime_type,file_size,created_at',
         ])->where('slug', $slug)->first();
 
-        if (!$campaign || !$campaign->isVisibleTo($viewer)) {
-            throw new ApiException('Kampanye tidak ditemukan.', 404);
-        }
+        $this->ensureVisible($campaign, $viewer);
 
         return $campaign;
     }
 
-    /** @return Collection<int, Donation> */
-    public function recentDonations(Campaign $campaign): Collection
+    public function ensureVisible(?Campaign $campaign, ?User $viewer): void
+    {
+        if (!$campaign || !$campaign->isVisibleTo($viewer)) {
+            throw new ApiException('Kampanye tidak ditemukan.', 404);
+        }
+    }
+
+    /** Donasi lunas, diurutkan dari yang terbaru atau yang terbesar. */
+    public function paidDonations(Campaign $campaign, bool $largestFirst): LengthAwarePaginator
     {
         return Donation::with('user:id,name,avatar')
             ->where('campaign_id', $campaign->id)
             ->where('status', Donation::STATUS_PAID)
+            ->when($largestFirst, fn ($query) => $query->orderByDesc('amount'))
             ->orderByDesc('paid_at')
-            ->limit(self::RECENT_DONATIONS_LIMIT)
-            ->get();
+            ->orderByDesc('id')
+            ->paginate(self::DONATIONS_PER_PAGE);
     }
 
     /** @return Collection<int, Campaign> */
@@ -82,6 +89,7 @@ class CampaignService
     {
         return Campaign::with([
             'category:id,name,slug',
+            'images:id,campaign_id,path',
             'documents:id,campaign_id,type,title,mime_type,file_size,created_at',
             'disbursements:id,campaign_id,amount,platform_fee,bank_name,account_holder,status,proof_path,note,processed_at,created_at',
         ])

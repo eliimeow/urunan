@@ -15,7 +15,7 @@ export function useDonate(campaign: Campaign) {
 
   async function submit(input: DonateInput) {
     if (!user || !token) {
-      router.push(`/login?next=/campaigns/${campaign.slug}`);
+      router.push(`/login?next=/campaigns/${campaign.slug}/donate`);
       return;
     }
 

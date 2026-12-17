@@ -1,19 +1,16 @@
 import { useState } from "react";
+import { ExpandableText } from "@/components/common/ExpandableText";
 import { Tabs, type TabItem } from "@/components/common/Tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { resolveAssetUrl } from "@/lib/assets";
-import { formatDate, formatRupiah } from "@/lib/format";
-import type { Campaign, CampaignUpdate, PublicDonation } from "@/types";
+import { formatDate } from "@/lib/format";
+import type { Campaign, CampaignUpdate } from "@/types";
+import { DonorList } from "./DonorList";
 
 type ContentTab = "story" | "updates" | "donors";
 
-interface CampaignContentProps {
-  campaign: Campaign;
-  recentDonations: PublicDonation[];
-}
-
 /** Tab cerita, kabar terbaru, dan daftar donatur. */
-export function CampaignContent({ campaign, recentDonations }: CampaignContentProps) {
+export function CampaignContent({ campaign }: { campaign: Campaign }) {
   const [tab, setTab] = useState<ContentTab>("story");
   const updates = campaign.updates ?? [];
 
@@ -24,19 +21,17 @@ export function CampaignContent({ campaign, recentDonations }: CampaignContentPr
   ];
 
   return (
-    <Card className="mt-6">
+    <Card>
       <CardContent>
         <div className="mb-5">
           <Tabs items={tabs} value={tab} onChange={setTab} />
         </div>
 
         {tab === "story" && (
-          <div className="leading-relaxed whitespace-pre-line">
-            {campaign.story}
-          </div>
+          <ExpandableText text={campaign.story} className="leading-relaxed" />
         )}
         {tab === "updates" && <UpdateList updates={updates} />}
-        {tab === "donors" && <DonorList donations={recentDonations} />}
+        {tab === "donors" && <DonorList campaign={campaign} />}
       </CardContent>
     </Card>
   );
@@ -52,40 +47,16 @@ function UpdateList({ updates }: { updates: CampaignUpdate[] }) {
           <div key={update.id} className="rounded-base border-2 border-border bg-background p-4">
             <p className="text-xs">{formatDate(update.created_at)}</p>
             <h3 className="mt-1 text-lg">{update.title}</h3>
-            <p className="mt-2 text-sm whitespace-pre-line">{update.content}</p>
+            <div className="mt-2">
+              <ExpandableText text={update.content} className="text-sm" />
+            </div>
             {update.image && (
               <img
                 src={resolveAssetUrl(update.image) ?? ""}
                 alt={update.title}
-                className="mt-3 max-h-64 rounded-base border-2 border-border object-cover"
+                className="mt-3 max-h-96 max-w-full rounded-base border-2 border-border object-cover"
               />
             )}
-          </div>
-        ))
-      )}
-    </div>
-  );
-}
-
-function DonorList({ donations }: { donations: PublicDonation[] }) {
-  return (
-    <div className="space-y-3">
-      {donations.length === 0 ? (
-        <p className="text-sm">Jadilah donatur pertama untuk kampanye ini!</p>
-      ) : (
-        donations.map((donation) => (
-          <div
-            key={donation.id}
-            className="flex items-start justify-between gap-3 rounded-base border-2 border-border bg-background p-4"
-          >
-            <div>
-              <p className="font-heading">{donation.donor_name}</p>
-              {donation.message && (
-                <p className="mt-1 text-sm">&ldquo;{donation.message}&rdquo;</p>
-              )}
-              <p className="mt-1 text-xs">{formatDate(donation.paid_at)}</p>
-            </div>
-            <span className="font-heading whitespace-nowrap">{formatRupiah(donation.amount)}</span>
           </div>
         ))
       )}

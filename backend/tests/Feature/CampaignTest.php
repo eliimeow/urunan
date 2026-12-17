@@ -69,17 +69,116 @@ class CampaignTest extends TestCase
         $this->makeDonation($campaign, $donor, ['status' => 'paid', 'paid_at' => now()->subHour(), 'is_anonymous' => true]);
         $this->makeDonation($campaign, $donor);
 
-        $response = $this->getJson("/api/campaigns/{$campaign->slug}")->assertOk()
-            ->assertJsonCount(2, 'recent_donations')
-            ->assertJsonPath('recent_donations.0.donor_name', 'Siti')
-            ->assertJsonPath('recent_donations.1.donor_name', 'Hamba Allah')
-            ->assertJsonStructure(['campaign' => ['category', 'user', 'updates', 'documents']]);
+        $this->getJson("/api/campaigns/{$campaign->slug}")->assertOk()
+            ->assertJsonStructure(['campaign' => ['category', 'user', 'updates', 'documents', 'images']]);
+        $response = $this->getJson("/api/campaigns/{$campaign->id}/donations")->assertOk()
+            ->assertJsonPath('total', 2)
+            ->assertJsonPath('data.0.donor_name', 'Siti')
+            ->assertJsonPath('data.1.donor_name', 'Hamba Allah');
 
         $this->assertSame(
             ['id', 'donor_name', 'is_anonymous', 'amount', 'message', 'paid_at'],
-            array_keys($response->json('recent_donations.0'))
+            array_keys($response->json('data.0'))
         );
         $this->getJson('/api/campaigns/tidak-ada')->assertNotFound();
+    }
+
+    public function test_donations_sort_by_latest_or_largest(): void
+    {
+        $owner = $this->verifiedStudent();
+        $campaign = $this->makeCampaign($owner);
+        $paid = fn ($amount, $at) => $this->makeDonation($campaign, $owner, ['status' => 'paid', 'amount' => $amount, 'paid_at' => $at]);
+        $paid(10000, now());
+        $paid(90000, now()->subDays(2));
+        $paid(50000, now()->subDay());
+
+        $amounts = fn (string $query) => array_column(
+            $this->getJson("/api/campaigns/{$campaign->id}/donations{$query}")->assertOk()->json('data'),
+            'amount'
+        );
+        $this->assertSame([10000, 50000, 90000], $amounts(''));
+        $this->assertSame([90000, 50000, 10000], $amounts('?sort=largest'));
+
+        $draft = $this->makeCampaign($owner, ['status' => 'draft']);
+        $this->getJson("/api/campaigns/{$draft->id}/donations")->assertNotFound();
+    }
+
+    public function test_views_count_each_visitor_once(): void
+    {
+        $campaign = $this->makeCampaign($this->verifiedStudent());
+        $url = "/api/campaigns/{$campaign->id}/view";
+
+        $this->postJson($url)->assertOk()->assertExactJson(['views_count' => 1]);
+        $this->postJson($url)->assertExactJson(['views_count' => 1]);
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.9'])->postJson($url)->assertExactJson(['views_count' => 2]);
+    }
+
+    public function test_reactions_require_login_and_are_one_per_user(): void
+    {
+        $owner = $this->verifiedStudent();
+        $campaign = $this->makeCampaign($owner);
+        $url = "/api/campaigns/{$campaign->id}/reaction";
+        $summary = fn ($likes, $dislikes, $mine) => ['likes_count' => $likes, 'dislikes_count' => $dislikes, 'my_reaction' => $mine];
+
+        $this->postJson($url, ['type' => 'like'])->assertStatus(401);
+        $this->getJson("/api/campaigns/{$campaign->slug}")->assertJsonPath('engagement', $summary(0, 0, null));
+
+        $this->actingAsRole('donor');
+        $this->postJson($url, ['type' => 'love'])->assertJsonValidationErrors('type');
+        $this->postJson($url, ['type' => 'like'])->assertExactJson($summary(1, 0, 'like'));
+        $this->postJson($url, ['type' => 'like'])->assertExactJson($summary(1, 0, 'like'));
+        $this->postJson($url, ['type' => 'dislike'])->assertExactJson($summary(0, 1, 'dislike'));
+
+        $this->actingAsUser($owner);
+        $this->postJson($url, ['type' => 'like'])->assertExactJson($summary(1, 1, 'like'));
+        $this->getJson("/api/campaigns/{$campaign->slug}")->assertJsonPath('engagement.my_reaction', 'like');
+        $this->postJson($url, ['type' => null])->assertExactJson($summary(0, 1, null));
+    }
+
+    public function test_gallery_images(): void
+    {
+        $owner = $this->verifiedStudent();
+        $campaign = $this->makeCampaign($owner);
+        $url = "/api/campaigns/{$campaign->id}/images";
+        $upload = fn (int $count) => $this->post($url, ['images' => array_map(fn () => $this->fakeImage(), range(1, $count))], self::JSON);
+
+        $this->actingAsRole('student');
+        $upload(1)->assertStatus(403);
+
+        $this->actingAsUser($owner);
+        $this->post($url, ['images' => [UploadedFile::fake()->create('x.svg', 1, 'image/svg+xml')]], self::JSON)->assertStatus(422);
+        $images = $upload(2)->assertCreated()->assertJsonCount(2, 'images')->json('images');
+        $this->assertSame($images[0]['path'], $campaign->fresh()->cover_image);
+
+        $file = substr($images[0]['path'], strlen('/storage/'));
+        Storage::disk('public')->assertExists($file);
+        $other = $this->makeCampaign($owner);
+        $this->deleteJson("/api/campaigns/{$other->id}/images/{$images[0]['id']}")->assertNotFound();
+        $this->deleteJson("{$url}/{$images[0]['id']}")->assertOk();
+        Storage::disk('public')->assertMissing($file);
+        $this->assertSame($images[1]['path'], $campaign->fresh()->cover_image);
+
+        $upload(5)->assertCreated();
+        $upload(5)->assertStatus(422)->assertJsonPath('message', 'Maksimal 10 foto per kampanye.');
+        $this->assertSame(6, $campaign->images()->count());
+    }
+
+    public function test_fundraiser_profile_is_public_without_private_data(): void
+    {
+        $owner = $this->verifiedStudent();
+        $this->makeCampaign($owner, ['collected_amount' => 70000, 'donors_count' => 2]);
+        $this->makeCampaign($owner, ['status' => 'draft']);
+
+        $response = $this->getJson("/api/fundraisers/{$owner->id}")->assertOk()
+            ->assertJsonCount(1, 'campaigns')
+            ->assertJsonPath('fundraiser.name', $owner->name)
+            ->assertJsonPath('fundraiser.total_collected', 70000)
+            ->assertJsonPath('fundraiser.student_profile.university', 'Universitas Contoh');
+        foreach ([$owner->email, 'NIM-', 'account_number', 'ktm_path'] as $private) {
+            $this->assertStringNotContainsString($private, $response->getContent());
+        }
+
+        $this->getJson("/api/fundraisers/{$this->makeUser('donor')->id}")->assertNotFound();
     }
 
     public function test_leaderboard_periods(): void

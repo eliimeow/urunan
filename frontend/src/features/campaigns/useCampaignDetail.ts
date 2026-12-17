@@ -1,21 +1,21 @@
 import { useEffect, useState } from "react";
-import type { Campaign, PublicDonation } from "@/types";
+import type { Campaign, CampaignEngagement } from "@/types";
 import { getCampaign } from "./api";
 
 export function useCampaignDetail(slug: string) {
   const [campaign, setCampaign] = useState<Campaign | null>(null);
-  const [recentDonations, setRecentDonations] = useState<PublicDonation[]>([]);
+  const [engagement, setEngagement] = useState<CampaignEngagement | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     getCampaign(slug)
       .then((data) => {
         setCampaign(data.campaign);
-        setRecentDonations(data.recent_donations);
+        setEngagement(data.engagement);
       })
       .catch(() => setCampaign(null))
       .finally(() => setLoading(false));
   }, [slug]);
 
-  return { campaign, recentDonations, loading };
+  return { campaign, engagement, loading };
 }

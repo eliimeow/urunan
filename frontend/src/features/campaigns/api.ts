@@ -4,17 +4,27 @@ import { fromPaginator } from "@/lib/pagination";
 import type {
   Campaign,
   CampaignDocument,
+  CampaignEngagement,
   Category,
+  Fundraiser,
   Page,
   PageMeta,
   PublicDonation,
+  ReactionType,
   ReportItem,
 } from "@/types";
 
 export interface CampaignDetail {
   campaign: Campaign;
-  recent_donations: PublicDonation[];
+  engagement: CampaignEngagement;
 }
+
+export interface FundraiserDetail {
+  fundraiser: Fundraiser;
+  campaigns: Campaign[];
+}
+
+export type DonationSort = "latest" | "largest";
 
 export interface CreateCampaignInput {
   category_id: string;
@@ -49,6 +59,28 @@ export function getCampaigns(filters: {
 
 export const getCampaign = (slug: string) => api.get<CampaignDetail>(`/api/campaigns/${slug}`);
 
+export const getCampaignDonations = (
+  campaignId: number,
+  sort: DonationSort,
+  page: number
+): Promise<Page<PublicDonation>> =>
+  api
+    .get<{ data: PublicDonation[] } & PageMeta>(
+      `/api/campaigns/${campaignId}/donations?sort=${sort}&page=${page}`
+    )
+    .then(fromPaginator);
+
+export const getFundraiser = (id: string) => api.get<FundraiserDetail>(`/api/fundraisers/${id}`);
+
+export const recordCampaignView = (campaignId: number) =>
+  api
+    .post<{ views_count: number }>(`/api/campaigns/${campaignId}/view`)
+    .then((res) => res.views_count);
+
+/** `null` membatalkan reaksi. */
+export const reactToCampaign = (campaignId: number, type: ReactionType | null) =>
+  api.post<CampaignEngagement>(`/api/campaigns/${campaignId}/reaction`, { type });
+
 export const getMyCampaigns = () =>
   api.get<{ campaigns: Campaign[] }>("/api/my/campaigns").then((res) => res.campaigns || []);
 
@@ -58,8 +90,19 @@ export const createCampaign = (input: CreateCampaignInput) =>
 export const uploadDocument = (campaignId: number, input: UploadDocumentInput) =>
   api.post(`/api/campaigns/${campaignId}/documents`, toFormData({ ...input }));
 
-export const addCampaignUpdate = (campaignId: number, input: { title: string; content: string }) =>
-  api.post(`/api/campaigns/${campaignId}/updates`, input);
+export function uploadCampaignImages(campaignId: number, files: File[]) {
+  const formData = new FormData();
+  files.forEach((file) => formData.append("images[]", file));
+  return api.post(`/api/campaigns/${campaignId}/images`, formData);
+}
+
+export const deleteCampaignImage = (campaignId: number, imageId: number) =>
+  api.delete(`/api/campaigns/${campaignId}/images/${imageId}`);
+
+export const addCampaignUpdate = (
+  campaignId: number,
+  input: { title: string; content: string; image: File | null }
+) => api.post(`/api/campaigns/${campaignId}/updates`, toFormData(input));
 
 export const requestDisbursement = (
   campaignId: number,

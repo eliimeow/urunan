@@ -11,6 +11,7 @@ import { coverColor, fundingPercent } from "../utils";
 
 export function CampaignCard({ campaign }: { campaign: Campaign }) {
   const coverUrl = resolveAssetUrl(campaign.cover_image);
+  const percent = fundingPercent(campaign);
   const daysLeft = daysRemaining(campaign.deadline_at);
 
   return (
@@ -51,11 +52,11 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
           <p className="mt-1.5 line-clamp-2 text-sm">{campaign.short_description}</p>
 
           <div className="mt-auto pt-4">
-            <ProgressBar percent={fundingPercent(campaign)} />
+            <ProgressBar percent={percent} />
 
             <div className="mt-3 flex items-end justify-between text-sm">
               <div>
-                <p>Terkumpul</p>
+                <p>Terkumpul {percent}%</p>
                 <p className="text-base font-heading">{formatRupiah(campaign.collected_amount)}</p>
               </div>
               <div className="text-right">

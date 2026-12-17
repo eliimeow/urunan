@@ -2,8 +2,11 @@
 
 use App\Http\Controllers\Api\Campaign\CampaignController;
 use App\Http\Controllers\Api\Campaign\CampaignDocumentController;
+use App\Http\Controllers\Api\Campaign\CampaignEngagementController;
+use App\Http\Controllers\Api\Campaign\CampaignImageController;
 use App\Http\Controllers\Api\Campaign\CampaignUpdateController;
 use App\Http\Controllers\Api\Campaign\CategoryController;
+use App\Http\Controllers\Api\Campaign\FundraiserController;
 use App\Http\Controllers\Api\Campaign\MyCampaignController;
 use App\Http\Controllers\Api\Campaign\ReportController;
 use Illuminate\Support\Facades\Route;
@@ -12,7 +15,14 @@ use Illuminate\Support\Facades\Route;
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/campaigns', [CampaignController::class, 'index']);
 Route::get('/campaigns/{slug}', [CampaignController::class, 'show']);
+Route::get('/campaigns/{campaign}/donations', [CampaignController::class, 'donations']);
+Route::post('/campaigns/{campaign}/view', [CampaignEngagementController::class, 'view']);
 Route::post('/campaigns/{campaign}/report', [ReportController::class, 'store']);
+Route::get('/fundraisers/{user}', [FundraiserController::class, 'show']);
+
+// Suka / tidak suka wajib login; "role" tanpa parameter menolak akun nonaktif
+Route::middleware(['auth:sanctum', 'role'])
+    ->post('/campaigns/{campaign}/reaction', [CampaignEngagementController::class, 'react']);
 
 // Mahasiswa (penggalang dana) & admin
 Route::middleware(['auth:sanctum', 'role:student,admin'])->group(function () {
@@ -21,6 +31,8 @@ Route::middleware(['auth:sanctum', 'role:student,admin'])->group(function () {
     Route::put('/campaigns/{campaign}', [MyCampaignController::class, 'update']);
     Route::post('/campaigns/{campaign}/submit-review', [MyCampaignController::class, 'submitForReview']);
     Route::post('/campaigns/{campaign}/documents', [CampaignDocumentController::class, 'store']);
+    Route::post('/campaigns/{campaign}/images', [CampaignImageController::class, 'store']);
+    Route::delete('/campaigns/{campaign}/images/{image}', [CampaignImageController::class, 'destroy']);
     Route::post('/campaigns/{campaign}/updates', [CampaignUpdateController::class, 'store']);
 });
 

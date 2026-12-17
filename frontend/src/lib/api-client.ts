@@ -66,10 +66,10 @@ function get<T>(path: string): Promise<T> {
   return promise;
 }
 
-async function post<T = MessageResponse>(path: string, body?: object): Promise<T> {
+async function mutate<T>(method: "POST" | "DELETE", path: string, body?: object): Promise<T> {
   try {
     return await request<T>(path, {
-      method: "POST",
+      method,
       body: body === undefined || body instanceof FormData ? body : JSON.stringify(body),
     });
   } finally {
@@ -78,5 +78,8 @@ async function post<T = MessageResponse>(path: string, body?: object): Promise<T
   }
 }
 
+const post = <T = MessageResponse>(path: string, body?: object) => mutate<T>("POST", path, body);
+const del = <T = MessageResponse>(path: string) => mutate<T>("DELETE", path);
+
 /** Klien HTTP ke backend Laravel. Token login disertakan otomatis. */
-export const api = { get, post };
+export const api = { get, post, delete: del };

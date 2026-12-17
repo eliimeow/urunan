@@ -6,6 +6,10 @@ export function formatRupiah(amount: number): string {
   }).format(amount || 0);
 }
 
+export function formatNumber(value: number): string {
+  return new Intl.NumberFormat("id-ID").format(value || 0);
+}
+
 export function formatDate(dateStr: string | null | undefined): string {
   if (!dateStr) return "-";
   return new Date(dateStr).toLocaleDateString("id-ID", {

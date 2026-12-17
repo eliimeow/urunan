@@ -1,0 +1,57 @@
+import { useCallback, useState } from "react";
+import { PagedList } from "@/components/common/PagedList";
+import { Tabs, type TabItem } from "@/components/common/Tabs";
+import { usePagedList } from "@/hooks/usePagedList";
+import { formatDate, formatNumber, formatRupiah } from "@/lib/format";
+import type { Campaign } from "@/types";
+import { getCampaignDonations, type DonationSort } from "../api";
+
+const SORTS: TabItem<DonationSort>[] = [
+  { value: "latest", label: "Terbaru" },
+  { value: "largest", label: "Terbesar" },
+];
+
+export function DonorList({ campaign }: { campaign: Campaign }) {
+  const [sort, setSort] = useState<DonationSort>("latest");
+
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p>
+          <span className="text-2xl font-heading">{formatNumber(campaign.donors_count)}</span> donatur
+        </p>
+        <Tabs items={SORTS} value={sort} onChange={setSort} />
+      </div>
+      {/* key: ganti urutan selalu mulai lagi dari halaman pertama */}
+      <DonationPages key={sort} campaignId={campaign.id} sort={sort} />
+    </div>
+  );
+}
+
+function DonationPages({ campaignId, sort }: { campaignId: number; sort: DonationSort }) {
+  const fetchPage = useCallback(
+    (page: number) => getCampaignDonations(campaignId, sort, page),
+    [campaignId, sort]
+  );
+  const list = usePagedList(fetchPage);
+
+  return (
+    <PagedList
+      list={list}
+      emptyText="Jadilah donatur pertama untuk kampanye ini!"
+      renderItem={(donation) => (
+        <div
+          key={donation.id}
+          className="flex items-start justify-between gap-3 rounded-base border-2 border-border bg-background p-4"
+        >
+          <div>
+            <p className="font-heading">{donation.donor_name}</p>
+            {donation.message && <p className="mt-1 text-sm">&ldquo;{donation.message}&rdquo;</p>}
+            <p className="mt-1 text-xs">{formatDate(donation.paid_at)}</p>
+          </div>
+          <span className="font-heading whitespace-nowrap">{formatRupiah(donation.amount)}</span>
+        </div>
+      )}
+    />
+  );
+}

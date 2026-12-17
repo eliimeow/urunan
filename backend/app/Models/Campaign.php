@@ -55,6 +55,7 @@ class Campaign extends Model
         'target_amount' => 'integer',
         'collected_amount' => 'integer',
         'donors_count' => 'integer',
+        'views_count' => 'integer',
         'deadline_at' => 'datetime',
         'reviewed_at' => 'datetime',
         'published_at' => 'datetime',
@@ -84,6 +85,16 @@ class Campaign extends Model
     public function updates(): HasMany
     {
         return $this->hasMany(CampaignUpdate::class)->orderByDesc('created_at');
+    }
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(CampaignImage::class)->orderBy('id');
+    }
+
+    public function reactions(): HasMany
+    {
+        return $this->hasMany(CampaignReaction::class);
     }
 
     public function donations(): HasMany

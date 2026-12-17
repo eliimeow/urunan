@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import type { RunAction } from "@/lib/run-action";
 import { formatRupiah } from "@/lib/format";
 import type { Campaign } from "@/types";
+import { CampaignImagesForm } from "./CampaignImagesForm";
 import { CampaignUpdateForm } from "./CampaignUpdateForm";
 import { DisbursementForm } from "./DisbursementForm";
 import { DocumentUploadForm } from "./DocumentUploadForm";
@@ -39,13 +40,14 @@ export function MyCampaignItem({ campaign, open, onToggle, run, onChanged }: MyC
             </p>
           </div>
           <Button variant="neutral" size="sm" aria-expanded={open} onClick={handleToggle}>
-            {open ? "Tutup Kelola" : "Kelola Bukti, Update & Cairkan"}
+            {open ? "Tutup Kelola" : "Kelola Foto, Bukti, Update & Cairkan"}
           </Button>
         </div>
 
         {everOpened && (
           <div hidden={!open}>
-            <div className="mt-4 grid gap-4 border-t-2 border-border pt-4 md:grid-cols-3">
+            <div className="mt-4 grid gap-4 border-t-2 border-border pt-4 md:grid-cols-2">
+              <CampaignImagesForm {...formProps} images={campaign.images ?? []} />
               <DocumentUploadForm {...formProps} />
               <CampaignUpdateForm {...formProps} />
               <DisbursementForm {...formProps} />

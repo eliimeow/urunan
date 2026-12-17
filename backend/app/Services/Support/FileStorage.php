@@ -5,6 +5,7 @@ namespace App\Services\Support;
 use App\Exceptions\ApiException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -20,6 +21,12 @@ class FileStorage
     public function storePublic(UploadedFile $file, string $directory): string
     {
         return '/storage/' . $file->store($directory, self::PUBLIC_DISK);
+    }
+
+    /** Hapus file dari path URL yang dikembalikan storePublic(). */
+    public function deletePublic(string $path): void
+    {
+        Storage::disk(self::PUBLIC_DISK)->delete(Str::after($path, '/storage/'));
     }
 
     /** Simpan file privat (KTM, selfie, dokumen medis) dan kembalikan path di disk. */

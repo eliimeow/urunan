@@ -1,32 +1,25 @@
+import Link from "next/link";
 import { Hint } from "@/components/common/Hint";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { resolveAssetUrl } from "@/lib/assets";
-import { cn } from "@/lib/utils";
-import type { Campaign } from "@/types";
-import { coverColor } from "../utils";
+import type { Campaign, CampaignEngagement } from "@/types";
+import { isPublished } from "../utils";
+import { CampaignGallery } from "./CampaignGallery";
+import { EngagementBar } from "./EngagementBar";
 
 interface CampaignHeaderProps {
   campaign: Campaign;
+  engagement: CampaignEngagement;
   onReport: () => void;
 }
 
-export function CampaignHeader({ campaign, onReport }: CampaignHeaderProps) {
-  const coverUrl = resolveAssetUrl(campaign.cover_image);
+export function CampaignHeader({ campaign, engagement, onReport }: CampaignHeaderProps) {
   const student = campaign.user?.student_profile;
 
   return (
     <Card className="gap-0 overflow-hidden py-0">
-      <div className={cn("h-64 w-full border-b-2 border-border sm:h-80", coverColor(campaign))}>
-        {coverUrl ? (
-          <img src={coverUrl} alt={campaign.title} className="h-full w-full object-cover" />
-        ) : (
-          <div className="flex h-full items-center justify-center p-6 text-center">
-            <p className="text-3xl font-heading">{student?.university ?? campaign.category?.name}</p>
-          </div>
-        )}
-      </div>
+      <CampaignGallery campaign={campaign} />
 
       <div className="p-6">
         <div className="flex flex-wrap items-center gap-2">
@@ -45,9 +38,18 @@ export function CampaignHeader({ campaign, onReport }: CampaignHeaderProps) {
         <h1 className="mt-3 text-2xl md:text-4xl">{campaign.title}</h1>
         <p className="mt-2">{campaign.short_description}</p>
 
+        <EngagementBar campaign={campaign} initial={engagement} />
+
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t-2 border-border pt-4 text-sm">
           <div>
-            Penggalang dana: <span className="font-heading">{campaign.user?.name}</span>
+            Penggalang dana:{" "}
+            {isPublished(campaign) ? (
+              <Link href={`/fundraisers/${campaign.user_id}`} className="font-heading text-link underline">
+                {campaign.user?.name}
+              </Link>
+            ) : (
+              <span className="font-heading">{campaign.user?.name}</span>
+            )}
             {student?.major && <span> ({student.major})</span>}
           </div>
           <Hint label="Ada yang janggal? Beri tahu tim moderasi">
