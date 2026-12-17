@@ -1,8 +1,8 @@
+import { confirmAction } from "@/components/common/ConfirmDialog";
 import { PagedList } from "@/components/common/PagedList";
 import { usePagedList } from "@/hooks/usePagedList";
 import { formatRupiah } from "@/lib/format";
 import { getCampaigns, reviewCampaign, type CampaignReviewAction } from "../api";
-import { askRejectionReason } from "../askRejectionReason";
 import type { PerformAction } from "../useAdminActions";
 import { ActionButton, AdminRow } from "./AdminRow";
 
@@ -10,7 +10,30 @@ export function CampaignModerationList({ perform }: { perform: PerformAction }) 
   const list = usePagedList(getCampaigns);
 
   async function review(id: number, action: CampaignReviewAction) {
-    const rejection_reason = askRejectionReason(action, "Perlu perbaikan data");
+    let rejection_reason: string | null = null;
+
+    if (action === "reject") {
+      const reason = await confirmAction({
+        title: "Tolak kampanye ini?",
+        description: "Alasan penolakan akan terlihat oleh penggalang dana.",
+        confirmLabel: "Tolak",
+        destructive: true,
+        input: { label: "Alasan penolakan", placeholder: "Perlu perbaikan data", maxLength: 500 },
+      });
+      if (reason === null) return;
+      rejection_reason = reason || "Perlu perbaikan data";
+    }
+
+    if (action === "close") {
+      const confirmed = await confirmAction({
+        title: "Tutup kampanye ini?",
+        description: "Kampanye tidak lagi tampil di daftar publik dan tidak bisa menerima donasi.",
+        confirmLabel: "Tutup Kampanye",
+        destructive: true,
+      });
+      if (confirmed === null) return;
+    }
+
     const succeeded = await perform(
       () => reviewCampaign(id, { action, rejection_reason }),
       `Kampanye #${id} diperbarui.`

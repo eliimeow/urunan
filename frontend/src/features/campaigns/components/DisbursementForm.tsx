@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { confirmAction } from "@/components/common/ConfirmDialog";
 import { Input } from "@/components/ui/input";
+import { formatRupiah } from "@/lib/format";
 import { requestDisbursement } from "../api";
 import { ManagePanelForm, type CampaignActionFormProps } from "./ManagePanelForm";
 
@@ -8,6 +10,13 @@ export function DisbursementForm({ campaignId, run, onSuccess }: CampaignActionF
   const [note, setNote] = useState("");
 
   async function handleSubmit() {
+    const confirmed = await confirmAction({
+      title: `Ajukan pencairan ${formatRupiah(Number(amount))}?`,
+      description: "Dana akan dikirim ke rekening di profil mahasiswa Anda setelah diproses admin.",
+      confirmLabel: "Ajukan",
+    });
+    if (confirmed === null) return;
+
     const requested = await run(
       () => requestDisbursement(campaignId, { amount: Number(amount), note: note || null }),
       "Gagal mengajukan pencairan dana."

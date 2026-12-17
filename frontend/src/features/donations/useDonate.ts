@@ -9,7 +9,7 @@ import { openSnapPopup } from "./midtrans-snap";
 /** Alur donasi: wajib login, buat transaksi, popup Snap, lalu halaman redirect sebagai cadangan. */
 export function useDonate(campaign: Campaign) {
   const router = useRouter();
-  const { user, token } = useAuth();
+  const { user, token, loading: authLoading } = useAuth();
   const [donating, setDonating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,5 +47,5 @@ export function useDonate(campaign: Campaign) {
     }
   }
 
-  return { submit, donating, error, isLoggedIn: Boolean(user) };
+  return { submit, donating, error, isLoggedIn: Boolean(user), authLoading };
 }

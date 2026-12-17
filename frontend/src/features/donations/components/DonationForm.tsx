@@ -19,7 +19,7 @@ const PRESET_AMOUNTS = [25000, 50000, 100000, 250000];
 const PAYMENT_METHODS = ["QRIS", "BCA", "BNI", "BRI", "OVO", "DANA"];
 
 export function DonationForm({ campaign }: { campaign: Campaign }) {
-  const { submit, donating, error, isLoggedIn } = useDonate(campaign);
+  const { submit, donating, error, isLoggedIn, authLoading } = useDonate(campaign);
   const [amount, setAmount] = useState(50000);
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [message, setMessage] = useState("");
@@ -98,6 +98,11 @@ export function DonationForm({ campaign }: { campaign: Campaign }) {
         </Hint>
       </div>
 
+      {!authLoading && !isLoggedIn && (
+        <Alert tone="warning" title="Anda belum masuk">
+          Masuk dulu untuk berdonasi. Anda akan kembali ke halaman ini setelahnya.
+        </Alert>
+      )}
       {error && <Alert tone="error">{error}</Alert>}
 
       <LoadingButton

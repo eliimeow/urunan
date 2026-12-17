@@ -1,3 +1,4 @@
+import { confirmAction } from "@/components/common/ConfirmDialog";
 import { PagedList } from "@/components/common/PagedList";
 import { usePagedList } from "@/hooks/usePagedList";
 import { formatRupiah } from "@/lib/format";
@@ -9,7 +10,18 @@ export function DisbursementList({ perform }: { perform: PerformAction }) {
   const list = usePagedList(getDisbursements);
 
   async function process(id: number, status: DisbursementResult) {
-    const note = prompt("Catatan transfer / keterangan:") || "";
+    const note = await confirmAction({
+      title: status === "processed" ? "Tandai dana sudah cair?" : "Tandai pencairan gagal?",
+      description:
+        status === "processed"
+          ? "Pastikan dana sudah ditransfer ke rekening penerima."
+          : "Saldo akan dikembalikan ke kampanye dan bisa diajukan lagi.",
+      confirmLabel: status === "processed" ? "Tandai Cair" : "Tandai Gagal",
+      destructive: status === "failed",
+      input: { label: "Catatan transfer / keterangan (opsional)", maxLength: 500 },
+    });
+    if (note === null) return;
+
     const succeeded = await perform(
       () => processDisbursement(id, { status, note }),
       `Pencairan #${id} ditandai ${status}.`

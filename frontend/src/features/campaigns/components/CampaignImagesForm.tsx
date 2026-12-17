@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { confirmAction } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { resolveAssetUrl } from "@/lib/assets";
@@ -28,7 +29,14 @@ export function CampaignImagesForm({ campaignId, images, run, onSuccess }: Campa
   }
 
   async function handleDelete(imageId: number) {
-    if (!window.confirm("Hapus foto ini?")) return;
+    const confirmed = await confirmAction({
+      title: "Hapus foto ini?",
+      description: "Foto akan hilang dari halaman kampanye dan tidak bisa dikembalikan.",
+      confirmLabel: "Hapus",
+      destructive: true,
+    });
+    if (confirmed === null) return;
+
     setDeletingId(imageId);
     const deleted = await run(
       () => deleteCampaignImage(campaignId, imageId),

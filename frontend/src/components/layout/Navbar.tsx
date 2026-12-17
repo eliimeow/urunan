@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { confirmAction } from "@/components/common/ConfirmDialog";
 import { Hint } from "@/components/common/Hint";
 import { getNavLinks } from "@/components/layout/nav-links";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -18,6 +19,13 @@ export function Navbar() {
   const router = useRouter();
 
   async function handleLogout() {
+    const confirmed = await confirmAction({
+      title: "Keluar dari akun?",
+      description: "Anda perlu masuk lagi untuk berdonasi atau mengelola kampanye.",
+      confirmLabel: "Keluar",
+    });
+    if (confirmed === null) return;
+
     await logout();
     toast.add({ type: "info", title: "Anda telah keluar", description: "Sampai jumpa lagi!" });
     router.push("/");

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { ConfirmDialogHost } from "@/components/common/ConfirmDialog";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import { Toaster } from "@/components/ui/toast";
@@ -38,6 +39,7 @@ export default function RootLayout({
             <main className="min-h-[calc(100vh-140px)]">{children}</main>
             <Footer />
           </TooltipProvider>
+          <ConfirmDialogHost />
           <Toaster />
         </AuthProvider>
       </body>

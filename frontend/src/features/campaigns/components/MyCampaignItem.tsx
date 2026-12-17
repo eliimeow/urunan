@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Alert } from "@/components/common/Alert";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -43,6 +44,17 @@ export function MyCampaignItem({ campaign, open, onToggle, run, onChanged }: MyC
             {open ? "Tutup Kelola" : "Kelola Foto, Bukti, Update & Cairkan"}
           </Button>
         </div>
+
+        {campaign.status === "pending_review" && (
+          <Alert tone="info" title="Sedang ditinjau">
+            Kampanye akan tampil ke publik setelah disetujui admin.
+          </Alert>
+        )}
+        {campaign.status === "rejected" && (
+          <Alert tone="error" title="Kampanye ditolak">
+            {campaign.rejection_reason ?? "Perlu perbaikan data."}
+          </Alert>
+        )}
 
         {everOpened && (
           <div hidden={!open}>
