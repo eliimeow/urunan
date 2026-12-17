@@ -60,7 +60,7 @@ export function Navbar() {
                   {user.name.charAt(0).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
-              <span className="hidden max-w-[120px] truncate font-heading sm:inline">{user.name}</span>
+              <span className="hidden max-w-30 truncate font-heading sm:inline">{user.name}</span>
               <Badge className="hidden uppercase lg:inline-flex">
                 {user.role === "student" ? "Mahasiswa" : user.role}
               </Badge>
