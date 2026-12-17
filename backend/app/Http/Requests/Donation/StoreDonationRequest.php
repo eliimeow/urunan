@@ -7,6 +7,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreDonationRequest extends FormRequest
 {
+    private const MIN_AMOUNT = 5000;
+
     /** Status kampanye diperiksa sebelum validasi input. */
     public function authorize(DonationService $donations): bool
     {
@@ -18,9 +20,16 @@ class StoreDonationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'amount' => ['required', 'integer', 'min:1000', 'max:1000000000'],
+            'amount' => ['required', 'integer', 'min:' . self::MIN_AMOUNT, 'max:1000000000'],
             'is_anonymous' => ['sometimes', 'boolean'],
             'message' => ['nullable', 'string', 'max:500'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'amount.min' => 'Minimal donasi Rp ' . number_format(self::MIN_AMOUNT, 0, ',', '.') . '.',
         ];
     }
 }

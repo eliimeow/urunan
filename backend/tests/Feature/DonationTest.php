@@ -14,6 +14,22 @@ class DonationTest extends TestCase
 {
     use CreatesDomainData, RefreshDatabase;
 
+    public function test_donation_below_minimum_is_rejected(): void
+    {
+        Http::fake();
+        $campaign = $this->makeCampaign($this->verifiedStudent());
+        $this->actingAsRole('donor');
+
+        $this->postJson("/api/campaigns/{$campaign->id}/donate", ['amount' => 4999])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.amount.0', 'Minimal donasi Rp 5.000.');
+        $this->assertSame(0, $campaign->donations()->count());
+
+        // Tepat di batas minimum lolos validasi
+        $response = $this->postJson("/api/campaigns/{$campaign->id}/donate", ['amount' => 5000]);
+        $this->assertNotSame(422, $response->status());
+    }
+
     public function test_donate_creates_snap_transaction(): void
     {
         Http::fake(['*/snap/v1/transactions' => Http::response(['token' => 'snap-1', 'redirect_url' => 'https://pay.test/1'], 201)]);

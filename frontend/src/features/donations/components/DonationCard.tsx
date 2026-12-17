@@ -7,9 +7,9 @@ import type { Campaign } from "@/types";
 import { FundingSummary } from "./FundingSummary";
 
 /** Ringkasan dana dan tombol menuju halaman donasi. */
-export function DonationSidebar({ campaign }: { campaign: Campaign }) {
+export function DonationCard({ campaign }: { campaign: Campaign }) {
   return (
-    <Card className="sticky top-24">
+    <Card>
       <CardContent>
         <FundingSummary campaign={campaign} />
         {acceptsDonations(campaign) ? (

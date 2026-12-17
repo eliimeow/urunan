@@ -9,7 +9,7 @@ import { CampaignHeader } from "@/features/campaigns/components/CampaignHeader";
 import { CampaignNotFound } from "@/features/campaigns/components/CampaignNotFound";
 import { ReportModal } from "@/features/campaigns/components/ReportModal";
 import { useCampaignDetail } from "@/features/campaigns/useCampaignDetail";
-import { DonationSidebar } from "@/features/donations/components/DonationSidebar";
+import { DonationCard } from "@/features/donations/components/DonationCard";
 
 export default function CampaignDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -23,7 +23,7 @@ export default function CampaignDetailPage() {
   if (!campaign || !engagement) return <CampaignNotFound />;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
+    <div className="mx-auto max-w-4xl px-4 py-8">
       <div className="mb-4 text-sm">
         <Link href="/" className="text-link">
           Beranda
@@ -31,23 +31,14 @@ export default function CampaignDetailPage() {
         / <span>{campaign.category?.name}</span>
       </div>
 
-      <div className="grid gap-x-8 gap-y-6 lg:grid-cols-3 lg:grid-rows-[auto_1fr]">
-        <div className="min-w-0 lg:col-span-2">
-          <CampaignHeader
-            campaign={campaign}
-            engagement={engagement}
-            onReport={() => setReportOpen(true)}
-          />
-        </div>
-
-        {/* Di layar kecil, tombol donasi tampil sebelum cerita */}
-        <div className="lg:col-start-3 lg:row-span-2 lg:row-start-1">
-          <DonationSidebar campaign={campaign} />
-        </div>
-
-        <div className="min-w-0 lg:col-span-2">
-          <CampaignContent campaign={campaign} />
-        </div>
+      <div className="space-y-6">
+        <CampaignHeader
+          campaign={campaign}
+          engagement={engagement}
+          onReport={() => setReportOpen(true)}
+        />
+        <CampaignContent campaign={campaign} />
+        <DonationCard campaign={campaign} />
       </div>
 
       <ReportModal

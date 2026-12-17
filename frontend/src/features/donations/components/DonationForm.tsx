@@ -13,6 +13,8 @@ import { cn } from "@/lib/utils";
 import type { Campaign } from "@/types";
 import { useDonate } from "../useDonate";
 
+/** Harus sama dengan MIN_AMOUNT di StoreDonationRequest (backend). */
+const MIN_AMOUNT = 5000;
 const PRESET_AMOUNTS = [25000, 50000, 100000, 250000];
 const PAYMENT_METHODS = ["QRIS", "BCA", "BNI", "BRI", "OVO", "DANA"];
 
@@ -21,6 +23,7 @@ export function DonationForm({ campaign }: { campaign: Campaign }) {
   const [amount, setAmount] = useState(50000);
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [message, setMessage] = useState("");
+  const belowMinimum = amount < MIN_AMOUNT;
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -35,7 +38,7 @@ export function DonationForm({ campaign }: { campaign: Campaign }) {
   return (
     <form onSubmit={handleSubmit} className="mt-6 space-y-5 border-t-2 border-border pt-5">
       <div>
-        <p id="donation-amount-label" className="mb-2 text-sm font-heading">
+        <p className="mb-2 text-sm font-heading">
           Pilih Nominal Donasi
         </p>
         <div className="grid grid-cols-2 gap-2">
@@ -51,16 +54,26 @@ export function DonationForm({ campaign }: { campaign: Campaign }) {
             </Button>
           ))}
         </div>
+        <label htmlFor="donation-custom-amount" className="mt-4 mb-2 block text-sm font-heading">
+          Atau masukkan nominal lain (Rp)
+        </label>
         <Input
+          id="donation-custom-amount"
           type="number"
-          min={1000}
-          step={1000}
+          min={MIN_AMOUNT}
+          step={1}
           required
-          aria-labelledby="donation-amount-label"
+          aria-describedby="donation-amount-hint"
+          aria-invalid={belowMinimum}
           value={amount}
           onChange={(e) => setAmount(Number(e.target.value))}
-          className="mt-3"
         />
+        <p
+          id="donation-amount-hint"
+          className={cn("mt-2 text-xs", belowMinimum && "font-heading text-red-700")}
+        >
+          Minimal donasi {formatRupiah(MIN_AMOUNT)}
+        </p>
       </div>
 
       <Field label="Doa / Pesan Dukungan (opsional)">
@@ -91,7 +104,7 @@ export function DonationForm({ campaign }: { campaign: Campaign }) {
         type="submit"
         size="lg"
         loading={donating}
-        disabled={campaign.status !== "active"}
+        disabled={campaign.status !== "active" || belowMinimum}
         className="w-full"
       >
         {submitLabel()}
