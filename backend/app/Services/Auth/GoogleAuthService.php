@@ -26,7 +26,10 @@ class GoogleAuthService
         if ($user->is_active) {
             $user->update([
                 'google_id' => $user->google_id ?: $googleUser->getId(),
-                'avatar' => $googleUser->getAvatar() ?: $user->avatar,
+                // Foto yang diunggah sendiri tidak ditimpa foto Google
+                'avatar' => str_starts_with((string) $user->avatar, '/storage/')
+                    ? $user->avatar
+                    : ($googleUser->getAvatar() ?: $user->avatar),
                 'email_verified_at' => $user->email_verified_at ?: now(),
             ]);
         }

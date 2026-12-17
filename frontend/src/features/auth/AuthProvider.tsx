@@ -11,6 +11,8 @@ interface AuthContextValue {
   loading: boolean;
   loginWithToken: (token: string) => Promise<void>;
   refreshUser: () => Promise<void>;
+  /** Mengganti data pengguna di sesi tanpa memuat ulang dari server. */
+  updateUser: (user: User) => void;
   logout: () => Promise<void>;
 }
 
@@ -71,7 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [token]);
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, loginWithToken, refreshUser, logout }}>
+    <AuthContext.Provider value={{ user, token, loading, loginWithToken, refreshUser, updateUser: setUser, logout }}>
       {children}
     </AuthContext.Provider>
   );

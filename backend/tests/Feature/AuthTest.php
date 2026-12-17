@@ -4,6 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Contracts\User as GoogleUser;
 use Laravel\Socialite\Facades\Socialite;
 use Mockery;
@@ -47,6 +50,54 @@ class AuthTest extends TestCase
             ->assertStatus(401)->assertExactJson(['message' => 'Email atau password salah.']);
         $this->postJson('/api/auth/login', ['email' => 'off@example.com', 'password' => 'password'])
             ->assertStatus(403)->assertExactJson(['message' => 'Akun Anda dinonaktifkan.']);
+    }
+
+    public function test_update_profile_changes_name_and_avatar(): void
+    {
+        Storage::fake('public');
+        $user = $this->actingAsRole('donor');
+
+        $first = $this->post('/api/auth/profile', [
+            'name' => 'Nama Baru',
+            'avatar' => UploadedFile::fake()->create('a.png', 20, 'image/png'),
+        ], ['Accept' => 'application/json'])->assertOk()->assertJsonPath('user.name', 'Nama Baru');
+
+        $path = $first->json('user.avatar');
+        $this->assertStringStartsWith('/storage/avatars/', $path);
+        Storage::disk('public')->assertExists(Str::after($path, '/storage/'));
+
+        // Mengganti foto menghapus foto lama
+        $second = $this->post('/api/auth/profile', [
+            'name' => 'Nama Baru',
+            'avatar' => UploadedFile::fake()->create('b.png', 20, 'image/png'),
+        ], ['Accept' => 'application/json'])->assertOk();
+        Storage::disk('public')->assertMissing(Str::after($path, '/storage/'));
+
+        // Hapus foto
+        $this->post('/api/auth/profile', ['name' => 'Nama Baru', 'remove_avatar' => 1], ['Accept' => 'application/json'])
+            ->assertOk()->assertJsonPath('user.avatar', null);
+        Storage::disk('public')->assertMissing(Str::after($second->json('user.avatar'), '/storage/'));
+        $this->assertSame('Nama Baru', $user->fresh()->name);
+    }
+
+    public function test_update_profile_keeps_google_avatar_url_and_validates(): void
+    {
+        Storage::fake('public');
+        $user = $this->actingAsUser($this->makeUser('donor', ['avatar' => 'https://lh3.example/p.jpg']));
+
+        $this->postJson('/api/auth/profile', ['name' => 'Nama Baru'])
+            ->assertOk()->assertJsonPath('user.avatar', 'https://lh3.example/p.jpg');
+
+        $this->postJson('/api/auth/profile', ['name' => ''])
+            ->assertStatus(422)->assertJsonValidationErrors('name');
+        $this->post('/api/auth/profile', ['name' => 'Ok', 'avatar' => UploadedFile::fake()->create('x.pdf', 10)], ['Accept' => 'application/json'])
+            ->assertStatus(422)->assertJsonValidationErrors('avatar');
+        $this->assertSame('Nama Baru', $user->fresh()->name);
+    }
+
+    public function test_update_profile_requires_login(): void
+    {
+        $this->postJson('/api/auth/profile', ['name' => 'X'])->assertUnauthorized();
     }
 
     public function test_logout_revokes_token(): void

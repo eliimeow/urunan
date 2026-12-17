@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { confirmAction } from "@/components/common/ConfirmDialog";
 import { Hint } from "@/components/common/Hint";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import { getNavLinks } from "@/components/layout/nav-links";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -62,12 +62,8 @@ export function Navbar() {
           <Spinner className="size-6" aria-label="Memuat akun" />
         ) : user ? (
           <div className="flex items-center gap-3">
-            <Link href="/dashboard" aria-label={`Dashboard ${user.name}`} className="flex items-center gap-2 text-sm">
-              <Avatar size="sm">
-                <AvatarFallback className="bg-main font-heading">
-                  {user.name.charAt(0).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
+            <Link href="/profile" aria-label={`Profil ${user.name}`} className="flex items-center gap-2 text-sm">
+              <UserAvatar name={user.name} src={user.avatar} size="sm" />
               <span className="hidden max-w-30 truncate font-heading sm:inline">{user.name}</span>
               <Badge className="hidden uppercase lg:inline-flex">
                 {user.role === "student" ? "Mahasiswa" : user.role}

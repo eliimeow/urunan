@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
 import { Hint } from "@/components/common/Hint";
 import { getNavLinks } from "@/components/layout/nav-links";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import {
   Sidebar,
   SidebarContent,
@@ -141,15 +141,19 @@ function PanelSidebar<T extends string>({ user, label, items, value, onChange }:
       </SidebarContent>
 
       <SidebarFooter>
-        <div className="flex items-center gap-3 p-1 group-data-[collapsible=icon]:p-0.5">
-          <Avatar size="sm">
-            <AvatarFallback className="bg-main font-heading">{user.name.charAt(0).toUpperCase()}</AvatarFallback>
-          </Avatar>
-          <div className="min-w-0 text-sm group-data-[collapsible=icon]:hidden">
-            <p className="truncate font-heading">{user.name}</p>
-            <p className="truncate text-xs">{user.email}</p>
-          </div>
-        </div>
+        <Hint label="Buka profil saya" side="right">
+          <Link
+            href="/profile"
+            aria-label={`Profil ${user.name}`}
+            className="flex items-center gap-3 rounded-base border-2 border-transparent p-1 transition-colors hover:border-border hover:bg-main focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none group-data-[collapsible=icon]:p-0.5"
+          >
+            <UserAvatar name={user.name} src={user.avatar} size="sm" />
+            <div className="min-w-0 text-sm group-data-[collapsible=icon]:hidden">
+              <p className="truncate font-heading">{user.name}</p>
+              <p className="truncate text-xs">{user.email}</p>
+            </div>
+          </Link>
+        </Hint>
       </SidebarFooter>
     </Sidebar>
   );

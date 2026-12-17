@@ -4,10 +4,16 @@ namespace App\Services\Auth;
 
 use App\Exceptions\ApiException;
 use App\Models\User;
+use App\Services\Support\FileStorage;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 
 class AuthService
 {
+    public function __construct(private FileStorage $files)
+    {
+    }
+
     /** @param  array<string, mixed>  $data  Data tervalidasi dari RegisterRequest */
     public function register(array $data): User
     {
@@ -34,6 +40,27 @@ class AuthService
         }
 
         return $user;
+    }
+
+    /** Ubah nama dan foto profil. Foto lama hanya dihapus bila hasil unggahan sendiri, bukan URL Google. */
+    public function updateProfile(User $user, string $name, ?UploadedFile $avatar, bool $removeAvatar): User
+    {
+        $previous = $user->avatar;
+        $changes = ['name' => $name];
+
+        if ($avatar) {
+            $changes['avatar'] = $this->files->storePublic($avatar, 'avatars');
+        } elseif ($removeAvatar) {
+            $changes['avatar'] = null;
+        }
+
+        $user->update($changes);
+
+        if (array_key_exists('avatar', $changes) && $previous && str_starts_with($previous, '/storage/')) {
+            $this->files->deletePublic($previous);
+        }
+
+        return $user->load('studentProfile');
     }
 
     public function issueToken(User $user, string $name = 'web'): string

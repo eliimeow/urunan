@@ -1,7 +1,6 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { resolveAssetUrl } from "@/lib/assets";
 import { formatDate, formatNumber, formatRupiah } from "@/lib/format";
 import type { Fundraiser } from "@/types";
 
@@ -17,10 +16,7 @@ export function FundraiserHeader({ fundraiser }: { fundraiser: Fundraiser }) {
     <Card>
       <CardContent>
         <div className="flex flex-wrap items-center gap-5">
-          <Avatar className="size-20">
-            <AvatarImage src={resolveAssetUrl(fundraiser.avatar) ?? undefined} alt={fundraiser.name} />
-            <AvatarFallback className="text-3xl">{fundraiser.name.charAt(0).toUpperCase()}</AvatarFallback>
-          </Avatar>
+          <UserAvatar name={fundraiser.name} src={fundraiser.avatar} className="size-20" />
           <div>
             <h1 className="text-2xl md:text-3xl">{fundraiser.name}</h1>
             {student && (

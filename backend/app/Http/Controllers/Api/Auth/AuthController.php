@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Http\Requests\Auth\UpdateProfileRequest;
 use App\Models\User;
 use App\Services\Auth\AuthService;
 use Illuminate\Http\JsonResponse;
@@ -33,6 +34,18 @@ class AuthController extends Controller
         return response()->json([
             'user' => $request->user()->load('studentProfile'),
         ]);
+    }
+
+    public function updateProfile(UpdateProfileRequest $request): JsonResponse
+    {
+        $user = $this->auth->updateProfile(
+            $request->user(),
+            $request->validated('name'),
+            $request->file('avatar'),
+            $request->boolean('remove_avatar'),
+        );
+
+        return response()->json(['message' => 'Profil berhasil diperbarui.', 'user' => $user]);
     }
 
     public function logout(Request $request): JsonResponse
