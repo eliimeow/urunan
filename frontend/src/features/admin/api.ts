@@ -1,6 +1,7 @@
 import { api } from "@/lib/api-client";
 import type {
   AdminStats,
+  AdminUser,
   AuditLogItem,
   Campaign,
   Disbursement,
@@ -8,6 +9,8 @@ import type {
   PageMeta,
   ReportItem,
   StudentProfile,
+  User,
+  UserInput,
 } from "@/types";
 
 export type StudentReviewAction = "approve" | "reject";
@@ -55,3 +58,27 @@ export const processDisbursement = (
 
 export const handleReport = (id: number, input: { status: ReportResult }) =>
   api.post(`/api/admin/reports/${id}/handle`, input);
+
+export interface UserFilters {
+  q: string;
+  role: User["role"] | "";
+  status: "active" | "inactive" | "";
+}
+
+export async function getUsers(filters: UserFilters, page: number): Promise<Page<AdminUser>> {
+  const params = new URLSearchParams({ page: String(page) });
+  if (filters.q) params.set("q", filters.q);
+  if (filters.role) params.set("role", filters.role);
+  if (filters.status) params.set("status", filters.status);
+
+  const res = await api.get<{ users: AdminUser[]; meta: PageMeta }>(`/api/admin/users?${params}`);
+  return { items: res.users, meta: res.meta };
+}
+
+export const createUser = (input: UserInput) =>
+  api.post<{ message: string }>("/api/admin/users", input);
+
+export const updateUser = (id: number, input: Partial<UserInput>) =>
+  api.put<{ message: string }>(`/api/admin/users/${id}`, input);
+
+export const deleteUser = (id: number) => api.delete(`/api/admin/users/${id}`);

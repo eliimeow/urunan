@@ -74,7 +74,7 @@ function get<T>(path: string): Promise<T> {
   return promise;
 }
 
-async function mutate<T>(method: "POST" | "DELETE", path: string, body?: object): Promise<T> {
+async function mutate<T>(method: "POST" | "PUT" | "DELETE", path: string, body?: object): Promise<T> {
   try {
     return await request<T>(path, {
       method,
@@ -87,7 +87,8 @@ async function mutate<T>(method: "POST" | "DELETE", path: string, body?: object)
 }
 
 const post = <T = MessageResponse>(path: string, body?: object) => mutate<T>("POST", path, body);
+const put = <T = MessageResponse>(path: string, body?: object) => mutate<T>("PUT", path, body);
 const del = <T = MessageResponse>(path: string) => mutate<T>("DELETE", path);
 
 /** Klien HTTP ke backend Laravel. Token login disertakan otomatis. */
-export const api = { get, post, delete: del };
+export const api = { get, post, put, delete: del };

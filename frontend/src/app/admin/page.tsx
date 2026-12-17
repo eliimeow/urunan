@@ -1,6 +1,6 @@
 "use client";
 
-import { Banknote, Flag, GraduationCap, Megaphone, ScrollText } from "lucide-react";
+import { Banknote, Flag, GraduationCap, Megaphone, ScrollText, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PanelSkeleton } from "@/components/common/skeletons";
@@ -11,11 +11,12 @@ import { CampaignModerationList } from "@/features/admin/components/CampaignMode
 import { DisbursementList } from "@/features/admin/components/DisbursementList";
 import { ReportList } from "@/features/admin/components/ReportList";
 import { StatsGrid } from "@/features/admin/components/StatsGrid";
+import { UserManagementList } from "@/features/admin/components/UserManagementList";
 import { StudentReviewList } from "@/features/admin/components/StudentReviewList";
 import { useAdminActions } from "@/features/admin/useAdminActions";
 import { useAuth } from "@/features/auth/AuthProvider";
 
-type AdminTab = "students" | "campaigns" | "disbursements" | "reports" | "audit";
+type AdminTab = "users" | "students" | "campaigns" | "disbursements" | "reports" | "audit";
 
 export default function AdminPage() {
   const router = useRouter();
@@ -35,6 +36,7 @@ export default function AdminPage() {
   }
 
   const items: PanelItem<AdminTab>[] = [
+    { value: "users", label: "Kelola Pengguna", icon: Users },
     { value: "students", label: "Verifikasi Mahasiswa", icon: GraduationCap, count: stats?.pending_students },
     { value: "campaigns", label: "Moderasi Kampanye", icon: Megaphone, count: stats?.pending_campaigns },
     { value: "disbursements", label: "Pencairan Dana", icon: Banknote, count: stats?.pending_disbursements },
@@ -50,13 +52,14 @@ export default function AdminPage() {
       value={tab}
       onChange={setTab}
       title="Admin Panel Urunan"
-      description="Verifikasi mahasiswa, moderasi kampanye, pencairan dana, dan audit log."
+      description="Kelola pengguna, verifikasi mahasiswa, moderasi kampanye, pencairan dana, dan audit log."
     >
       {stats && <StatsGrid stats={stats} />}
 
       <Card className="mt-6">
         <CardContent>
           <h2 className="mb-4 text-xl">{items.find((item) => item.value === tab)?.label}</h2>
+          {tab === "users" && <UserManagementList perform={perform} currentUserId={user.id} />}
           {tab === "students" && <StudentReviewList perform={perform} />}
           {tab === "campaigns" && <CampaignModerationList perform={perform} />}
           {tab === "disbursements" && <DisbursementList perform={perform} />}

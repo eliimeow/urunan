@@ -17,6 +17,7 @@ class User extends Authenticatable
     public const ROLE_DONOR = 'donor';
     public const ROLE_STUDENT = 'student';
     public const ROLE_ADMIN = 'admin';
+    public const ROLES = [self::ROLE_DONOR, self::ROLE_STUDENT, self::ROLE_ADMIN];
 
     protected $fillable = [
         'name',

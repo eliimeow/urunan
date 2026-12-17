@@ -7,7 +7,8 @@ export type Status =
   | Disbursement["status"]
   | Donation["status"]
   | ReportItem["status"]
-  | StudentProfile["verification_status"];
+  | StudentProfile["verification_status"]
+  | "inactive";
 
 const STATUS_STYLES: Record<Status, string> = {
   active: "bg-main",
@@ -22,6 +23,7 @@ const STATUS_STYLES: Record<Status, string> = {
   investigating: "bg-info",
   refunded: "bg-accent",
   rejected: "bg-danger",
+  inactive: "bg-danger",
   failed: "bg-danger",
   draft: "bg-secondary-background",
   closed: "bg-secondary-background",

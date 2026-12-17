@@ -1,0 +1,173 @@
+import { Plus, Search } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { confirmAction } from "@/components/common/ConfirmDialog";
+import { PagedList } from "@/components/common/PagedList";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { usePagedList } from "@/hooks/usePagedList";
+import type { AdminUser } from "@/types";
+import { deleteUser, getUsers, updateUser, type UserFilters } from "../api";
+import type { PerformAction } from "../useAdminActions";
+import { ActionButton, AdminRow } from "./AdminRow";
+import { ROLE_LABELS, UserFormDialog } from "./UserFormDialog";
+
+const SEARCH_DELAY_MS = 400;
+
+interface UserManagementListProps {
+  perform: PerformAction;
+  currentUserId: number;
+}
+
+/** Pencarian dan filter; daftarnya dibuat ulang (kembali ke halaman 1) setiap filter berganti. */
+export function UserManagementList({ perform, currentUserId }: UserManagementListProps) {
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  const [role, setRole] = useState<UserFilters["role"]>("");
+  const [status, setStatus] = useState<UserFilters["status"]>("");
+  const [formUser, setFormUser] = useState<AdminUser | null | undefined>(undefined);
+  const [version, setVersion] = useState(0);
+
+  // Tunggu pengguna selesai mengetik sebelum mencari
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(search.trim()), SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  return (
+    <div>
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari nama atau email..."
+            aria-label="Cari pengguna"
+            className="pl-9"
+          />
+        </div>
+        <NativeSelect value={role} onChange={(e) => setRole(e.target.value as UserFilters["role"])} aria-label="Filter peran">
+          <NativeSelectOption value="">Semua peran</NativeSelectOption>
+          {Object.entries(ROLE_LABELS).map(([value, label]) => (
+            <NativeSelectOption key={value} value={value}>
+              {label}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        <NativeSelect value={status} onChange={(e) => setStatus(e.target.value as UserFilters["status"])} aria-label="Filter status">
+          <NativeSelectOption value="">Semua status</NativeSelectOption>
+          <NativeSelectOption value="active">Aktif</NativeSelectOption>
+          <NativeSelectOption value="inactive">Nonaktif</NativeSelectOption>
+        </NativeSelect>
+        <Button onClick={() => setFormUser(null)}>
+          <Plus /> Tambah
+        </Button>
+      </div>
+
+      <UserRows
+        key={`${query}|${role}|${status}|${version}`}
+        filters={{ q: query, role, status }}
+        perform={perform}
+        currentUserId={currentUserId}
+        onEdit={setFormUser}
+      />
+
+      {formUser !== undefined && (
+        <UserFormDialog
+          key={formUser?.id ?? "new"}
+          user={formUser}
+          currentUserId={currentUserId}
+          onClose={() => setFormUser(undefined)}
+          onSaved={() => {
+            setFormUser(undefined);
+            setVersion((v) => v + 1);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+interface UserRowsProps {
+  filters: UserFilters;
+  perform: PerformAction;
+  currentUserId: number;
+  onEdit: (user: AdminUser) => void;
+}
+
+function UserRows({ filters, perform, currentUserId, onEdit }: UserRowsProps) {
+  const { q, role, status } = filters;
+  const fetchPage = useCallback((page: number) => getUsers({ q, role, status }, page), [q, role, status]);
+  const list = usePagedList(fetchPage);
+
+  async function toggleActive(user: AdminUser) {
+    const deactivate = user.is_active;
+    if (deactivate) {
+      const confirmed = await confirmAction({
+        title: `Nonaktifkan ${user.name}?`,
+        description: "Pengguna akan langsung keluar dari semua sesi dan tidak bisa masuk lagi sampai diaktifkan kembali.",
+        confirmLabel: "Nonaktifkan",
+        destructive: true,
+      });
+      if (confirmed === null) return;
+    }
+
+    const succeeded = await perform(
+      () => updateUser(user.id, { is_active: !deactivate }),
+      deactivate ? `${user.name} dinonaktifkan.` : `${user.name} diaktifkan kembali.`
+    );
+    if (succeeded) await list.reload();
+  }
+
+  async function remove(user: AdminUser) {
+    const confirmed = await confirmAction({
+      title: `Hapus ${user.name}?`,
+      description: "Akun akan dihapus dan tidak bisa masuk lagi. Email-nya tetap tercatat sehingga tidak bisa dipakai mendaftar ulang.",
+      confirmLabel: "Hapus",
+      destructive: true,
+    });
+    if (confirmed === null) return;
+
+    const succeeded = await perform(() => deleteUser(user.id), `${user.name} dihapus.`);
+    if (succeeded) await list.reload();
+  }
+
+  return (
+    <PagedList
+      list={list}
+      emptyText="Tidak ada pengguna yang cocok."
+      renderItem={(user) => {
+        const isSelf = user.id === currentUserId;
+        const hasActivity = user.campaigns_count + user.donations_count > 0;
+
+        return (
+          <AdminRow
+            key={user.id}
+            title={`${user.name}${isSelf ? " (Anda)" : ""}`}
+            meta={`${user.email} • ${ROLE_LABELS[user.role]} • ${user.campaigns_count} kampanye • ${user.donations_count} donasi`}
+            status={user.is_active ? "active" : "inactive"}
+          >
+            <ActionButton tone="neutral" hint="Ubah data, peran, atau password" onClick={async () => onEdit(user)}>
+              Edit
+            </ActionButton>
+            {!isSelf && (
+              <ActionButton
+                tone={user.is_active ? "warning" : "success"}
+                hint={user.is_active ? "Cabut akses masuk pengguna ini" : "Izinkan pengguna masuk kembali"}
+                onClick={() => toggleActive(user)}
+              >
+                {user.is_active ? "Nonaktifkan" : "Aktifkan"}
+              </ActionButton>
+            )}
+            {!isSelf && !hasActivity && (
+              <ActionButton tone="danger" hint="Hapus akun ini" onClick={() => remove(user)}>
+                Hapus
+              </ActionButton>
+            )}
+          </AdminRow>
+        );
+      }}
+    />
+  );
+}

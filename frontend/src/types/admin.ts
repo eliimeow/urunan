@@ -1,4 +1,22 @@
 import type { Campaign } from "./campaign";
+import type { User } from "./user";
+
+/** Pengguna di daftar admin, lengkap dengan jumlah aktivitasnya. */
+export interface AdminUser extends Omit<User, "student_profile"> {
+  created_at: string;
+  campaigns_count: number;
+  donations_count: number;
+}
+
+export interface UserInput {
+  name: string;
+  email: string;
+  phone: string;
+  role: User["role"];
+  is_active: boolean;
+  /** Wajib saat membuat; kosong saat mengubah berarti password tidak diganti. */
+  password: string;
+}
 
 export interface ReportItem {
   id: number;
