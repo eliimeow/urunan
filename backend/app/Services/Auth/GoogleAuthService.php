@@ -3,6 +3,7 @@
 namespace App\Services\Auth;
 
 use App\Models\User;
+use App\Services\Support\FileStorage;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Contracts\User as GoogleUser;
@@ -27,7 +28,7 @@ class GoogleAuthService
             $user->update([
                 'google_id' => $user->google_id ?: $googleUser->getId(),
                 // Foto yang diunggah sendiri tidak ditimpa foto Google
-                'avatar' => str_starts_with((string) $user->avatar, '/storage/')
+                'avatar' => FileStorage::isPublicUrl($user->avatar)
                     ? $user->avatar
                     : ($googleUser->getAvatar() ?: $user->avatar),
                 'email_verified_at' => $user->email_verified_at ?: now(),

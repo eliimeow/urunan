@@ -24,7 +24,8 @@ class GoogleAuthController extends Controller
     {
         try {
             $googleUser = Socialite::driver('google')->stateless()->user();
-        } catch (Throwable) {
+        } catch (Throwable $e) {
+            report($e);
             return $this->toFrontend('/login?error=google');
         }
 

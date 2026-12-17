@@ -8,7 +8,7 @@ use App\Models\Disbursement;
 use App\Models\Report;
 use App\Models\StudentProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Storage;
+use App\Services\Support\FileStorage;
 use Tests\Concerns\CreatesDomainData;
 use Tests\TestCase;
 
@@ -73,9 +73,8 @@ class AdminTest extends TestCase
 
     public function test_student_list_and_documents(): void
     {
-        Storage::fake('local');
-        Storage::disk('local')->put('private/ktm.png', 'x');
-        $approved = $this->makeProfile($this->makeUser('student'));
+        $ktm = app(FileStorage::class)->storePrivate($this->fakeImage(), 'student-kyc/1');
+        $approved = $this->makeProfile($this->makeUser('student'), ['ktm_path' => $ktm]);
         $pending = $this->makeProfile($this->makeUser(), ['verification_status' => 'pending']);
         $this->actingAsRole('admin');
 
@@ -84,7 +83,7 @@ class AdminTest extends TestCase
         $this->getJson('/api/admin/students?status=approved')->assertJsonCount(1, 'student_profiles');
 
         $base = "/api/admin/students/{$approved->id}/documents";
-        $this->get("{$base}/ktm")->assertOk();
+        $this->get("{$base}/ktm")->assertOk()->assertHeader('Content-Type', 'image/png');
         $this->getJson("{$base}/selfie")->assertStatus(404)->assertExactJson(['message' => 'File tidak ditemukan.']);
         $this->getJson("{$base}/lain")->assertStatus(400)->assertExactJson(['message' => 'Tipe dokumen tidak valid.']);
     }
@@ -132,7 +131,6 @@ class AdminTest extends TestCase
 
     public function test_process_disbursement(): void
     {
-        Storage::fake('public');
         $disbursement = $this->makeDisbursement($this->makeCampaign($this->verifiedStudent()));
         $admin = $this->actingAsRole('admin');
 
@@ -152,7 +150,8 @@ class AdminTest extends TestCase
             ->assertJsonPath('disbursement.status', 'processed')
             ->assertJsonPath('disbursement.note', 'Awal')
             ->json('disbursement.proof_path');
-        $this->assertStringStartsWith('/storage/disbursements/proofs/', $proof);
+        $this->assertStringStartsWith('/api/files/', $proof);
+        $this->get($proof)->assertOk()->assertHeader('Content-Type', 'image/png');
 
         $this->assertAudit('disbursement.processed', Disbursement::class, $disbursement->id, $admin->id,
             ['status' => 'pending'], ['status' => 'processed', 'proof_path' => $proof]);

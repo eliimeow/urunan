@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Contracts\User as GoogleUser;
 use Laravel\Socialite\Facades\Socialite;
@@ -52,37 +51,40 @@ class AuthTest extends TestCase
             ->assertStatus(403)->assertExactJson(['message' => 'Akun Anda dinonaktifkan.']);
     }
 
-    public function test_update_profile_changes_name_and_avatar(): void
+    public function test_update_profile_stores_avatar_in_database_and_serves_it(): void
     {
-        Storage::fake('public');
         $user = $this->actingAsRole('donor');
+        $headers = ['Accept' => 'application/json'];
 
-        $first = $this->post('/api/auth/profile', [
-            'name' => 'Nama Baru',
-            'avatar' => UploadedFile::fake()->create('a.png', 20, 'image/png'),
-        ], ['Accept' => 'application/json'])->assertOk()->assertJsonPath('user.name', 'Nama Baru');
+        $first = $this->post('/api/auth/profile', ['name' => 'Nama Baru', 'avatar' => $this->fakeImage()], $headers)
+            ->assertOk()->assertJsonPath('user.name', 'Nama Baru');
+        $url = $first->json('user.avatar');
+        $this->assertMatchesRegularExpression('#^/api/files/[0-9a-f-]{36}$#', $url);
+        $this->assertDatabaseHas('stored_files', ['visibility' => 'public', 'directory' => 'avatars', 'mime_type' => 'image/png']);
 
-        $path = $first->json('user.avatar');
-        $this->assertStringStartsWith('/storage/avatars/', $path);
-        Storage::disk('public')->assertExists(Str::after($path, '/storage/'));
+        // Publik: dapat dibuka tanpa token, dengan ETag dan cache
+        $this->app['auth']->forgetGuards();
+        $served = $this->get($url)->assertOk();
+        $this->assertSame($this->fakeImage()->get(), $served->getContent());
+        $this->assertSame('image/png', $served->headers->get('Content-Type'));
+        $this->get($url, ['If-None-Match' => $served->headers->get('ETag')])->assertStatus(304);
 
         // Mengganti foto menghapus foto lama
-        $second = $this->post('/api/auth/profile', [
-            'name' => 'Nama Baru',
-            'avatar' => UploadedFile::fake()->create('b.png', 20, 'image/png'),
-        ], ['Accept' => 'application/json'])->assertOk();
-        Storage::disk('public')->assertMissing(Str::after($path, '/storage/'));
+        $this->actingAsUser($user);
+        $second = $this->post('/api/auth/profile', ['name' => 'Nama Baru', 'avatar' => $this->fakeImage()], $headers)->assertOk();
+        $this->get($url)->assertNotFound();
+        $this->get($second->json('user.avatar'))->assertOk();
 
         // Hapus foto
-        $this->post('/api/auth/profile', ['name' => 'Nama Baru', 'remove_avatar' => 1], ['Accept' => 'application/json'])
+        $this->post('/api/auth/profile', ['name' => 'Nama Baru', 'remove_avatar' => 1], $headers)
             ->assertOk()->assertJsonPath('user.avatar', null);
-        Storage::disk('public')->assertMissing(Str::after($second->json('user.avatar'), '/storage/'));
+        $this->get($second->json('user.avatar'))->assertNotFound();
+        $this->assertDatabaseCount('stored_files', 0);
         $this->assertSame('Nama Baru', $user->fresh()->name);
     }
 
     public function test_update_profile_keeps_google_avatar_url_and_validates(): void
     {
-        Storage::fake('public');
         $user = $this->actingAsUser($this->makeUser('donor', ['avatar' => 'https://lh3.example/p.jpg']));
 
         $this->postJson('/api/auth/profile', ['name' => 'Nama Baru'])

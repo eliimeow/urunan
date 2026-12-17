@@ -8,7 +8,7 @@ use App\Models\StudentProfile;
 use App\Services\Student\StudentVerificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class StudentVerificationController extends Controller
 {
@@ -21,7 +21,7 @@ class StudentVerificationController extends Controller
         return $this->paginated('student_profiles', $this->verification->list($this->filter($request, 'status')));
     }
 
-    public function document(StudentProfile $studentProfile, string $type): StreamedResponse
+    public function document(StudentProfile $studentProfile, string $type): Response
     {
         return $this->verification->documentResponse($studentProfile, $type);
     }

@@ -9,7 +9,7 @@ use App\Models\CampaignDocument;
 use App\Services\Campaign\CampaignService;
 use App\Services\Support\FileStorage;
 use Illuminate\Http\JsonResponse;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class CampaignDocumentController extends Controller
 {
@@ -27,7 +27,7 @@ class CampaignDocumentController extends Controller
         ], 201);
     }
 
-    public function download(CampaignDocument $document): StreamedResponse
+    public function download(CampaignDocument $document): Response
     {
         $this->authorize('manage', $document->campaign);
 

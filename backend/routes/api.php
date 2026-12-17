@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/health', fn () => response()->json(['status' => 'ok', 'app' => 'Urunan API']));
 
 require __DIR__ . '/api/auth.php';
+require __DIR__ . '/api/files.php';
 require __DIR__ . '/api/campaigns.php';
 require __DIR__ . '/api/donations.php';
 require __DIR__ . '/api/students.php';

@@ -6,6 +6,7 @@ use App\Exceptions\ApiException;
 use App\Models\User;
 use App\Services\Support\FileStorage;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class AuthService
@@ -45,22 +46,24 @@ class AuthService
     /** Ubah nama dan foto profil. Foto lama hanya dihapus bila hasil unggahan sendiri, bukan URL Google. */
     public function updateProfile(User $user, string $name, ?UploadedFile $avatar, bool $removeAvatar): User
     {
-        $previous = $user->avatar;
-        $changes = ['name' => $name];
+        return DB::transaction(function () use ($user, $name, $avatar, $removeAvatar) {
+            $previous = $user->avatar;
+            $changes = ['name' => $name];
 
-        if ($avatar) {
-            $changes['avatar'] = $this->files->storePublic($avatar, 'avatars');
-        } elseif ($removeAvatar) {
-            $changes['avatar'] = null;
-        }
+            if ($avatar) {
+                $changes['avatar'] = $this->files->storePublic($avatar, 'avatars');
+            } elseif ($removeAvatar) {
+                $changes['avatar'] = null;
+            }
 
-        $user->update($changes);
+            $user->update($changes);
 
-        if (array_key_exists('avatar', $changes) && $previous && str_starts_with($previous, '/storage/')) {
-            $this->files->deletePublic($previous);
-        }
+            if (array_key_exists('avatar', $changes)) {
+                $this->files->deletePublic($previous);
+            }
 
-        return $user->load('studentProfile');
+            return $user->load('studentProfile');
+        });
     }
 
     public function issueToken(User $user, string $name = 'web'): string

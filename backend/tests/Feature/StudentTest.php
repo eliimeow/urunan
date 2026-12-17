@@ -6,7 +6,6 @@ use App\Models\Disbursement;
 use App\Models\StudentProfile;
 use App\Services\Disbursement\DisbursementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesDomainData;
 use Tests\TestCase;
 
@@ -21,7 +20,6 @@ class StudentTest extends TestCase
 
     public function test_submit_profile_and_resubmit_keeps_files(): void
     {
-        Storage::fake('local');
         $user = $this->actingAsUser($this->makeUser());
         $this->getJson('/api/student/profile')->assertOk()->assertExactJson(['profile' => null]);
         $this->postJson('/api/student/profile', self::PROFILE)->assertJsonValidationErrors(['ktm', 'selfie']);
@@ -35,7 +33,8 @@ class StudentTest extends TestCase
 
         $profile = StudentProfile::firstOrFail();
         $this->assertSame('987654', $profile->account_number);
-        $this->assertStringStartsWith("private/student-kyc/{$user->id}/", $profile->ktm_path);
+        $this->assertDatabaseHas('stored_files', ['id' => $profile->ktm_path, 'visibility' => 'private', 'directory' => "student-kyc/{$user->id}"]);
+        $oldKtm = $profile->ktm_path;
         $profile->update(['verification_status' => 'rejected', 'rejection_reason' => 'Buram', 'reviewed_at' => now()]);
 
         $this->actingAsUser($user->fresh());
@@ -45,6 +44,11 @@ class StudentTest extends TestCase
             ['SI', 'pending', null, null, $profile->ktm_path],
             [$updated->major, $updated->verification_status, $updated->rejection_reason, $updated->reviewed_at, $updated->ktm_path]
         );
+
+        // Mengganti KTM menghapus file lama dari database
+        $this->post('/api/student/profile', self::PROFILE + ['ktm' => $this->fakeImage()], ['Accept' => 'application/json'])->assertOk();
+        $this->assertDatabaseMissing('stored_files', ['id' => $oldKtm]);
+        $this->assertDatabaseHas('stored_files', ['id' => $profile->fresh()->ktm_path]);
     }
 
     public function test_nim_is_unique_per_university(): void

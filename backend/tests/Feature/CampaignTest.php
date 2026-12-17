@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\CampaignDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesDomainData;
 use Tests\TestCase;
 
@@ -18,8 +17,6 @@ class CampaignTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Storage::fake('local');
-        Storage::fake('public');
     }
 
     private function payload(array $overrides = []): array
@@ -150,12 +147,13 @@ class CampaignTest extends TestCase
         $images = $upload(2)->assertCreated()->assertJsonCount(2, 'images')->json('images');
         $this->assertSame($images[0]['path'], $campaign->fresh()->cover_image);
 
-        $file = substr($images[0]['path'], strlen('/storage/'));
-        Storage::disk('public')->assertExists($file);
+        $fileId = substr($images[0]['path'], strlen('/api/files/'));
+        $this->assertDatabaseHas('stored_files', ['id' => $fileId, 'visibility' => 'public']);
+        $this->get($images[0]['path'])->assertOk();
         $other = $this->makeCampaign($owner);
         $this->deleteJson("/api/campaigns/{$other->id}/images/{$images[0]['id']}")->assertNotFound();
         $this->deleteJson("{$url}/{$images[0]['id']}")->assertOk();
-        Storage::disk('public')->assertMissing($file);
+        $this->assertDatabaseMissing('stored_files', ['id' => $fileId]);
         $this->assertSame($images[1]['path'], $campaign->fresh()->cover_image);
 
         $upload(5)->assertCreated();
@@ -243,8 +241,8 @@ class CampaignTest extends TestCase
             ->json('campaign');
 
         $this->assertMatchesRegularExpression('/^kampanye-baru-[a-z0-9]{5}$/', $campaign['slug']);
-        $this->assertStringStartsWith('/storage/campaigns/covers/', $campaign['cover_image']);
-        Storage::disk('public')->assertExists(substr($campaign['cover_image'], strlen('/storage/')));
+        $this->assertStringStartsWith('/api/files/', $campaign['cover_image']);
+        $this->get($campaign['cover_image'])->assertOk();
 
         $this->postJson('/api/campaigns', $this->payload(['submit_for_review' => false]))->assertCreated()
             ->assertJsonPath('campaign.status', 'draft')->assertJsonPath('campaign.cover_image', null);
@@ -275,7 +273,7 @@ class CampaignTest extends TestCase
             ->assertJsonPath('campaign.status', 'active')->assertJsonPath('campaign.cover_image', '/storage/lama.png');
         $cover = $this->put("/api/campaigns/{$active->id}", ['cover_image' => $this->fakeImage()], self::JSON)
             ->assertOk()->json('campaign.cover_image');
-        $this->assertStringStartsWith('/storage/campaigns/covers/', $cover);
+        $this->assertStringStartsWith('/api/files/', $cover);
     }
 
     public function test_submit_for_review_is_owner_only(): void
@@ -304,7 +302,9 @@ class CampaignTest extends TestCase
         $this->post($url, ['type' => 'medical', 'file' => UploadedFile::fake()->create('x.exe', 1)], self::JSON)
             ->assertStatus(422);
         $document = CampaignDocument::firstOrFail();
-        $this->assertStringStartsWith("private/campaign-documents/{$campaign->id}/", $document->file_path);
+        $this->assertDatabaseHas('stored_files', ['id' => $document->file_path, 'visibility' => 'private', 'directory' => "campaign-documents/{$campaign->id}"]);
+        // File privat tidak pernah bisa dibuka lewat URL publik
+        $this->getJson("/api/files/{$document->file_path}")->assertStatus(404);
 
         $download = "/api/campaign-documents/{$document->id}/download";
         $this->get($download)->assertOk();
@@ -316,7 +316,7 @@ class CampaignTest extends TestCase
 
         $this->actingAsRole('admin');
         $this->get($download)->assertOk();
-        Storage::disk('local')->delete($document->file_path);
+        \App\Models\StoredFile::whereKey($document->file_path)->delete();
         $this->getJson($download)->assertStatus(404)->assertExactJson(['message' => 'File tidak ditemukan.']);
     }
 
@@ -329,7 +329,7 @@ class CampaignTest extends TestCase
         $this->actingAsUser($owner);
         $update = $this->post($url, ['title' => 'Kabar', 'content' => 'Membaik', 'image' => $this->fakeImage()], self::JSON)
             ->assertCreated()->assertJsonPath('message', 'Kabar terbaru berhasil dipublikasikan.')->json('update');
-        $this->assertStringStartsWith('/storage/campaigns/updates/', $update['image']);
+        $this->assertStringStartsWith('/api/files/', $update['image']);
 
         $this->actingAsRole('student');
         $this->postJson($url, [])->assertStatus(403)->assertJsonPath('message', 'Akses ditolak.');

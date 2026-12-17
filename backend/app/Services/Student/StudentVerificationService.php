@@ -10,7 +10,7 @@ use App\Services\Support\FileStorage;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class StudentVerificationService
 {
@@ -35,26 +35,38 @@ class StudentVerificationService
         $existing = $user->studentProfile;
         $directory = "student-kyc/{$user->id}";
 
-        return StudentProfile::updateOrCreate(
-            ['user_id' => $user->id],
-            [
-                'nim' => $data['nim'],
-                'university' => $data['university'],
-                'faculty' => $data['faculty'] ?? null,
-                'major' => $data['major'],
-                'entry_year' => $data['entry_year'] ?? null,
-                'campus_email' => $data['campus_email'] ?? null,
-                'ktm_path' => $ktm ? $this->files->storePrivate($ktm, $directory) : $existing?->ktm_path,
-                'selfie_path' => $selfie ? $this->files->storePrivate($selfie, $directory) : $existing?->selfie_path,
-                'bank_name' => $data['bank_name'],
-                'account_number' => $data['account_number'],
-                'account_holder' => $data['account_holder'],
-                'verification_status' => StudentProfile::STATUS_PENDING,
-                'rejection_reason' => null,
-                'reviewed_by' => null,
-                'reviewed_at' => null,
-            ]
-        );
+        return DB::transaction(function () use ($user, $data, $ktm, $selfie, $existing, $directory) {
+            $profile = StudentProfile::updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'nim' => $data['nim'],
+                    'university' => $data['university'],
+                    'faculty' => $data['faculty'] ?? null,
+                    'major' => $data['major'],
+                    'entry_year' => $data['entry_year'] ?? null,
+                    'campus_email' => $data['campus_email'] ?? null,
+                    'ktm_path' => $ktm ? $this->files->storePrivate($ktm, $directory) : $existing?->ktm_path,
+                    'selfie_path' => $selfie ? $this->files->storePrivate($selfie, $directory) : $existing?->selfie_path,
+                    'bank_name' => $data['bank_name'],
+                    'account_number' => $data['account_number'],
+                    'account_holder' => $data['account_holder'],
+                    'verification_status' => StudentProfile::STATUS_PENDING,
+                    'rejection_reason' => null,
+                    'reviewed_by' => null,
+                    'reviewed_at' => null,
+                ]
+            );
+
+            // File yang diganti tidak dibiarkan menumpuk di database
+            if ($ktm) {
+                $this->files->deletePrivate($existing?->ktm_path);
+            }
+            if ($selfie) {
+                $this->files->deletePrivate($existing?->selfie_path);
+            }
+
+            return $profile;
+        });
     }
 
     public function list(?string $status): LengthAwarePaginator
@@ -71,7 +83,7 @@ class StudentVerificationService
             ->paginate(self::PER_PAGE);
     }
 
-    public function documentResponse(StudentProfile $profile, string $type): StreamedResponse
+    public function documentResponse(StudentProfile $profile, string $type): Response
     {
         return $this->files->privateResponse(match ($type) {
             'ktm' => $profile->ktm_path,
