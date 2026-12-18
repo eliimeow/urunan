@@ -1,8 +1,9 @@
-import { HandCoins, Receipt, Users, Wallet, type LucideIcon } from "lucide-react";
+import { HandCoins, Receipt, Users, Wallet } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Alert } from "@/components/common/Alert";
 import { LoadingState } from "@/components/common/Loading";
 import { ProgressBar } from "@/components/common/ProgressBar";
+import { StatCard } from "@/components/common/StatCard";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -49,10 +50,10 @@ export function CampaignOverview({ campaign }: { campaign: ManagedCampaign }) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Tile label="Terkumpul" value={formatRupiah(campaign.collected_amount)} icon={HandCoins} className="bg-main" />
-        <Tile label="Donatur" value={stats ? formatNumber(stats.donors_count) : "…"} icon={Users} className="bg-info" />
-        <Tile label="Transaksi Donasi" value={stats ? formatNumber(stats.donations_count) : "…"} icon={Receipt} className="bg-warning" />
-        <Tile label="Bisa Dicairkan" value={formatRupiah(campaign.available_balance)} icon={Wallet} className="bg-secondary-background" />
+        <StatCard label="Terkumpul" value={formatRupiah(campaign.collected_amount)} icon={HandCoins} className="bg-main" />
+        <StatCard label="Donatur" value={stats ? formatNumber(stats.donors_count) : "…"} icon={Users} className="bg-info" />
+        <StatCard label="Transaksi Donasi" value={stats ? formatNumber(stats.donations_count) : "…"} icon={Receipt} className="bg-warning" />
+        <StatCard label="Bisa Dicairkan" value={formatRupiah(campaign.available_balance)} icon={Wallet} className="bg-highlight" />
       </div>
 
       <Card>
@@ -98,24 +99,6 @@ export function CampaignOverview({ campaign }: { campaign: ManagedCampaign }) {
         )}
       </section>
     </div>
-  );
-}
-
-interface TileProps {
-  label: string;
-  value: string;
-  icon: LucideIcon;
-  className: string;
-}
-
-function Tile({ label, value, icon: Icon, className }: TileProps) {
-  return (
-    <Card size="sm" className={cn("gap-2 px-4", className)}>
-      <div className="flex items-center justify-between gap-2 text-sm">
-        {label} <Icon className="size-5 shrink-0" aria-hidden="true" />
-      </div>
-      <p className="text-lg font-heading break-words">{value}</p>
-    </Card>
   );
 }
 

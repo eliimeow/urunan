@@ -32,6 +32,7 @@
   --danger: #ff4d50;
   --warning: #facc00;
   --accent: #7a83ff;
+  --highlight: #ff8fd0;
 }
 
 @theme inline {
@@ -48,6 +49,7 @@
   --color-danger: var(--danger);
   --color-warning: var(--warning);
   --color-accent: var(--accent);
+  --color-highlight: var(--highlight);
 
   --spacing-boxShadowX: var(--box-shadow-x);
   --spacing-boxShadowY: var(--box-shadow-y);

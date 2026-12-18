@@ -4,10 +4,11 @@ import { PagedList } from "@/components/common/PagedList";
 import { getCategories } from "@/features/campaigns/api";
 import { usePagedList } from "@/hooks/usePagedList";
 import { formatRupiah } from "@/lib/format";
-import { tagLabel } from "@/lib/suspension";
+import { SUSPENSION_TAGS, tagLabel } from "@/lib/suspension";
 import type { Campaign } from "@/types";
 import {
   campaignQueue,
+  getCampaignStatuses,
   reviewCampaign,
   suspendCampaign,
   unsuspendCampaign,
@@ -24,7 +25,24 @@ import { SuspendDialog } from "./SuspendDialog";
 const TABS: QueueTab[] = [
   { value: "pending", label: "Menunggu Review", statuses: "pending_review", empty: "Tidak ada kampanye yang menunggu review." },
   { value: "active", label: "Aktif", statuses: "active", empty: "Belum ada kampanye aktif." },
-  { value: "suspended", label: "Disuspend", statuses: "suspended", empty: "Tidak ada kampanye yang disuspend." },
+  {
+    value: "suspended",
+    label: "Disuspend",
+    statuses: "suspended",
+    empty: "Tidak ada kampanye yang disuspend.",
+    filters: [
+      { param: "tag", label: "Filter alasan suspend", allLabel: "Semua alasan suspend", options: SUSPENSION_TAGS },
+      {
+        param: "suspension",
+        label: "Filter jenis suspend",
+        allLabel: "Sementara & permanen",
+        options: [
+          { value: "temporary", label: "Sementara" },
+          { value: "permanent", label: "Permanen" },
+        ],
+      },
+    ],
+  },
   { value: "history", label: "Riwayat", statuses: "rejected,closed,completed,draft", empty: "Belum ada kampanye di riwayat." },
 ];
 
@@ -44,7 +62,8 @@ export function CampaignModerationList({ perform, onStatsChanged }: CampaignMode
     <QueueTabs
       tabs={TABS}
       searchable="judul, nama atau email pemilik"
-      filter={{ label: "Filter kategori", allLabel: "Semua kategori", options: categories }}
+      filters={[{ param: "category_id", label: "Filter kategori", allLabel: "Semua kategori", options: categories }]}
+      fetchStatuses={getCampaignStatuses}
       exportCsv={campaignQueue.exportCsv}
     >
       {(view) => <CampaignRows perform={perform} onStatsChanged={onStatsChanged} {...view} />}
@@ -58,8 +77,7 @@ interface CampaignRowsProps extends CampaignModerationListProps {
 }
 
 function CampaignRows({ perform, onStatsChanged, filters, empty }: CampaignRowsProps) {
-  const { q, status, filter } = filters;
-  const fetchPage = useCallback((page: number) => campaignQueue.list({ q, status, filter }, page), [q, status, filter]);
+  const fetchPage = useCallback((page: number) => campaignQueue.list(filters, page), [filters]);
   const list = usePagedList(fetchPage);
   const [detail, setDetail] = useState<Campaign | null>(null);
   const [suspendTarget, setSuspendTarget] = useState<Campaign | null>(null);

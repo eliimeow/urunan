@@ -20,7 +20,7 @@ export function StudentReviewList({ perform }: { perform: PerformAction }) {
     <QueueTabs
       tabs={TABS}
       searchable="nama, email, NIM, kampus, jurusan"
-      filter={{ label: "Filter universitas", allLabel: "Semua universitas", options: universities }}
+      filters={[{ param: "university", label: "Filter universitas", allLabel: "Semua universitas", options: universities }]}
       exportCsv={studentQueue.exportCsv}
     >
       {(view) => <StudentRows perform={perform} {...view} />}
@@ -29,8 +29,7 @@ export function StudentReviewList({ perform }: { perform: PerformAction }) {
 }
 
 function StudentRows({ perform, filters, empty }: { perform: PerformAction; filters: QueueFilters; empty: string }) {
-  const { q, status, filter } = filters;
-  const fetchPage = useCallback((page: number) => studentQueue.list({ q, status, filter }, page), [q, status, filter]);
+  const fetchPage = useCallback((page: number) => studentQueue.list(filters, page), [filters]);
   const list = usePagedList(fetchPage);
 
   async function review(id: number, action: StudentReviewAction) {

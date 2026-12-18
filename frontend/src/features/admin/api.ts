@@ -38,36 +38,38 @@ export interface QueueFilters {
   q: string;
   /** Boleh beberapa status dipisah koma, misalnya "approved,rejected". */
   status: string;
-  /** Filter khusus tiap daftar: universitas, kategori, bank, alasan, atau tag. */
-  filter: string;
+  /** Filter khusus tiap daftar, dengan nama query di backend sebagai kunci, misalnya `university` atau `tag`. */
+  [param: string]: string;
 }
 
 /**
  * Daftar dan export satu antrean admin. `key` adalah nama properti data di respons backend,
- * `param` nama query untuk `QueueFilters.filter`, dan `name` awal nama file CSV.
+ * dan `name` awal nama file CSV.
  */
-function queue<T>(path: string, key: string, param: string, name: string) {
-  const query = ({ q, status, filter }: QueueFilters) => ({ q, status, [param]: filter });
-
+function queue<T>(path: string, key: string, name: string) {
   return {
     list: async (filters: QueueFilters, page: number): Promise<Page<T>> => {
-      const params = toParams({ ...query(filters), page: String(page) });
+      const params = toParams({ ...filters, page: String(page) });
       const res = await api.get<{ meta: PageMeta } & Record<string, unknown>>(`/api/admin/${path}?${params}`);
       return { items: res[key] as T[], meta: res.meta };
     },
-    exportCsv: (filters: QueueFilters) => exportCsv(path, query(filters), name),
+    exportCsv: (filters: QueueFilters) => exportCsv(path, filters, name),
   };
 }
 
-export const studentQueue = queue<StudentProfile>("students", "student_profiles", "university", "verifikasi-mahasiswa");
-export const campaignQueue = queue<Campaign>("campaigns", "campaigns", "category_id", "kampanye");
-export const disbursementQueue = queue<Disbursement>("disbursements", "disbursements", "bank", "pencairan-dana");
-export const reportQueue = queue<ReportItem>("reports", "reports", "reason", "laporan");
-export const accountAppealQueue = queue<AdminAppeal>("appeals", "appeals", "tag", "banding-akun");
-export const campaignAppealQueue = queue<AdminAppeal>("campaign-appeals", "appeals", "tag", "banding-kampanye");
+export const studentQueue = queue<StudentProfile>("students", "student_profiles", "verifikasi-mahasiswa");
+export const campaignQueue = queue<Campaign>("campaigns", "campaigns", "kampanye");
+export const disbursementQueue = queue<Disbursement>("disbursements", "disbursements", "pencairan-dana");
+export const reportQueue = queue<ReportItem>("reports", "reports", "laporan");
+export const accountAppealQueue = queue<AdminAppeal>("appeals", "appeals", "banding-akun");
+export const campaignAppealQueue = queue<AdminAppeal>("campaign-appeals", "appeals", "banding-kampanye");
 
 const getOptions = (path: string) =>
   api.get<{ options: string[] }>(`/api/admin/${path}/filters`).then((res) => res.options.map((value) => ({ value, label: value })));
+
+/** Status yang benar-benar dipakai kampanye saat ini. */
+export const getCampaignStatuses = () =>
+  api.get<{ statuses: string[] }>("/api/admin/campaigns/filters").then((res) => res.statuses);
 
 export const getUniversityOptions = () => getOptions("students");
 export const getBankOptions = () => getOptions("disbursements");

@@ -17,7 +17,7 @@ export function ReportList({ perform }: { perform: PerformAction }) {
     <QueueTabs
       tabs={TABS}
       searchable="kampanye, isi laporan, pelapor"
-      filter={{ label: "Filter alasan", allLabel: "Semua alasan", options: REPORT_REASONS }}
+      filters={[{ param: "reason", label: "Filter alasan", allLabel: "Semua alasan", options: REPORT_REASONS }]}
       exportCsv={reportQueue.exportCsv}
     >
       {(view) => <ReportRows perform={perform} {...view} />}
@@ -26,8 +26,7 @@ export function ReportList({ perform }: { perform: PerformAction }) {
 }
 
 function ReportRows({ perform, filters, empty }: { perform: PerformAction; filters: QueueFilters; empty: string }) {
-  const { q, status, filter } = filters;
-  const fetchPage = useCallback((page: number) => reportQueue.list({ q, status, filter }, page), [q, status, filter]);
+  const fetchPage = useCallback((page: number) => reportQueue.list(filters, page), [filters]);
   const list = usePagedList(fetchPage);
 
   async function handle(id: number, status: ReportResult) {

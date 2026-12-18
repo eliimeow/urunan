@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { confirmAction } from "@/components/common/ConfirmDialog";
 import { PagedList } from "@/components/common/PagedList";
+import { BankCombobox } from "@/features/students/components/BankCombobox";
 import { usePagedList } from "@/hooks/usePagedList";
 import { formatRupiah } from "@/lib/format";
 import { disbursementQueue, getBankOptions, processDisbursement, type DisbursementResult, type QueueFilters } from "../api";
@@ -11,6 +12,8 @@ import { QueueTabs, type QueueTab } from "./QueueTabs";
 
 const TABS: QueueTab[] = [
   { value: "pending", label: "Menunggu", statuses: "pending", empty: "Tidak ada permintaan pencairan yang menunggu." },
+  { value: "processed", label: "Sudah Cair", statuses: "processed", empty: "Belum ada dana yang sudah cair." },
+  { value: "failed", label: "Gagal", statuses: "failed", empty: "Tidak ada pencairan yang gagal." },
   { value: "history", label: "Riwayat", statuses: "processed,failed", empty: "Belum ada pencairan yang diproses." },
 ];
 
@@ -21,7 +24,16 @@ export function DisbursementList({ perform }: { perform: PerformAction }) {
     <QueueTabs
       tabs={TABS}
       searchable="kampanye, pemilik, atas nama, bank"
-      filter={{ label: "Filter bank", allLabel: "Semua bank", options: banks }}
+      filters={[
+        {
+          param: "bank",
+          render: (control) => (
+            <div className="w-full sm:w-56">
+              <BankCombobox {...control} allLabel="Semua bank" usedBanks={banks.map((bank) => bank.value)} />
+            </div>
+          ),
+        },
+      ]}
       exportCsv={disbursementQueue.exportCsv}
     >
       {(view) => <DisbursementRows perform={perform} {...view} />}
@@ -30,8 +42,7 @@ export function DisbursementList({ perform }: { perform: PerformAction }) {
 }
 
 function DisbursementRows({ perform, filters, empty }: { perform: PerformAction; filters: QueueFilters; empty: string }) {
-  const { q, status, filter } = filters;
-  const fetchPage = useCallback((page: number) => disbursementQueue.list({ q, status, filter }, page), [q, status, filter]);
+  const fetchPage = useCallback((page: number) => disbursementQueue.list(filters, page), [filters]);
   const list = usePagedList(fetchPage);
 
   async function process(id: number, status: DisbursementResult) {
@@ -65,12 +76,16 @@ function DisbursementRows({ perform, filters, empty }: { perform: PerformAction;
           meta={`${item.campaign?.title} • a.n. ${item.account_holder}`}
           status={item.status}
         >
-          <ActionButton tone="success" hint="Dana sudah ditransfer ke penerima" onClick={() => process(item.id, "processed")}>
-            Tandai Cair
-          </ActionButton>
-          <ActionButton tone="danger" hint="Transfer tidak berhasil" onClick={() => process(item.id, "failed")}>
-            Gagal
-          </ActionButton>
+          {item.status !== "processed" && (
+            <ActionButton tone="success" hint="Dana sudah ditransfer ke penerima" onClick={() => process(item.id, "processed")}>
+              Tandai Cair
+            </ActionButton>
+          )}
+          {item.status !== "failed" && (
+            <ActionButton tone="danger" hint="Transfer tidak berhasil" onClick={() => process(item.id, "failed")}>
+              Gagal
+            </ActionButton>
+          )}
         </AdminRow>
       )}
     />

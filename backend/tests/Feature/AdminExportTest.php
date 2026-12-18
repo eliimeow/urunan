@@ -131,6 +131,47 @@ class AdminExportTest extends TestCase
         }
     }
 
+    public function test_suspended_campaigns_by_tag_and_type(): void
+    {
+        $admin = $this->actingAsRole('admin');
+        $owner = $this->verifiedStudent();
+        $make = function (string $tag, bool $permanent, bool $lifted = false) use ($admin, $owner) {
+            $campaign = $this->makeCampaign($owner, ['status' => $lifted ? 'active' : 'suspended']);
+            CampaignSuspension::create([
+                'campaign_id' => $campaign->id, 'suspended_by' => $admin->id, 'tag' => $tag, 'reason' => 'Bukti',
+                'is_permanent' => $permanent, 'lifted_at' => $lifted ? now() : null,
+            ]);
+
+            return $campaign->id;
+        };
+        $scam = $make('scam', false);
+        $scamPermanent = $make('scam', true);
+        $spamPermanent = $make('spam', true);
+        $make('scam', true, true); // Suspend yang sudah dicabut tidak ikut
+
+        $this->assertIds([$scam, $scamPermanent], 'campaigns', 'campaigns', ['tag' => 'scam']);
+        $this->assertIds([$scam], 'campaigns', 'campaigns', ['suspension' => 'temporary']);
+        $this->assertIds([$scamPermanent, $spamPermanent], 'campaigns', 'campaigns', ['suspension' => 'permanent']);
+        $this->assertIds([$scamPermanent], 'campaigns', 'campaigns', ['status' => 'suspended', 'tag' => 'scam', 'suspension' => 'permanent']);
+        $this->assertSame('Ya', $this->export('campaigns', ['tag' => 'spam'])[0]['Suspend Permanen']);
+        $this->getJson('/api/admin/campaigns?suspension=lain')->assertStatus(422);
+        $this->getJson('/api/admin/campaigns?tag=lain')->assertStatus(422);
+    }
+
+    public function test_campaign_status_options_only_contain_used_statuses(): void
+    {
+        $owner = $this->verifiedStudent();
+        foreach (['rejected', 'completed', 'completed'] as $status) {
+            $this->makeCampaign($owner, ['status' => $status]);
+        }
+        $this->makeCampaign($owner, ['status' => 'draft'])->delete();
+
+        $this->actingAsUser($owner);
+        $this->getJson('/api/admin/campaigns/filters')->assertForbidden();
+        $this->actingAsRole('admin');
+        $this->getJson('/api/admin/campaigns/filters')->assertOk()->assertExactJson(['statuses' => ['completed', 'rejected']]);
+    }
+
     public function test_search_combines_with_filters(): void
     {
         $admin = $this->actingAsRole('admin');

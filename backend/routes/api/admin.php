@@ -38,6 +38,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
     Route::post('/students/{studentProfile}/review', [StudentVerificationController::class, 'review']);
 
     Route::get('/campaigns', [CampaignModerationController::class, 'index']);
+    Route::get('/campaigns/filters', [CampaignModerationController::class, 'filters']);
     Route::get('/campaigns/export', [CampaignModerationController::class, 'export']);
     Route::get('/campaigns/{campaign}', [CampaignModerationController::class, 'show']);
     Route::post('/campaigns/{campaign}/review', [CampaignModerationController::class, 'review']);

@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\CampaignFilterRequest;
 use App\Http\Requests\Admin\ReviewCampaignRequest;
 use App\Models\Campaign;
 use App\Services\Campaign\CampaignModerationService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CampaignModerationController extends Controller
@@ -16,21 +16,19 @@ class CampaignModerationController extends Controller
     {
     }
 
-    public function index(Request $request): JsonResponse
+    public function index(CampaignFilterRequest $request): JsonResponse
     {
-        return $this->paginated('campaigns', $this->moderation->list($this->statusFilter($request), $this->categoryId($request), $this->searchFilter($request)));
+        return $this->paginated('campaigns', $this->moderation->list($this->statusFilter($request), $request->validated()));
     }
 
-    public function export(Request $request): StreamedResponse
+    public function export(CampaignFilterRequest $request): StreamedResponse
     {
-        return $this->moderation->export($this->statusFilter($request), $this->categoryId($request), $this->searchFilter($request));
+        return $this->moderation->export($this->statusFilter($request), $request->validated());
     }
 
-    private function categoryId(Request $request): ?int
+    public function filters(): JsonResponse
     {
-        $request->validate(['category_id' => ['nullable', 'integer']]);
-
-        return $request->filled('category_id') ? $request->integer('category_id') : null;
+        return response()->json(['statuses' => $this->moderation->usedStatuses()]);
     }
 
     public function show(Campaign $campaign): JsonResponse

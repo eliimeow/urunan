@@ -63,7 +63,7 @@ export function AppealList({ kind, perform }: { kind: AppealKind; perform: Perfo
       key={kind}
       tabs={TABS}
       searchable={KINDS[kind].searchable}
-      filter={{ label: "Filter tag", allLabel: "Semua tag", options: SUSPENSION_TAGS }}
+      filters={[{ param: "tag", label: "Filter tag", allLabel: "Semua tag", options: SUSPENSION_TAGS }]}
       exportCsv={KINDS[kind].queue.exportCsv}
     >
       {(view) => <AppealRows kind={kind} perform={perform} {...view} />}
@@ -80,8 +80,7 @@ interface AppealRowsProps {
 
 function AppealRows({ kind, perform, filters, empty }: AppealRowsProps) {
   const config = KINDS[kind];
-  const { q, status, filter } = filters;
-  const fetchPage = useCallback((page: number) => KINDS[kind].queue.list({ q, status, filter }, page), [kind, q, status, filter]);
+  const fetchPage = useCallback((page: number) => KINDS[kind].queue.list(filters, page), [kind, filters]);
   const list = usePagedList(fetchPage);
 
   async function review(appeal: AdminAppeal, action: AppealAction) {

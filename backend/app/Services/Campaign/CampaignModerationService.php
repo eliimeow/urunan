@@ -10,6 +10,7 @@ use App\Services\Support\CsvExporter;
 use App\Services\Support\TextSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -26,6 +27,11 @@ class CampaignModerationService
         self::ACTION_COMPLETE,
         self::ACTION_TOGGLE_FEATURED,
     ];
+
+    /** Jenis suspend untuk filter: masih bisa banding, atau sudah permanen. */
+    public const SUSPENSION_TEMPORARY = 'temporary';
+    public const SUSPENSION_PERMANENT = 'permanent';
+    public const SUSPENSION_TYPES = [self::SUSPENSION_TEMPORARY, self::SUSPENSION_PERMANENT];
 
     /** Status asal yang sah untuk tiap aksi. */
     private const REQUIRED_STATUS = [
@@ -45,10 +51,13 @@ class CampaignModerationService
     ) {
     }
 
-    /** @param  string[]|null  $statuses */
-    public function list(?array $statuses, ?int $categoryId = null, ?string $search = null): LengthAwarePaginator
+    /**
+     * @param  string[]|null  $statuses
+     * @param  array{q?: ?string, category_id?: ?int, tag?: ?string, suspension?: ?string}  $filters
+     */
+    public function list(?array $statuses, array $filters = []): LengthAwarePaginator
     {
-        return $this->query($statuses, $categoryId, $search)
+        return $this->query($statuses, $filters)
             ->orderByPriority('status', [
                 Campaign::STATUS_PENDING_REVIEW,
                 Campaign::STATUS_ACTIVE,
@@ -63,10 +72,13 @@ class CampaignModerationService
             ->paginate(self::PER_PAGE);
     }
 
-    /** @param  string[]|null  $statuses */
-    public function export(?array $statuses, ?int $categoryId = null, ?string $search = null): StreamedResponse
+    /**
+     * @param  string[]|null  $statuses
+     * @param  array{q?: ?string, category_id?: ?int, tag?: ?string, suspension?: ?string}  $filters
+     */
+    public function export(?array $statuses, array $filters = []): StreamedResponse
     {
-        return $this->csv->download('kampanye', $this->query($statuses, $categoryId, $search), [
+        return $this->csv->download('kampanye', $this->query($statuses, $filters), [
             'ID' => fn (Campaign $row) => $row->id,
             'Judul' => fn (Campaign $row) => $row->title,
             'Kategori' => fn (Campaign $row) => $row->category?->name,
@@ -80,6 +92,7 @@ class CampaignModerationService
             'Mendesak' => fn (Campaign $row) => $row->is_featured,
             'Alasan Penolakan' => fn (Campaign $row) => $row->rejection_reason,
             'Tag Suspend' => fn (Campaign $row) => $row->activeSuspension?->tag,
+            'Suspend Permanen' => fn (Campaign $row) => $row->activeSuspension?->is_permanent,
             'Alasan Suspend' => fn (Campaign $row) => $row->activeSuspension?->reason,
             'Tenggat' => fn (Campaign $row) => $row->deadline_at,
             'Dibuat' => fn (Campaign $row) => $row->created_at,
@@ -87,9 +100,21 @@ class CampaignModerationService
         ]);
     }
 
-    /** @param  string[]|null  $statuses */
-    private function query(?array $statuses, ?int $categoryId, ?string $search): Builder
+    /**
+     * Status yang benar-benar dipakai kampanye saat ini, untuk pilihan filter.
+     *
+     * @return Collection<int, string>
+     */
+    public function usedStatuses(): Collection
     {
+        return Campaign::distinct()->orderBy('status')->pluck('status');
+    }
+
+    /** @param  string[]|null  $statuses */
+    private function query(?array $statuses, array $filters): Builder
+    {
+        $search = $filters['q'] ?? null;
+
         return Campaign::with([
             'category:id,name,slug',
             'user:id,name,email',
@@ -98,7 +123,11 @@ class CampaignModerationService
             'activeSuspension.admin:id,name',
         ])
             ->when($statuses !== null, fn ($query) => $query->whereIn('status', $statuses))
-            ->when($categoryId !== null, fn ($query) => $query->where('category_id', $categoryId))
+            ->when($filters['category_id'] ?? null, fn ($query, $id) => $query->where('category_id', $id))
+            ->when($filters['tag'] ?? null, fn ($query, $tag) => $query
+                ->whereHas('activeSuspension', fn ($q) => $q->where('tag', $tag)))
+            ->when($filters['suspension'] ?? null, fn ($query, $type) => $query
+                ->whereHas('activeSuspension', fn ($q) => $q->where('is_permanent', $type === self::SUSPENSION_PERMANENT)))
             ->when($search !== null, fn ($query) => TextSearch::apply($query, $search, [
                 'title',
                 'user.name',
