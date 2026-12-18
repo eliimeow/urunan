@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Alert } from "@/components/common/Alert";
 import { LoadError } from "@/components/common/LoadError";
+import { Reveal } from "@/components/common/Reveal";
 import { DonateSkeleton } from "@/components/common/skeletons";
 import { Card, CardContent } from "@/components/ui/card";
 import { CampaignNotFound } from "@/features/campaigns/components/CampaignNotFound";
@@ -25,33 +26,37 @@ export default function DonatePage() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-8">
-      <Link href={`/campaigns/${campaign.slug}`} className="mb-4 inline-block text-sm text-link">
-        &larr; Kembali ke kampanye
-      </Link>
-      <Card>
-        <CardContent>
-          <div className="mb-6 flex items-center gap-4">
-            {coverUrl && (
-              <img
-                src={coverUrl}
-                alt=""
-                className="size-20 shrink-0 rounded-base border-2 border-border object-cover"
-              />
-            )}
-            <div>
-              <p className="text-sm">Donasi untuk</p>
-              <h1 className="text-xl">{campaign.title}</h1>
-            </div>
-          </div>
+      <Reveal from="left" step={0} className="mb-4">
+        <Link href={`/campaigns/${campaign.slug}`} className="inline-block text-sm text-link">
+          &larr; Kembali ke kampanye
+        </Link>
+      </Reveal>
+      <Reveal step={1}>
+        <Card>
+          <CardContent>
+            <Reveal from="left" step={3} className="mb-6 flex items-center gap-4">
+              {coverUrl && (
+                <img
+                  src={coverUrl}
+                  alt=""
+                  className="size-20 shrink-0 rounded-base border-2 border-border object-cover"
+                />
+              )}
+              <div>
+                <p className="text-sm">Donasi untuk</p>
+                <h1 className="text-xl">{campaign.title}</h1>
+              </div>
+            </Reveal>
 
-          <FundingSummary campaign={campaign} />
-          {acceptsDonations(campaign) ? (
-            <DonationForm campaign={campaign} />
-          ) : (
-            <Alert tone="error">Kampanye ini tidak sedang menerima donasi.</Alert>
-          )}
-        </CardContent>
-      </Card>
+            <FundingSummary campaign={campaign} />
+            {acceptsDonations(campaign) ? (
+              <DonationForm campaign={campaign} />
+            ) : (
+              <Alert tone="error">Kampanye ini tidak sedang menerima donasi.</Alert>
+            )}
+          </CardContent>
+        </Card>
+      </Reveal>
     </div>
   );
 }

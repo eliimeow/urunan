@@ -1,4 +1,5 @@
 import { CircleCheck, CircleX, Clock } from "lucide-react";
+import { Reveal } from "@/components/common/Reveal";
 import { StatCard } from "@/components/common/StatCard";
 import { Tabs, type TabItem } from "@/components/common/Tabs";
 import { formatRupiah } from "@/lib/format";
@@ -34,7 +35,9 @@ export function DisbursementSummaryCards({ summary, filter, onFilterChange }: Di
         <StatCard label="Menunggu Diproses" value={amount("pending")} icon={Clock} className="bg-warning" />
         <StatCard label="Gagal" value={amount("failed")} icon={CircleX} className="bg-danger" />
       </div>
-      <Tabs items={tabs} value={filter} onChange={onFilterChange} />
+      <Reveal from="left">
+        <Tabs items={tabs} value={filter} onChange={onFilterChange} />
+      </Reveal>
     </div>
   );
 }

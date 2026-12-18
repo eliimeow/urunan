@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Alert } from "@/components/common/Alert";
 import { Hint } from "@/components/common/Hint";
 import { LoadingButton } from "@/components/common/LoadingButton";
+import { Reveal } from "@/components/common/Reveal";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -43,7 +44,9 @@ export function DonationStatusCard({ donation, refreshing, onRefresh }: Donation
           {statusAlert.message}
         </Alert>
 
-        <h1 className="mt-4 text-4xl">{formatRupiah(donation.amount)}</h1>
+        <Reveal as="h1" from="scale" className="mt-4 origin-left text-4xl">
+          {formatRupiah(donation.amount)}
+        </Reveal>
         <p className="mt-2 text-sm">
           Untuk kampanye:{" "}
           <Link href={`/campaigns/${donation.campaign?.slug}`} className="text-link">

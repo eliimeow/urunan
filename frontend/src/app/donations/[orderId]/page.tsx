@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Alert } from "@/components/common/Alert";
+import { Reveal } from "@/components/common/Reveal";
 import { DonationStatusSkeleton } from "@/components/common/skeletons";
 import { buttonVariants } from "@/components/ui/button";
 import { DonationStatusCard } from "@/features/donations/components/DonationStatusCard";
@@ -53,7 +54,9 @@ function DonationStatusContent() {
           </Alert>
         </div>
       )}
-      <DonationStatusCard donation={donation} refreshing={loading} onRefresh={refresh} />
+      <Reveal>
+        <DonationStatusCard donation={donation} refreshing={loading} onRefresh={refresh} />
+      </Reveal>
     </div>
   );
 }

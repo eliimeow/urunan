@@ -1,6 +1,7 @@
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { useMemo } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Reveal } from "@/components/common/Reveal";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   ChartContainer,
@@ -54,20 +55,24 @@ export function DonationCharts({ stats }: { stats: CampaignStats }) {
   return (
     <div className="space-y-4">
       <div className="grid gap-6 lg:grid-cols-2">
-        <MetricChart
-          metric="amount"
-          title="Jumlah Donasi"
-          description={`Rupiah yang masuk ${per}`}
-          stats={stats}
-          formatValue={formatRupiah}
-        />
-        <MetricChart
-          metric="donors"
-          title="Orang yang Berdonasi"
-          description={`Jumlah donatur ${per}`}
-          stats={stats}
-          formatValue={(value) => `${formatNumber(value)} orang`}
-        />
+        <Reveal from="left" className="grid min-w-0">
+          <MetricChart
+            metric="amount"
+            title="Jumlah Donasi"
+            description={`Rupiah yang masuk ${per}`}
+            stats={stats}
+            formatValue={formatRupiah}
+          />
+        </Reveal>
+        <Reveal from="right" className="grid min-w-0">
+          <MetricChart
+            metric="donors"
+            title="Orang yang Berdonasi"
+            description={`Jumlah donatur ${per}`}
+            stats={stats}
+            formatValue={(value) => `${formatNumber(value)} orang`}
+          />
+        </Reveal>
       </div>
 
       <details className="text-sm">

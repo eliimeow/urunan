@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { PagedList } from "@/components/common/PagedList";
+import { Reveal } from "@/components/common/Reveal";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useLoad } from "@/hooks/useLoad";
 import { usePagedList } from "@/hooks/usePagedList";
@@ -16,15 +17,17 @@ export function MyDisbursementHistory() {
   return (
     <div className="mt-6 space-y-6">
       <DisbursementSummaryCards summary={summary} filter={filter} onFilterChange={setFilter} />
-      <Card>
-        <CardHeader>
-          <h2 className="text-xl">Riwayat Penarikan Semua Kampanye</h2>
-        </CardHeader>
-        <CardContent>
-          {/* key: ganti status selalu mulai lagi dari halaman pertama */}
-          <DisbursementPages key={filter} filter={filter} />
-        </CardContent>
-      </Card>
+      <Reveal>
+        <Card>
+          <CardHeader>
+            <h2 className="text-xl">Riwayat Penarikan Semua Kampanye</h2>
+          </CardHeader>
+          <CardContent>
+            {/* key: ganti status selalu mulai lagi dari halaman pertama */}
+            <DisbursementPages key={filter} filter={filter} />
+          </CardContent>
+        </Card>
+      </Reveal>
     </div>
   );
 }

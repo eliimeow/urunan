@@ -1,7 +1,14 @@
+"use client";
+
 import { useEffect, useRef, type ComponentPropsWithoutRef, type CSSProperties } from "react";
 
 /** Arah datangnya elemen: dari bawah, atas, kiri, kanan, atau membesar di tempat. */
 export type RevealFrom = "below" | "above" | "left" | "right" | "scale";
+
+const COLUMN_FROM: RevealFrom[] = ["left", "below", "right"];
+
+/** Arah untuk grid tiga kolom: kiri dari kiri, tengah dari bawah, kanan dari kanan. */
+export const columnFrom = (index: number): RevealFrom => COLUMN_FROM[index % COLUMN_FROM.length];
 
 const STAGGER_MS = 70;
 /** Elemen setelah ini muncul bersamaan, agar yang terakhir tidak lama ditunggu. */
@@ -26,13 +33,14 @@ function getObserver(): IntersectionObserver {
           self.unobserve(element);
         });
     },
-    { rootMargin: "0px 0px -8% 0px" }
+    // Jarak tetap, bukan persen: di layar tinggi, elemen paling bawah tidak akan pernah melewati batas persen
+    { rootMargin: "0px 0px -48px 0px" }
   );
   return observer;
 }
 
 interface RevealProps extends ComponentPropsWithoutRef<"div"> {
-  as?: "div" | "li" | "span" | "section" | "h1" | "h2" | "p";
+  as?: "div" | "li" | "span" | "section" | "h1" | "h2" | "p" | "tr";
   from?: RevealFrom;
   /** Untuk bagian paling atas: langsung muncul pada urutan ini tanpa menunggu JavaScript atau gulir. */
   step?: number;

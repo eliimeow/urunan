@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Hint } from "@/components/common/Hint";
+import { Reveal } from "@/components/common/Reveal";
 import { getNavLinks } from "@/components/layout/nav-links";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -85,8 +86,12 @@ export function PanelLayout<T extends string>({
               <SidebarTrigger className="size-10 shrink-0" />
             </Hint>
             <div className="min-w-0">
-              <h1 className="text-3xl">{title}</h1>
-              <div className="mt-1 text-sm">{description}</div>
+              <Reveal as="h1" from="left" step={0} className="text-3xl">
+                {title}
+              </Reveal>
+              <Reveal from="left" step={1} className="mt-1 text-sm">
+                {description}
+              </Reveal>
             </div>
           </div>
           {children}

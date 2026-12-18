@@ -1,8 +1,9 @@
-import { useRef, type ReactNode } from "react";
+import { isValidElement, useRef, type ReactNode } from "react";
 import { Alert } from "@/components/common/Alert";
 import { LoadingOverlay } from "@/components/common/Loading";
 import { LoadingButton } from "@/components/common/LoadingButton";
 import { Pagination } from "@/components/common/Pagination";
+import { Reveal, type RevealFrom } from "@/components/common/Reveal";
 import { ListSkeleton } from "@/components/common/skeletons";
 import type { PagedListState } from "@/hooks/usePagedList";
 
@@ -12,11 +13,23 @@ interface PagedListProps<T> {
   className?: string;
   /** Kerangka saat data pertama dimuat; bawaannya daftar baris. */
   skeleton?: ReactNode;
-  renderItem: (item: T, index: number) => ReactNode;
+  renderItem: (item: T) => ReactNode;
+  /** Arah masuk tiap item; bawaannya dari kiri. */
+  itemFrom?: (index: number) => RevealFrom;
+  /** Kelas pembungkus tiap item. */
+  itemClassName?: string;
 }
 
 /** Kerangka daftar berhalaman: status memuat, gagal, kosong, dan navigasi halaman. */
-export function PagedList<T>({ list, emptyText, className = "space-y-3", skeleton, renderItem }: PagedListProps<T>) {
+export function PagedList<T>({
+  list,
+  emptyText,
+  className = "space-y-3",
+  skeleton,
+  renderItem,
+  itemFrom = () => "left",
+  itemClassName,
+}: PagedListProps<T>) {
   const { items, meta, loading, error, setPage, reload } = list;
   const topRef = useRef<HTMLDivElement>(null);
 
@@ -42,9 +55,19 @@ export function PagedList<T>({ list, emptyText, className = "space-y-3", skeleto
       {meta && (
         <LoadingOverlay loading={loading}>
           {items.length === 0 ? (
-            <div className="py-8 text-center">{emptyText}</div>
+            <Reveal className="py-8 text-center">{emptyText}</Reveal>
           ) : (
-            <div className={className}>{items.map(renderItem)}</div>
+            <div className={className}>
+              {items.map((item, i) => {
+                const node = renderItem(item);
+                return (
+                  // key dari itemnya, agar baris yang sama tidak beranimasi ulang saat data dimuat ulang
+                  <Reveal key={isValidElement(node) ? node.key : i} from={itemFrom(i)} className={itemClassName}>
+                    {node}
+                  </Reveal>
+                );
+              })}
+            </div>
           )}
         </LoadingOverlay>
       )}

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert } from "@/components/common/Alert";
 import { LoadingState } from "@/components/common/Loading";
 import { ProgressBar } from "@/components/common/ProgressBar";
+import { Reveal } from "@/components/common/Reveal";
 import { StatCard } from "@/components/common/StatCard";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/button";
@@ -56,19 +57,23 @@ export function CampaignOverview({ campaign }: { campaign: ManagedCampaign }) {
         <StatCard label="Bisa Dicairkan" value={formatRupiah(campaign.available_balance)} icon={Wallet} className="bg-highlight" />
       </div>
 
-      <Card>
-        <CardContent>
-          <div className="mb-3 flex flex-wrap justify-between gap-2 text-sm">
-            <span className="font-heading">{percent}% dari target</span>
-            <span>Target {formatRupiah(campaign.target_amount)}</span>
-          </div>
-          <ProgressBar percent={percent} />
-        </CardContent>
-      </Card>
+      <Reveal>
+        <Card>
+          <CardContent>
+            <div className="mb-3 flex flex-wrap justify-between gap-2 text-sm">
+              <span className="font-heading">{percent}% dari target</span>
+              <span>Target {formatRupiah(campaign.target_amount)}</span>
+            </div>
+            <ProgressBar percent={percent} />
+          </CardContent>
+        </Card>
+      </Reveal>
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl">Statistik Donasi</h2>
+          <Reveal as="h2" from="left" className="text-xl">
+            Statistik Donasi
+          </Reveal>
           <div className="flex items-center gap-3">
             {stats && loading && <Spinner aria-label="Memuat data" />}
             <NativeSelect value={days} onChange={(e) => setDays(Number(e.target.value) as StatsRange)} aria-label="Rentang waktu grafik">
@@ -94,7 +99,9 @@ export function CampaignOverview({ campaign }: { campaign: ManagedCampaign }) {
           // Tidak diredupkan saat memuat: grafik lama tetap tampil lalu berubah ke data baru
           <div className="space-y-6" aria-busy={loading}>
             <DonationCharts stats={stats} />
-            <TopDonors donors={stats.top_donors} />
+            <Reveal>
+              <TopDonors donors={stats.top_donors} />
+            </Reveal>
           </div>
         )}
       </section>
@@ -116,7 +123,7 @@ function TopDonors({ donors }: { donors: TopDonor[] }) {
         ) : (
           <ol className="space-y-3">
             {donors.map((donor, index) => (
-              <li key={donor.user_id} className="flex items-center gap-3 rounded-base border-2 border-border bg-background p-3">
+              <Reveal as="li" key={donor.user_id} from="left" className="flex items-center gap-3 rounded-base border-2 border-border bg-background p-3">
                 <span
                   className={cn(
                     "flex size-8 shrink-0 items-center justify-center rounded-base border-2 border-border font-heading",
@@ -131,7 +138,7 @@ function TopDonors({ donors }: { donors: TopDonor[] }) {
                   <span className="block text-xs">{formatNumber(donor.donations)} kali donasi</span>
                 </span>
                 <span className="font-heading whitespace-nowrap">{formatRupiah(donor.total)}</span>
-              </li>
+              </Reveal>
             ))}
           </ol>
         )}

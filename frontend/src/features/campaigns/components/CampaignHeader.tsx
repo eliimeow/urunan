@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Hint } from "@/components/common/Hint";
+import { Reveal } from "@/components/common/Reveal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -22,7 +23,7 @@ export function CampaignHeader({ campaign, engagement, onReport }: CampaignHeade
       <CampaignGallery campaign={campaign} />
 
       <div className="p-6">
-        <div className="flex flex-wrap items-center gap-2">
+        <Reveal from="left" className="flex flex-wrap items-center gap-2">
           <Badge className="bg-warning">{campaign.category?.name}</Badge>
           {student?.verification_status === "approved" && (
             <Hint label="KTM dan identitas sudah diperiksa admin">
@@ -33,12 +34,18 @@ export function CampaignHeader({ campaign, engagement, onReport }: CampaignHeade
               </span>
             </Hint>
           )}
-        </div>
+        </Reveal>
 
-        <h1 className="mt-3 text-2xl md:text-4xl">{campaign.title}</h1>
-        <p className="mt-2">{campaign.short_description}</p>
+        <Reveal as="h1" from="left" className="mt-3 text-2xl md:text-4xl">
+          {campaign.title}
+        </Reveal>
+        <Reveal as="p" from="left" className="mt-2">
+          {campaign.short_description}
+        </Reveal>
 
-        <EngagementBar campaign={campaign} initial={engagement} />
+        <Reveal>
+          <EngagementBar campaign={campaign} initial={engagement} />
+        </Reveal>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t-2 border-border pt-4 text-sm">
           <div>

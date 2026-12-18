@@ -36,7 +36,8 @@ export default function RootLayout({
         <AuthProvider>
           <TooltipProvider delay={200}>
             <Navbar />
-            <main className="min-h-[calc(100vh-140px)]">{children}</main>
+            {/* overflow-x-clip: elemen yang masuk dari kanan tidak memunculkan gulir horizontal */}
+            <main className="min-h-[calc(100vh-140px)] overflow-x-clip">{children}</main>
             <Footer />
           </TooltipProvider>
           <ConfirmDialogHost />

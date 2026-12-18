@@ -5,6 +5,7 @@ import { FormEvent, useState } from "react";
 import { Alert } from "@/components/common/Alert";
 import { TextField } from "@/components/common/form";
 import { LoadingButton } from "@/components/common/LoadingButton";
+import { Reveal } from "@/components/common/Reveal";
 import { Tabs } from "@/components/common/Tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -95,84 +96,91 @@ export function LoginForm() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-160px)] max-w-md items-center px-4 py-10">
-      <Card className="w-full">
-        <CardContent>
-          <div className="mb-6">
-            <Tabs items={MODES} value={mode} onChange={handleModeChange} fullWidth />
-          </div>
+      <Reveal from="scale" step={0} className="w-full">
+        <Card className="w-full">
+          <CardContent>
+            <div className="mb-6">
+              <Tabs items={MODES} value={mode} onChange={handleModeChange} fullWidth />
+            </div>
 
-          <h1 className="text-2xl">{copy.title}</h1>
-          <p className="mt-1 text-sm">{copy.subtitle}</p>
+            {/* key: judul masuk dari arah tab yang baru dipilih */}
+            <Reveal key={mode} from={mode === "login" ? "left" : "right"} step={1}>
+              <h1 className="text-2xl">{copy.title}</h1>
+              <p className="mt-1 text-sm">{copy.subtitle}</p>
+            </Reveal>
 
-          {error && (
-            <Alert tone="error" onDismiss={() => setError(null)}>
-              {error}
-            </Alert>
-          )}
-
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            {mode === "register" && (
-              <>
-                <TextField
-                  label="Nama Lengkap"
-                  type="text"
-                  required
-                  value={name}
-                  onChange={setName}
-                  placeholder="Contoh: Siti Aminah"
-                />
-                <TextField
-                  label="No. HP / WhatsApp (opsional)"
-                  type="tel"
-                  value={phone}
-                  onChange={setPhone}
-                  placeholder="0812xxxxxxxx"
-                />
-              </>
+            {error && (
+              <Alert tone="error" onDismiss={() => setError(null)}>
+                {error}
+              </Alert>
             )}
-            <TextField
-              label="Email"
-              type="email"
-              required
-              value={email}
-              onChange={setEmail}
-              placeholder="nama@email.com"
-            />
-            <TextField
-              label="Password"
-              type="password"
-              required
-              minLength={8}
-              value={password}
-              onChange={setPassword}
-              placeholder="Minimal 8 karakter"
-            />
 
-            <LoadingButton type="submit" loading={loading} className="w-full">
-              {loading ? "Memproses..." : copy.submit}
-            </LoadingButton>
-          </form>
+            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+              {mode === "register" && (
+                <Reveal from="below" step={0} className="space-y-4">
+                  <TextField
+                    label="Nama Lengkap"
+                    type="text"
+                    required
+                    value={name}
+                    onChange={setName}
+                    placeholder="Contoh: Siti Aminah"
+                  />
+                  <TextField
+                    label="No. HP / WhatsApp (opsional)"
+                    type="tel"
+                    value={phone}
+                    onChange={setPhone}
+                    placeholder="0812xxxxxxxx"
+                  />
+                </Reveal>
+              )}
+              <TextField
+                label="Email"
+                type="email"
+                required
+                value={email}
+                onChange={setEmail}
+                placeholder="nama@email.com"
+              />
+              <TextField
+                label="Password"
+                type="password"
+                required
+                minLength={8}
+                value={password}
+                onChange={setPassword}
+                placeholder="Minimal 8 karakter"
+              />
 
-          <div className="my-5 flex items-center gap-3">
-            <div className="h-0.5 flex-1 bg-border" />
-            <span className="text-sm">atau</span>
-            <div className="h-0.5 flex-1 bg-border" />
-          </div>
+              <LoadingButton type="submit" loading={loading} className="w-full">
+                {loading ? "Memproses..." : copy.submit}
+              </LoadingButton>
+            </form>
 
-          <Button
-            variant="neutral"
-            onClick={() => {
-              window.location.href = GOOGLE_LOGIN_URL;
-            }}
-            className="w-full"
-          >
-            <img src="/images/google-logo.svg" alt="Google" className="h-5 w-5" />
-            Masuk dengan Google
-          </Button>
+            <div className="my-5 flex items-center gap-3">
+              <div className="h-0.5 flex-1 bg-border" />
+              <span className="text-sm">atau</span>
+              <div className="h-0.5 flex-1 bg-border" />
+            </div>
 
-          <DemoAccounts />
-        </CardContent>
-      </Card>
+            <Button
+              variant="neutral"
+              onClick={() => {
+                window.location.href = GOOGLE_LOGIN_URL;
+              }}
+              className="w-full"
+            >
+              <img src="/images/google-logo.svg" alt="Google" className="h-5 w-5" />
+              Masuk dengan Google
+            </Button>
+
+            <Reveal>
+              <DemoAccounts />
+            </Reveal>
+          </CardContent>
+        </Card>
+      </Reveal>
     </div>
   );
 }

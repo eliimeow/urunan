@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { LoadingState } from "@/components/common/Loading";
+import { Reveal } from "@/components/common/Reveal";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { setAppealToken } from "@/lib/token-storage";
@@ -33,9 +34,11 @@ function CallbackHandler() {
 
   return (
     <div className="flex min-h-[60vh] items-center justify-center">
-      <Card>
-        <LoadingState label="Menyelesaikan login Google..." className="py-4" />
-      </Card>
+      <Reveal from="scale">
+        <Card>
+          <LoadingState label="Menyelesaikan login Google..." className="py-4" />
+        </Card>
+      </Reveal>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Alert } from "@/components/common/Alert";
 import { Field, ImageField, SubmitButton, TextField } from "@/components/common/form";
+import { Reveal } from "@/components/common/Reveal";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Card, CardContent } from "@/components/ui/card";
 import { useActionAlert } from "@/hooks/useActionAlert";
@@ -95,73 +96,75 @@ export function StudentVerificationForm({ profile, onSubmitted }: StudentVerific
   }
 
   return (
-    <Card className="mt-6">
-      <CardContent>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-xl">Verifikasi Identitas Mahasiswa</h2>
-            <p className="mt-1 text-sm">
-              Diperlukan sebelum Anda dapat membuat kampanye penggalangan dana.
-            </p>
+    <Reveal className="mt-6">
+      <Card>
+        <CardContent>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-xl">Verifikasi Identitas Mahasiswa</h2>
+              <p className="mt-1 text-sm">
+                Diperlukan sebelum Anda dapat membuat kampanye penggalangan dana.
+              </p>
+            </div>
+            {profile && <StatusBadge status={profile.verification_status} />}
           </div>
-          {profile && <StatusBadge status={profile.verification_status} />}
-        </div>
 
-        {profile?.rejection_reason && (
-          <Alert tone="error" title="Verifikasi ditolak">
-            {profile.rejection_reason}
-          </Alert>
-        )}
+          {profile?.rejection_reason && (
+            <Alert tone="error" title="Verifikasi ditolak">
+              {profile.rejection_reason}
+            </Alert>
+          )}
 
-        {!alert && profile?.verification_status === "pending" && (
-          <Alert tone="info" title="Sedang ditinjau">
-            Admin sedang memeriksa data Anda.
-          </Alert>
-        )}
-        {!alert && profile?.verification_status === "approved" && (
-          <Alert tone="success" title="Akun terverifikasi">
-            Anda sudah bisa membuat kampanye. Mengubah data di bawah akan memulai verifikasi dari awal.
-          </Alert>
-        )}
-        {alert}
+          {!alert && profile?.verification_status === "pending" && (
+            <Alert tone="info" title="Sedang ditinjau">
+              Admin sedang memeriksa data Anda.
+            </Alert>
+          )}
+          {!alert && profile?.verification_status === "approved" && (
+            <Alert tone="success" title="Akun terverifikasi">
+              Anda sudah bisa membuat kampanye. Mengubah data di bawah akan memulai verifikasi dari awal.
+            </Alert>
+          )}
+          {alert}
 
-        <form noValidate onSubmit={handleSubmit} className="mt-5 grid gap-4 sm:grid-cols-2">
-          <TextField label="NIM" required value={form.nim} onChange={setField("nim")} error={errors.nim} />
-          <TextField label="Universitas" required value={form.university} onChange={setField("university")} error={errors.university} />
-          <TextField label="Fakultas" value={form.faculty} onChange={setField("faculty")} error={errors.faculty} />
-          <TextField label="Program Studi" required value={form.major} onChange={setField("major")} error={errors.major} />
-          <TextField label="Tahun Masuk" type="number" value={form.entry_year} onChange={setField("entry_year")} error={errors.entry_year} />
-          <TextField label="Email Kampus" type="email" value={form.campus_email} onChange={setField("campus_email")} error={errors.campus_email} />
-          <Field label="Nama Bank" error={errors.bank_name}>
-            <BankCombobox
-              value={form.bank_name}
-              onChange={setField("bank_name")}
-              invalid={Boolean(errors.bank_name)}
+          <form noValidate onSubmit={handleSubmit} className="mt-5 grid gap-4 sm:grid-cols-2">
+            <TextField label="NIM" required value={form.nim} onChange={setField("nim")} error={errors.nim} />
+            <TextField label="Universitas" required value={form.university} onChange={setField("university")} error={errors.university} />
+            <TextField label="Fakultas" value={form.faculty} onChange={setField("faculty")} error={errors.faculty} />
+            <TextField label="Program Studi" required value={form.major} onChange={setField("major")} error={errors.major} />
+            <TextField label="Tahun Masuk" type="number" value={form.entry_year} onChange={setField("entry_year")} error={errors.entry_year} />
+            <TextField label="Email Kampus" type="email" value={form.campus_email} onChange={setField("campus_email")} error={errors.campus_email} />
+            <Field label="Nama Bank" error={errors.bank_name}>
+              <BankCombobox
+                value={form.bank_name}
+                onChange={setField("bank_name")}
+                invalid={Boolean(errors.bank_name)}
+              />
+            </Field>
+            <TextField
+              label="No. Rekening"
+              required
+              value={form.account_number}
+              onChange={setField("account_number")}
+              error={errors.account_number}
+              placeholder="Nomor rekening penerima pencairan"
             />
-          </Field>
-          <TextField
-            label="No. Rekening"
-            required
-            value={form.account_number}
-            onChange={setField("account_number")}
-            error={errors.account_number}
-            placeholder="Nomor rekening penerima pencairan"
-          />
-          <TextField
-            label="Nama Pemilik Rekening"
-            required
-            value={form.account_holder}
-            onChange={setField("account_holder")}
-            error={errors.account_holder}
-            wrapperClassName="sm:col-span-2"
-          />
-          <ImageField label="Foto KTM (JPG/PNG)" required={!profile} onChange={setField("ktm")} error={errors.ktm} />
-          <ImageField label="Selfie dengan KTM" required={!profile} onChange={setField("selfie")} error={errors.selfie} />
-          <SubmitButton loading={submitting}>
-            {profile ? "Perbarui Pengajuan Verifikasi" : "Kirim Verifikasi Mahasiswa"}
-          </SubmitButton>
-        </form>
-      </CardContent>
-    </Card>
+            <TextField
+              label="Nama Pemilik Rekening"
+              required
+              value={form.account_holder}
+              onChange={setField("account_holder")}
+              error={errors.account_holder}
+              wrapperClassName="sm:col-span-2"
+            />
+            <ImageField label="Foto KTM (JPG/PNG)" required={!profile} onChange={setField("ktm")} error={errors.ktm} />
+            <ImageField label="Selfie dengan KTM" required={!profile} onChange={setField("selfie")} error={errors.selfie} />
+            <SubmitButton loading={submitting}>
+              {profile ? "Perbarui Pengajuan Verifikasi" : "Kirim Verifikasi Mahasiswa"}
+            </SubmitButton>
+          </form>
+        </CardContent>
+      </Card>
+    </Reveal>
   );
 }

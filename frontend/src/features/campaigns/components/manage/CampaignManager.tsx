@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Reveal } from "@/components/common/Reveal";
 import { Tabs, type TabItem } from "@/components/common/Tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { CampaignDisbursementHistory } from "@/features/disbursements/components/CampaignDisbursementHistory";
@@ -43,16 +44,20 @@ export function CampaignManager({ campaign, isOwner, onChanged }: CampaignManage
   return (
     <div className="mt-6 space-y-6">
       <CampaignStatusNotice campaign={campaign} isOwner={isOwner} onChanged={onChanged} />
-      <Tabs items={tabs} value={tab} onChange={setTab} />
+      <Reveal from="left">
+        <Tabs items={tabs} value={tab} onChange={setTab} />
+      </Reveal>
       {alert}
 
       {tab === "overview" && <CampaignOverview campaign={campaign} />}
       {tab === "donors" && (
-        <Card>
-          <CardContent>
-            <DonorList campaign={campaign} emptyText="Belum ada donatur untuk kampanye ini." />
-          </CardContent>
-        </Card>
+        <Reveal>
+          <Card>
+            <CardContent>
+              <DonorList campaign={campaign} emptyText="Belum ada donatur untuk kampanye ini." />
+            </CardContent>
+          </Card>
+        </Reveal>
       )}
 
       {/* Tab berisi formulir disembunyikan, bukan dilepas, agar isiannya tidak hilang */}
@@ -81,9 +86,11 @@ export function CampaignManager({ campaign, isOwner, onChanged }: CampaignManage
 function Panel({ active, children }: { active: boolean; children: ReactNode }) {
   return (
     <div hidden={!active}>
-      <Card>
-        <CardContent className="space-y-6">{children}</CardContent>
-      </Card>
+      <Reveal>
+        <Card>
+          <CardContent className="space-y-6">{children}</CardContent>
+        </Card>
+      </Reveal>
     </div>
   );
 }

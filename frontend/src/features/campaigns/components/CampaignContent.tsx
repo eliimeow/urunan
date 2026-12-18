@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ExpandableText } from "@/components/common/ExpandableText";
+import { Reveal } from "@/components/common/Reveal";
 import { Tabs, type TabItem } from "@/components/common/Tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { resolveAssetUrl } from "@/lib/assets";
@@ -28,7 +29,9 @@ export function CampaignContent({ campaign }: { campaign: Campaign }) {
         </div>
 
         {tab === "story" && (
-          <ExpandableText text={campaign.story} className="leading-relaxed" />
+          <Reveal>
+            <ExpandableText text={campaign.story} className="leading-relaxed" />
+          </Reveal>
         )}
         {tab === "updates" && <UpdateList updates={updates} />}
         {tab === "donors" && <DonorList campaign={campaign} />}
@@ -44,7 +47,7 @@ function UpdateList({ updates }: { updates: CampaignUpdate[] }) {
         <p className="text-sm">Belum ada kabar terbaru dari penggalang dana.</p>
       ) : (
         updates.map((update) => (
-          <div key={update.id} className="rounded-base border-2 border-border bg-background p-4">
+          <Reveal key={update.id} from="left" className="rounded-base border-2 border-border bg-background p-4">
             <p className="text-xs">{formatDate(update.created_at)}</p>
             <h3 className="mt-1 text-lg">{update.title}</h3>
             <div className="mt-2">
@@ -57,7 +60,7 @@ function UpdateList({ updates }: { updates: CampaignUpdate[] }) {
                 className="mt-3 max-h-96 max-w-full rounded-base border-2 border-border object-cover"
               />
             )}
-          </div>
+          </Reveal>
         ))
       )}
     </div>

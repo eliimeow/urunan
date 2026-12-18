@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Alert } from "@/components/common/Alert";
 import { LoadingState } from "@/components/common/Loading";
+import { Reveal } from "@/components/common/Reveal";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { AppealPanel } from "@/features/suspension/components/AppealPanel";
@@ -116,17 +117,21 @@ export function SuspendedNotice() {
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
-      <Card>
-        <CardContent>
-          <div className="mb-5 flex items-center gap-3">
-            <span className="flex size-12 items-center justify-center rounded-base border-2 border-border bg-danger">
-              <ShieldAlert className="size-6" aria-hidden="true" />
-            </span>
-            <h1 className="text-2xl">Status Akun</h1>
-          </div>
-          {children}
-        </CardContent>
-      </Card>
+      <Reveal>
+        <Card>
+          <CardContent>
+            <div className="mb-5 flex items-center gap-3">
+              <Reveal as="span" from="scale" className="flex size-12 items-center justify-center rounded-base border-2 border-border bg-danger">
+                <ShieldAlert className="size-6" aria-hidden="true" />
+              </Reveal>
+              <Reveal as="h1" from="left" className="text-2xl">
+                Status Akun
+              </Reveal>
+            </div>
+            {children}
+          </CardContent>
+        </Card>
+      </Reveal>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/common/Reveal";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDate, formatRupiah } from "@/lib/format";
@@ -20,7 +21,13 @@ export function LeaderboardTable({ entries }: { entries: LeaderboardEntry[] }) {
       </TableHeader>
       <TableBody>
         {entries.map((row) => (
-          <TableRow key={row.user_id} className="bg-secondary-background hover:bg-background">
+          // Dari kiri: gerakan ke kanan atau bawah memunculkan scrollbar di pembungkus tabel
+          <Reveal
+            as="tr"
+            key={row.user_id}
+            from="left"
+            className="border-b-2 border-border bg-secondary-background transition-colors hover:bg-background"
+          >
             <TableCell>
               <Badge variant="neutral" className={cn("text-sm font-heading", RANK_COLORS[row.rank_no])}>
                 #{row.rank_no}
@@ -34,7 +41,7 @@ export function LeaderboardTable({ entries }: { entries: LeaderboardEntry[] }) {
             <TableCell className="text-right font-heading whitespace-nowrap">
               {formatRupiah(row.total_donated)}
             </TableCell>
-          </TableRow>
+          </Reveal>
         ))}
       </TableBody>
     </Table>

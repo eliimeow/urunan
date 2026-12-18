@@ -3,6 +3,7 @@
 import { Banknote, Flag, GraduationCap, Megaphone, Scale, ScrollText, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Reveal } from "@/components/common/Reveal";
 import { PanelSkeleton } from "@/components/common/skeletons";
 import { PanelLayout, type PanelEntry } from "@/components/layout/PanelLayout";
 import { Card, CardContent } from "@/components/ui/card";
@@ -67,19 +68,23 @@ export default function AdminPage() {
     >
       {stats && <StatsGrid stats={stats} />}
 
-      <Card className="mt-6">
-        <CardContent>
-          <h2 className="mb-4 text-xl">{active?.title ?? active?.label}</h2>
-          {tab === "users" && <UserManagementList perform={perform} currentUserId={user.id} />}
-          {tab === "account-appeals" && <AppealList kind="account" perform={perform} />}
-          {tab === "campaign-appeals" && <AppealList kind="campaign" perform={perform} />}
-          {tab === "students" && <StudentReviewList perform={perform} />}
-          {tab === "campaigns" && <CampaignModerationList perform={perform} onStatsChanged={reloadStats} />}
-          {tab === "disbursements" && <DisbursementList perform={perform} />}
-          {tab === "reports" && <ReportList perform={perform} />}
-          {tab === "audit" && <AuditLogList />}
-        </CardContent>
-      </Card>
+      <Reveal className="mt-6">
+        <Card>
+          <CardContent>
+            <Reveal as="h2" key={tab} from="left" className="mb-4 text-xl">
+              {active?.title ?? active?.label}
+            </Reveal>
+            {tab === "users" && <UserManagementList perform={perform} currentUserId={user.id} />}
+            {tab === "account-appeals" && <AppealList kind="account" perform={perform} />}
+            {tab === "campaign-appeals" && <AppealList kind="campaign" perform={perform} />}
+            {tab === "students" && <StudentReviewList perform={perform} />}
+            {tab === "campaigns" && <CampaignModerationList perform={perform} onStatsChanged={reloadStats} />}
+            {tab === "disbursements" && <DisbursementList perform={perform} />}
+            {tab === "reports" && <ReportList perform={perform} />}
+            {tab === "audit" && <AuditLogList />}
+          </CardContent>
+        </Card>
+      </Reveal>
     </PanelLayout>
   );
 }

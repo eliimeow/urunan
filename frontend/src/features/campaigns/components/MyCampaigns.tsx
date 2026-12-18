@@ -1,6 +1,7 @@
 import { Megaphone, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { Alert } from "@/components/common/Alert";
+import { columnFrom, Reveal } from "@/components/common/Reveal";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -34,46 +35,57 @@ export function MyCampaigns({ campaigns: allCampaigns, categories, reachedLimit,
 
       {campaigns.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl">Kampanye Saya ({campaigns.length})</h2>
+          <Reveal as="h2" from="left" className="text-xl">
+            Kampanye Saya ({campaigns.length})
+          </Reveal>
           {canCreate && (
-            <Button variant={creating ? "neutral" : "default"} aria-expanded={creating} onClick={() => setCreating(!creating)}>
-              {creating ? <X /> : <Plus />} {creating ? "Tutup Formulir" : "Buat Kampanye"}
-            </Button>
+            <Reveal from="right">
+              <Button variant={creating ? "neutral" : "default"} aria-expanded={creating} onClick={() => setCreating(!creating)}>
+                {creating ? <X /> : <Plus />} {creating ? "Tutup Formulir" : "Buat Kampanye"}
+              </Button>
+            </Reveal>
           )}
         </div>
       )}
 
-      {canCreate && creating && <CreateCampaignForm categories={categories} onCreated={onChanged} />}
+      {canCreate && creating && (
+        <Reveal from="above">
+          <CreateCampaignForm categories={categories} onCreated={onChanged} />
+        </Reveal>
+      )}
 
       {campaigns.length === 0 && canCreate && !creating && (
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Megaphone />
-            </EmptyMedia>
-            <EmptyTitle>{hasHistory ? "Tidak ada kampanye berjalan" : "Belum ada kampanye"}</EmptyTitle>
-            <EmptyDescription>
-              {hasHistory
-                ? "Kampanye Anda yang lain ada di menu Riwayat Kampanye."
-                : "Anda belum membuat kampanye apa pun. Mulai dengan membuat kampanye pertama Anda."}
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button onClick={() => setCreating(true)}>
-              <Plus /> Buat Kampanye
-            </Button>
-          </EmptyContent>
-        </Empty>
+        <Reveal from="scale">
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Megaphone />
+              </EmptyMedia>
+              <EmptyTitle>{hasHistory ? "Tidak ada kampanye berjalan" : "Belum ada kampanye"}</EmptyTitle>
+              <EmptyDescription>
+                {hasHistory
+                  ? "Kampanye Anda yang lain ada di menu Riwayat Kampanye."
+                  : "Anda belum membuat kampanye apa pun. Mulai dengan membuat kampanye pertama Anda."}
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button onClick={() => setCreating(true)}>
+                <Plus /> Buat Kampanye
+              </Button>
+            </EmptyContent>
+          </Empty>
+        </Reveal>
       )}
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {campaigns.map((campaign) => (
-          <CampaignCard
-            key={campaign.id}
-            campaign={campaign}
-            manageHref={`/dashboard/campaigns/${campaign.id}`}
-            badge={<StatusBadge status={campaign.status} />}
-          />
+        {campaigns.map((campaign, i) => (
+          <Reveal key={campaign.id} from={columnFrom(i)} className="grid min-w-0">
+            <CampaignCard
+              campaign={campaign}
+              manageHref={`/dashboard/campaigns/${campaign.id}`}
+              badge={<StatusBadge status={campaign.status} />}
+            />
+          </Reveal>
         ))}
       </div>
     </div>

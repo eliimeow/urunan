@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { LoadError } from "@/components/common/LoadError";
+import { Reveal } from "@/components/common/Reveal";
 import { CampaignDetailSkeleton } from "@/components/common/skeletons";
 import { CampaignContent } from "@/features/campaigns/components/CampaignContent";
 import { CampaignHeader } from "@/features/campaigns/components/CampaignHeader";
@@ -26,21 +27,27 @@ export default function CampaignDetailPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      <div className="mb-4 text-sm">
+      <Reveal from="above" step={0} className="mb-4 text-sm">
         <Link href="/" className="text-link">
           Beranda
         </Link>{" "}
         / <span>{campaign.category?.name}</span>
-      </div>
+      </Reveal>
 
       <div className="space-y-6">
-        <CampaignHeader
-          campaign={campaign}
-          engagement={engagement}
-          onReport={() => setReportOpen(true)}
-        />
-        <CampaignContent campaign={campaign} />
-        <DonationCard campaign={campaign} />
+        <Reveal>
+          <CampaignHeader
+            campaign={campaign}
+            engagement={engagement}
+            onReport={() => setReportOpen(true)}
+          />
+        </Reveal>
+        <Reveal>
+          <CampaignContent campaign={campaign} />
+        </Reveal>
+        <Reveal>
+          <DonationCard campaign={campaign} />
+        </Reveal>
       </div>
 
       <ReportModal

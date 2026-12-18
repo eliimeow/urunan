@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/common/Reveal";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -35,10 +36,10 @@ export function FundraiserHeader({ fundraiser }: { fundraiser: Fundraiser }) {
 
         <dl className="mt-6 grid gap-3 border-t-2 border-border pt-5 sm:grid-cols-3">
           {stats.map((stat) => (
-            <div key={stat.label} className="rounded-base border-2 border-border bg-background p-4">
+            <Reveal key={stat.label} from="scale" className="rounded-base border-2 border-border bg-background p-4">
               <dt className="text-sm">{stat.label}</dt>
               <dd className="text-xl font-heading">{stat.value}</dd>
-            </div>
+            </Reveal>
           ))}
         </dl>
       </CardContent>

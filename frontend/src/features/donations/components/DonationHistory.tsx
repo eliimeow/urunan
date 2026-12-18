@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PagedList } from "@/components/common/PagedList";
+import { Reveal } from "@/components/common/Reveal";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -12,25 +13,27 @@ export function DonationHistory() {
   const list = usePagedList(getMyDonations);
 
   return (
-    <Card className="mt-6">
-      <CardHeader>
-        <h2 className="text-xl">Riwayat Donasi Saya</h2>
-      </CardHeader>
-      <CardContent>
-        <PagedList
-          list={list}
-          emptyText={
-            <>
-              Anda belum memiliki riwayat donasi.{" "}
-              <Link href="/" className="text-link">
-                Jelajahi kampanye
-              </Link>
-            </>
-          }
-          renderItem={(donation) => <DonationRow key={donation.id} donation={donation} />}
-        />
-      </CardContent>
-    </Card>
+    <Reveal className="mt-6">
+      <Card>
+        <CardHeader>
+          <h2 className="text-xl">Riwayat Donasi Saya</h2>
+        </CardHeader>
+        <CardContent>
+          <PagedList
+            list={list}
+            emptyText={
+              <>
+                Anda belum memiliki riwayat donasi.{" "}
+                <Link href="/" className="text-link">
+                  Jelajahi kampanye
+                </Link>
+              </>
+            }
+            renderItem={(donation) => <DonationRow key={donation.id} donation={donation} />}
+          />
+        </CardContent>
+      </Card>
+    </Reveal>
   );
 }
 

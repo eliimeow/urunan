@@ -4,6 +4,7 @@ import { Megaphone } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useCallback } from "react";
 import { LoadError } from "@/components/common/LoadError";
+import { columnFrom, Reveal } from "@/components/common/Reveal";
 import { FundraiserSkeleton } from "@/components/common/skeletons";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { getFundraiser } from "@/features/campaigns/api";
@@ -23,23 +24,31 @@ export default function FundraiserPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <FundraiserHeader fundraiser={detail.fundraiser} />
+      <Reveal>
+        <FundraiserHeader fundraiser={detail.fundraiser} />
+      </Reveal>
 
-      <h2 className="mt-10 mb-4 text-2xl">Kampanye</h2>
+      <Reveal as="h2" from="left" className="mt-10 mb-4 text-2xl">
+        Kampanye
+      </Reveal>
       {detail.campaigns.length === 0 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Megaphone />
-            </EmptyMedia>
-            <EmptyTitle>Belum ada kampanye</EmptyTitle>
-            <EmptyDescription>Penggalang dana ini belum memiliki kampanye yang sedang tampil.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <Reveal from="scale">
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Megaphone />
+              </EmptyMedia>
+              <EmptyTitle>Belum ada kampanye</EmptyTitle>
+              <EmptyDescription>Penggalang dana ini belum memiliki kampanye yang sedang tampil.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        </Reveal>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {detail.campaigns.map((campaign) => (
-            <CampaignCard key={campaign.id} campaign={campaign} />
+          {detail.campaigns.map((campaign, i) => (
+            <Reveal key={campaign.id} from={columnFrom(i)} className="grid min-w-0">
+              <CampaignCard campaign={campaign} />
+            </Reveal>
           ))}
         </div>
       )}

@@ -24,8 +24,7 @@ export default function HomePage() {
   const recentDonations = home.data?.recent_donations ?? [];
 
   return (
-    // overflow-x-clip: elemen yang masuk dari kanan tidak memunculkan gulir horizontal
-    <div className="overflow-x-clip">
+    <div>
       <HeroSection spotlight={home.data?.spotlight ?? []} loading={home.loading} />
       <DonationTicker donations={recentDonations} />
       {(home.loading || home.data) && <ImpactStats stats={home.data?.stats} />}
