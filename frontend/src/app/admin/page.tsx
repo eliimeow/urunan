@@ -1,11 +1,12 @@
 "use client";
 
-import { Banknote, Flag, GraduationCap, Megaphone, ScrollText, Users } from "lucide-react";
+import { Banknote, Flag, GraduationCap, Megaphone, Scale, ScrollText, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PanelSkeleton } from "@/components/common/skeletons";
 import { PanelLayout, type PanelItem } from "@/components/layout/PanelLayout";
 import { Card, CardContent } from "@/components/ui/card";
+import { AppealList } from "@/features/admin/components/AppealList";
 import { AuditLogList } from "@/features/admin/components/AuditLogList";
 import { CampaignModerationList } from "@/features/admin/components/CampaignModerationList";
 import { DisbursementList } from "@/features/admin/components/DisbursementList";
@@ -16,7 +17,7 @@ import { StudentReviewList } from "@/features/admin/components/StudentReviewList
 import { useAdminActions } from "@/features/admin/useAdminActions";
 import { useAuth } from "@/features/auth/AuthProvider";
 
-type AdminTab = "users" | "students" | "campaigns" | "disbursements" | "reports" | "audit";
+type AdminTab = "users" | "appeals" | "students" | "campaigns" | "disbursements" | "reports" | "audit";
 
 export default function AdminPage() {
   const router = useRouter();
@@ -37,6 +38,7 @@ export default function AdminPage() {
 
   const items: PanelItem<AdminTab>[] = [
     { value: "users", label: "Kelola Pengguna", icon: Users },
+    { value: "appeals", label: "Banding Suspend", icon: Scale, count: stats?.pending_appeals },
     { value: "students", label: "Verifikasi Mahasiswa", icon: GraduationCap, count: stats?.pending_students },
     { value: "campaigns", label: "Moderasi Kampanye", icon: Megaphone, count: stats?.pending_campaigns },
     { value: "disbursements", label: "Pencairan Dana", icon: Banknote, count: stats?.pending_disbursements },
@@ -52,7 +54,7 @@ export default function AdminPage() {
       value={tab}
       onChange={setTab}
       title="Admin Panel Urunan"
-      description="Kelola pengguna, verifikasi mahasiswa, moderasi kampanye, pencairan dana, dan audit log."
+      description="Kelola pengguna dan banding suspend, verifikasi mahasiswa, moderasi kampanye, pencairan dana, dan audit log."
     >
       {stats && <StatsGrid stats={stats} />}
 
@@ -60,6 +62,7 @@ export default function AdminPage() {
         <CardContent>
           <h2 className="mb-4 text-xl">{items.find((item) => item.value === tab)?.label}</h2>
           {tab === "users" && <UserManagementList perform={perform} currentUserId={user.id} />}
+          {tab === "appeals" && <AppealList perform={perform} />}
           {tab === "students" && <StudentReviewList perform={perform} />}
           {tab === "campaigns" && <CampaignModerationList perform={perform} />}
           {tab === "disbursements" && <DisbursementList perform={perform} />}

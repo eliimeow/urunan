@@ -37,7 +37,7 @@ class AuthService
         }
 
         if (!$user->is_active) {
-            throw new ApiException('Akun Anda dinonaktifkan.', 403);
+            throw $this->suspendedException($user);
         }
 
         return $user;
@@ -64,6 +64,25 @@ class AuthService
 
             return $user->load('studentProfile');
         });
+    }
+
+    /**
+     * Akun yang disuspend tidak mendapat sesi penuh, hanya token singkat yang berlaku untuk
+     * halaman banding (lihat RestrictSuspendedAccounts).
+     */
+    public function issueAppealToken(User $user): string
+    {
+        $user->tokens()->where('name', 'appeal')->delete();
+
+        return $user->createToken('appeal', ['appeal'], now()->addHour())->plainTextToken;
+    }
+
+    public function suspendedException(User $user): ApiException
+    {
+        return new ApiException('Akun Anda disuspend.', 403, [
+            'code' => 'account_suspended',
+            'appeal_token' => $this->issueAppealToken($user),
+        ]);
     }
 
     public function issueToken(User $user, string $name = 'web'): string

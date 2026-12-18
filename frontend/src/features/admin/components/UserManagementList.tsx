@@ -6,10 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { usePagedList } from "@/hooks/usePagedList";
+import { tagLabel } from "@/lib/suspension";
 import type { AdminUser } from "@/types";
-import { deleteUser, getUsers, updateUser, type UserFilters } from "../api";
+import { deleteUser, getUsers, unsuspendUser, type UserFilters } from "../api";
 import type { PerformAction } from "../useAdminActions";
 import { ActionButton, AdminRow } from "./AdminRow";
+import { SuspendDialog } from "./SuspendDialog";
 import { ROLE_LABELS, UserFormDialog } from "./UserFormDialog";
 
 const SEARCH_DELAY_MS = 400;
@@ -26,6 +28,7 @@ export function UserManagementList({ perform, currentUserId }: UserManagementLis
   const [role, setRole] = useState<UserFilters["role"]>("");
   const [status, setStatus] = useState<UserFilters["status"]>("");
   const [formUser, setFormUser] = useState<AdminUser | null | undefined>(undefined);
+  const [suspendTarget, setSuspendTarget] = useState<AdminUser | null>(null);
   const [version, setVersion] = useState(0);
 
   // Tunggu pengguna selesai mengetik sebelum mencari
@@ -58,7 +61,7 @@ export function UserManagementList({ perform, currentUserId }: UserManagementLis
         <NativeSelect value={status} onChange={(e) => setStatus(e.target.value as UserFilters["status"])} aria-label="Filter status">
           <NativeSelectOption value="">Semua status</NativeSelectOption>
           <NativeSelectOption value="active">Aktif</NativeSelectOption>
-          <NativeSelectOption value="inactive">Nonaktif</NativeSelectOption>
+          <NativeSelectOption value="inactive">Disuspend</NativeSelectOption>
         </NativeSelect>
         <Button onClick={() => setFormUser(null)}>
           <Plus /> Tambah
@@ -71,7 +74,20 @@ export function UserManagementList({ perform, currentUserId }: UserManagementLis
         perform={perform}
         currentUserId={currentUserId}
         onEdit={setFormUser}
+        onSuspend={setSuspendTarget}
       />
+
+      {suspendTarget && (
+        <SuspendDialog
+          key={suspendTarget.id}
+          user={suspendTarget}
+          onClose={() => setSuspendTarget(null)}
+          onSuspended={() => {
+            setSuspendTarget(null);
+            setVersion((v) => v + 1);
+          }}
+        />
+      )}
 
       {formUser !== undefined && (
         <UserFormDialog
@@ -94,29 +110,23 @@ interface UserRowsProps {
   perform: PerformAction;
   currentUserId: number;
   onEdit: (user: AdminUser) => void;
+  onSuspend: (user: AdminUser) => void;
 }
 
-function UserRows({ filters, perform, currentUserId, onEdit }: UserRowsProps) {
+function UserRows({ filters, perform, currentUserId, onEdit, onSuspend }: UserRowsProps) {
   const { q, role, status } = filters;
   const fetchPage = useCallback((page: number) => getUsers({ q, role, status }, page), [q, role, status]);
   const list = usePagedList(fetchPage);
 
-  async function toggleActive(user: AdminUser) {
-    const deactivate = user.is_active;
-    if (deactivate) {
-      const confirmed = await confirmAction({
-        title: `Nonaktifkan ${user.name}?`,
-        description: "Pengguna akan langsung keluar dari semua sesi dan tidak bisa masuk lagi sampai diaktifkan kembali.",
-        confirmLabel: "Nonaktifkan",
-        destructive: true,
-      });
-      if (confirmed === null) return;
-    }
+  async function unsuspend(user: AdminUser) {
+    const confirmed = await confirmAction({
+      title: `Cabut suspend ${user.name}?`,
+      description: "Pengguna dapat masuk kembali. Banding yang masih menunggu akan dianggap disetujui.",
+      confirmLabel: "Cabut Suspend",
+    });
+    if (confirmed === null) return;
 
-    const succeeded = await perform(
-      () => updateUser(user.id, { is_active: !deactivate }),
-      deactivate ? `${user.name} dinonaktifkan.` : `${user.name} diaktifkan kembali.`
-    );
+    const succeeded = await perform(() => unsuspendUser(user.id), `Suspend ${user.name} dicabut.`);
     if (succeeded) await list.reload();
   }
 
@@ -145,19 +155,34 @@ function UserRows({ filters, perform, currentUserId, onEdit }: UserRowsProps) {
           <AdminRow
             key={user.id}
             title={`${user.name}${isSelf ? " (Anda)" : ""}`}
-            meta={`${user.email} • ${ROLE_LABELS[user.role]} • ${user.campaigns_count} kampanye • ${user.donations_count} donasi`}
-            status={user.is_active ? "active" : "inactive"}
+            meta={
+              <>
+                {user.email} • {ROLE_LABELS[user.role]} • {user.campaigns_count} kampanye • {user.donations_count} donasi
+                {user.active_suspension && (
+                  <span className="mt-1 block">
+                    <strong>
+                      {tagLabel(user.active_suspension.tag)}
+                      {user.active_suspension.is_permanent && " (permanen)"}
+                    </strong>
+                    : {user.active_suspension.reason}
+                    {user.active_suspension.admin && ` — oleh ${user.active_suspension.admin.name}`}
+                  </span>
+                )}
+              </>
+            }
+            status={user.is_active ? "active" : "suspended"}
           >
             <ActionButton tone="neutral" hint="Ubah data, peran, atau password" onClick={async () => onEdit(user)}>
               Edit
             </ActionButton>
-            {!isSelf && (
-              <ActionButton
-                tone={user.is_active ? "warning" : "success"}
-                hint={user.is_active ? "Cabut akses masuk pengguna ini" : "Izinkan pengguna masuk kembali"}
-                onClick={() => toggleActive(user)}
-              >
-                {user.is_active ? "Nonaktifkan" : "Aktifkan"}
+            {!isSelf && user.is_active && (
+              <ActionButton tone="warning" hint="Cabut akses masuk dan kirim pesan alasan ke pengguna" onClick={async () => onSuspend(user)}>
+                Suspend
+              </ActionButton>
+            )}
+            {!isSelf && !user.is_active && (
+              <ActionButton tone="success" hint="Izinkan pengguna masuk kembali" onClick={() => unsuspend(user)}>
+                Cabut Suspend
               </ActionButton>
             )}
             {!isSelf && !hasActivity && (

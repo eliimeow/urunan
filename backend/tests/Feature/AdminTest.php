@@ -44,7 +44,7 @@ class AdminTest extends TestCase
 
         $this->getJson('/api/admin/stats')->assertExactJson([
             'pending_students' => 1, 'pending_campaigns' => 1, 'active_campaigns' => 1,
-            'pending_disbursements' => 1, 'open_reports' => 1, 'total_donations_paid' => 50000,
+            'pending_disbursements' => 1, 'open_reports' => 1, 'pending_appeals' => 0, 'total_donations_paid' => 50000,
         ]);
     }
 

@@ -9,7 +9,8 @@ import { Tabs } from "@/components/common/Tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
-import { getErrorMessage } from "@/lib/errors";
+import { ApiError, getErrorMessage } from "@/lib/errors";
+import { setAppealToken } from "@/lib/token-storage";
 import { useAuth } from "../AuthProvider";
 import { GOOGLE_LOGIN_URL, login, register } from "../api";
 import { DemoAccounts } from "./DemoAccounts";
@@ -36,7 +37,6 @@ const COPY: Record<Mode, { title: string; subtitle: string; submit: string }> = 
 
 /** Kode error yang dikirim backend lewat ?error= setelah login Google. */
 const REDIRECT_ERRORS: Record<string, string> = {
-  banned: "Akun ini dinonaktifkan oleh admin.",
   google: "Login dengan Google gagal. Silakan coba lagi.",
 };
 
@@ -81,6 +81,12 @@ export function LoginForm() {
       });
       router.push(searchParams.get("next") || "/dashboard");
     } catch (err) {
+      // Akun disuspend: lanjut ke halaman yang menjelaskan alasannya dan menyediakan banding
+      if (err instanceof ApiError && err.data.code === "account_suspended" && typeof err.data.appeal_token === "string") {
+        setAppealToken(err.data.appeal_token);
+        router.push("/suspended");
+        return;
+      }
       setError(getErrorMessage(err, "Terjadi kesalahan"));
     } finally {
       setLoading(false);

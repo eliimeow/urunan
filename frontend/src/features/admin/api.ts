@@ -1,5 +1,6 @@
 import { api } from "@/lib/api-client";
 import type {
+  AdminAppeal,
   AdminStats,
   AdminUser,
   AuditLogItem,
@@ -9,6 +10,7 @@ import type {
   PageMeta,
   ReportItem,
   StudentProfile,
+  SuspensionTag,
   User,
   UserInput,
 } from "@/types";
@@ -81,4 +83,16 @@ export const createUser = (input: UserInput) =>
 export const updateUser = (id: number, input: Partial<UserInput>) =>
   api.put<{ message: string }>(`/api/admin/users/${id}`, input);
 
+export const suspendUser = (id: number, input: { tag: SuspensionTag; reason: string; is_permanent: boolean }) =>
+  api.post(`/api/admin/users/${id}/suspend`, input);
+
+export const unsuspendUser = (id: number) => api.post(`/api/admin/users/${id}/unsuspend`);
+
 export const deleteUser = (id: number) => api.delete(`/api/admin/users/${id}`);
+
+export type AppealAction = "approve" | "reject" | "permanent";
+
+export const getAppeals = (page: number) => getPage<AdminAppeal>("appeals", "appeals", page);
+
+export const reviewAppeal = (id: number, input: { action: AppealAction; response: string | null }) =>
+  api.post(`/api/admin/appeals/${id}/review`, input);

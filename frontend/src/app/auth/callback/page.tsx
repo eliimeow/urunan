@@ -5,6 +5,7 @@ import { Suspense, useEffect } from "react";
 import { LoadingState } from "@/components/common/Loading";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { setAppealToken } from "@/lib/token-storage";
 
 function CallbackHandler() {
   const router = useRouter();
@@ -15,6 +16,13 @@ function CallbackHandler() {
     const token = searchParams.get("token");
     if (!token) {
       router.replace("/login?error=google");
+      return;
+    }
+
+    // Akun yang disuspend mendapat token khusus banding, bukan sesi login
+    if (searchParams.get("suspended") === "1") {
+      setAppealToken(token);
+      router.replace("/suspended");
       return;
     }
 

@@ -35,7 +35,7 @@ class GoogleAuthController extends Controller
 
         $user = $this->google->findOrCreateUser($googleUser);
         if (!$user->is_active) {
-            return $this->toFrontend('/login?error=banned');
+            return $this->toFrontend('/auth/callback?suspended=1&token=' . urlencode($this->auth->issueAppealToken($user)));
         }
 
         return $this->toFrontend('/auth/callback?token=' . urlencode($this->auth->issueToken($user, 'google')));

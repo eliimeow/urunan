@@ -17,7 +17,6 @@ class UpdateUserRequest extends FormRequest
             'password' => ['nullable', 'string', 'min:8', 'max:100'],
             'phone' => ['nullable', 'string', 'max:20'],
             'role' => ['sometimes', 'required', Rule::in(User::ROLES)],
-            'is_active' => ['sometimes', 'boolean'],
         ];
     }
 }

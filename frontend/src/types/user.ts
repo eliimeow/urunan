@@ -27,3 +27,32 @@ export interface StudentProfile {
   reviewed_at: string | null;
   user?: Pick<User, "id" | "name" | "email" | "phone" | "role">;
 }
+
+export type SuspensionTag = "scam" | "abuse" | "spam" | "fake_identity" | "harassment" | "other";
+export type AppealStatus = "pending" | "approved" | "rejected" | "permanent";
+
+export interface Appeal {
+  id: number;
+  message: string;
+  status: AppealStatus;
+  admin_response: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+}
+
+/** Yang dilihat pengguna tentang suspend akunnya sendiri. */
+export interface SuspensionView {
+  /** Null untuk akun nonaktif tanpa catatan suspend (data lama). */
+  suspension: {
+    tag: SuspensionTag;
+    reason: string;
+    is_permanent: boolean;
+    suspended_at: string;
+    suspended_by: string | null;
+  } | null;
+  appeals: Appeal[];
+  can_appeal: boolean;
+  appeal_block: "permanent" | "pending" | "cooldown" | "unknown" | null;
+  /** Kapan banding boleh diajukan lagi; terisi saat masa tunggu setelah penolakan. */
+  appeal_available_at: string | null;
+}

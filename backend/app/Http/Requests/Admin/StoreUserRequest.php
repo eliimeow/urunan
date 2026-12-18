@@ -16,7 +16,6 @@ class StoreUserRequest extends FormRequest
             'password' => ['required', 'string', 'min:8', 'max:100'],
             'phone' => ['nullable', 'string', 'max:20'],
             'role' => ['required', Rule::in(User::ROLES)],
-            'is_active' => ['sometimes', 'boolean'],
         ];
     }
 }

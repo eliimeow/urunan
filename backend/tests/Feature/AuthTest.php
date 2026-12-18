@@ -48,7 +48,7 @@ class AuthTest extends TestCase
         $this->postJson('/api/auth/login', ['email' => 'ok@example.com', 'password' => 'salah'])
             ->assertStatus(401)->assertExactJson(['message' => 'Email atau password salah.']);
         $this->postJson('/api/auth/login', ['email' => 'off@example.com', 'password' => 'password'])
-            ->assertStatus(403)->assertExactJson(['message' => 'Akun Anda dinonaktifkan.']);
+            ->assertStatus(403)->assertJsonPath('code', 'account_suspended')->assertJsonStructure(['appeal_token']);
     }
 
     public function test_update_profile_stores_avatar_in_database_and_serves_it(): void
@@ -139,7 +139,9 @@ class AuthTest extends TestCase
         $this->makeUser('donor', ['email' => 'off@example.com', 'is_active' => false]);
         $this->fakeGoogleUser('g-3', 'off@example.com');
 
-        $this->get('/api/auth/google/callback')->assertRedirect('http://frontend.test/login?error=banned');
+        // Akun yang disuspend dikirim ke halaman banding dengan token khusus, bukan sesi penuh
+        $location = $this->get('/api/auth/google/callback')->assertRedirect()->headers->get('Location');
+        $this->assertStringStartsWith('http://frontend.test/auth/callback?suspended=1&token=', $location);
     }
 
     public function test_google_callback_requires_email(): void

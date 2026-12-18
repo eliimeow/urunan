@@ -1,9 +1,18 @@
 import type { Campaign } from "./campaign";
-import type { User } from "./user";
+import type { AppealStatus, SuspensionTag, User } from "./user";
 
 /** Pengguna di daftar admin, lengkap dengan jumlah aktivitasnya. */
 export interface AdminUser extends Omit<User, "student_profile"> {
   created_at: string;
+  /** Suspend yang sedang berlaku; null bila akun aktif. */
+  active_suspension?: {
+    id: number;
+    tag: SuspensionTag;
+    reason: string;
+    is_permanent: boolean;
+    created_at: string;
+    admin?: { id: number; name: string } | null;
+  } | null;
   campaigns_count: number;
   donations_count: number;
 }
@@ -13,7 +22,6 @@ export interface UserInput {
   email: string;
   phone: string;
   role: User["role"];
-  is_active: boolean;
   /** Wajib saat membuat; kosong saat mengubah berarti password tidak diganti. */
   password: string;
 }
@@ -47,5 +55,23 @@ export interface AdminStats {
   active_campaigns: number;
   pending_disbursements: number;
   open_reports: number;
+  pending_appeals: number;
   total_donations_paid: number;
+}
+
+export interface AdminAppeal {
+  id: number;
+  message: string;
+  status: AppealStatus;
+  admin_response: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  user?: { id: number; name: string; email: string; role: User["role"] };
+  suspension?: {
+    tag: SuspensionTag;
+    reason: string;
+    is_permanent: boolean;
+    admin?: { id: number; name: string } | null;
+  };
+  reviewer?: { id: number; name: string } | null;
 }

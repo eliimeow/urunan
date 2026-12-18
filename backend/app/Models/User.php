@@ -46,6 +46,17 @@ class User extends Authenticatable
         return $this->hasOne(StudentProfile::class);
     }
 
+    public function suspensions(): HasMany
+    {
+        return $this->hasMany(UserSuspension::class);
+    }
+
+    /** Suspend yang masih berlaku (belum dicabut), bila ada. */
+    public function activeSuspension(): HasOne
+    {
+        return $this->hasOne(UserSuspension::class)->whereNull('lifted_at')->latest('id');
+    }
+
     public function campaigns(): HasMany
     {
         return $this->hasMany(Campaign::class);

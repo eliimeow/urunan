@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import type { Campaign, Disbursement, Donation, ReportItem, StudentProfile } from "@/types";
+import type { AppealStatus, Campaign, Disbursement, Donation, ReportItem, StudentProfile } from "@/types";
 
 export type Status =
   | Campaign["status"]
@@ -8,7 +8,8 @@ export type Status =
   | Donation["status"]
   | ReportItem["status"]
   | StudentProfile["verification_status"]
-  | "inactive";
+  | AppealStatus
+  | "suspended";
 
 const STATUS_STYLES: Record<Status, string> = {
   active: "bg-main",
@@ -23,7 +24,8 @@ const STATUS_STYLES: Record<Status, string> = {
   investigating: "bg-info",
   refunded: "bg-accent",
   rejected: "bg-danger",
-  inactive: "bg-danger",
+  suspended: "bg-danger",
+  permanent: "bg-danger",
   failed: "bg-danger",
   draft: "bg-secondary-background",
   closed: "bg-secondary-background",

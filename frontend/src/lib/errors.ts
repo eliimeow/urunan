@@ -3,7 +3,9 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
-    readonly fieldErrors: Record<string, string> = {}
+    readonly fieldErrors: Record<string, string> = {},
+    /** Body respons mentah, untuk data tambahan seperti `code` dan `appeal_token`. */
+    readonly data: Record<string, unknown> = {}
   ) {
     super(message);
     this.name = "ApiError";

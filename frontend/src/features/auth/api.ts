@@ -1,7 +1,8 @@
 import { api } from "@/lib/api-client";
 import { API_URL } from "@/lib/config";
 import { toFormData } from "@/lib/form-data";
-import type { User } from "@/types";
+import { getAppealToken } from "@/lib/token-storage";
+import type { SuspensionView, User } from "@/types";
 
 export interface LoginInput {
   email: string;
@@ -39,3 +40,18 @@ export const updateProfile = (input: UpdateProfileInput) =>
   );
 
 export const logout = () => api.post("/api/auth/logout");
+
+/** Memakai token banding dari sessionStorage, bukan token login. */
+function requireAppealToken(): string {
+  const token = getAppealToken();
+  if (!token) throw new Error("Sesi banding berakhir. Silakan masuk lagi.");
+  return token;
+}
+
+export const getSuspension = () => api.get<SuspensionView>("/api/auth/suspension", requireAppealToken());
+
+export const submitAppeal = (message: string) =>
+  api.post<{ message: string } & SuspensionView>("/api/auth/appeals", { message }, requireAppealToken());
+
+export const withdrawAppeal = (id: number) =>
+  api.delete<{ message: string } & SuspensionView>(`/api/auth/appeals/${id}`, requireAppealToken());

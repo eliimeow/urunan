@@ -80,13 +80,12 @@ class AdminUserTest extends TestCase
         $this->assertSame(0, $target->tokens()->count());
         $this->assertTrue(Hash::check('passwordbaru', $target->fresh()->password));
 
-        $target->createToken('web');
-        $this->putJson("/api/admin/users/{$target->id}", ['is_active' => false])->assertOk()->assertJsonPath('user.is_active', false);
-        $this->assertSame(0, $target->tokens()->count());
+        // Status aktif tidak bisa diubah lewat edit biasa; harus lewat suspend (dengan alasan)
+        $this->putJson("/api/admin/users/{$target->id}", ['is_active' => false])->assertOk();
+        $this->assertTrue($target->fresh()->is_active);
 
         $log = AuditLog::where('action', 'user.updated')->latest('id')->firstOrFail();
-        $this->assertSame(true, $log->old_values['is_active']);
-        $this->assertSame(false, $log->new_values['is_active']);
+        $this->assertSame('student', $log->old_values['role']);
 
         $other = $this->makeUser('donor', ['email' => 'lain@example.com']);
         $this->putJson("/api/admin/users/{$target->id}", ['email' => $other->email])->assertStatus(422)->assertJsonValidationErrors('email');
@@ -97,7 +96,7 @@ class AdminUserTest extends TestCase
         $admin = $this->actingAsRole('admin');
 
         $this->putJson("/api/admin/users/{$admin->id}", ['role' => 'donor'])->assertStatus(422);
-        $this->putJson("/api/admin/users/{$admin->id}", ['is_active' => false])->assertStatus(422);
+        $this->postJson("/api/admin/users/{$admin->id}/suspend", ['tag' => 'abuse', 'reason' => 'Mencoba suspend diri sendiri'])->assertStatus(422);
         $this->deleteJson("/api/admin/users/{$admin->id}")->assertStatus(422);
         $this->putJson("/api/admin/users/{$admin->id}", ['name' => 'Tetap Admin'])->assertOk();
         $this->assertTrue($admin->fresh()->isAdmin());

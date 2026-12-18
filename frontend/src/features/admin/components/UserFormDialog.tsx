@@ -3,7 +3,6 @@ import { Alert } from "@/components/common/Alert";
 import { Field, TextField } from "@/components/common/form";
 import { LoadingButton } from "@/components/common/LoadingButton";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { toast } from "@/components/ui/toast";
@@ -36,7 +35,6 @@ export function UserFormDialog({ user, currentUserId, onClose, onSaved }: UserFo
     email: user?.email ?? "",
     phone: user?.phone ?? "",
     role: user?.role ?? "donor",
-    is_active: user?.is_active ?? true,
     password: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -130,11 +128,7 @@ export function UserFormDialog({ user, currentUserId, onClose, onSaved }: UserFo
             </NativeSelect>
           </Field>
 
-          <label className="flex items-center gap-3 text-sm">
-            <Checkbox checked={form.is_active} onCheckedChange={(checked) => set("is_active", checked === true)} disabled={isSelf} />
-            Akun aktif
-          </label>
-          {isSelf && <p className="text-xs">Peran dan status akun Anda sendiri tidak dapat diubah di sini.</p>}
+          {isSelf && <p className="text-xs">Peran akun Anda sendiri tidak dapat diubah di sini.</p>}
 
           <DialogFooter>
             <Button type="button" variant="neutral" onClick={onClose} disabled={saving}>

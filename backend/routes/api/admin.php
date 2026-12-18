@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\AppealController;
 use App\Http\Controllers\Api\Admin\CampaignModerationController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\DisbursementController;
 use App\Http\Controllers\Api\Admin\ReportController;
 use App\Http\Controllers\Api\Admin\StudentVerificationController;
 use App\Http\Controllers\Api\Admin\UserController;
+use App\Http\Controllers\Api\Admin\UserSuspensionController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(function () {
@@ -16,6 +18,11 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
     Route::post('/users', [UserController::class, 'store']);
     Route::put('/users/{user}', [UserController::class, 'update']);
     Route::delete('/users/{user}', [UserController::class, 'destroy']);
+    Route::post('/users/{user}/suspend', [UserSuspensionController::class, 'suspend']);
+    Route::post('/users/{user}/unsuspend', [UserSuspensionController::class, 'unsuspend']);
+
+    Route::get('/appeals', [AppealController::class, 'index']);
+    Route::post('/appeals/{appeal}/review', [AppealController::class, 'review']);
 
     Route::get('/students', [StudentVerificationController::class, 'index']);
     Route::get('/students/{studentProfile}/documents/{type}', [StudentVerificationController::class, 'document']);
