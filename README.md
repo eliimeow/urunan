@@ -7,21 +7,66 @@ Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Larav
 - `frontend/` — Next.js 14 App Router (TypeScript, Tailwind CSS, Midtrans Snap UI, Google Login, Dashboard Donatur/Mahasiswa/Admin)
 - `schema.sql` — Skema referensi MySQL/MariaDB
 
-## Menjalankan Lokal
+## Fitur Utama
+- **Donatur**: login (email atau Google), donasi lewat Midtrans, leaderboard donatur.
+- **Mahasiswa**: pengajuan verifikasi (KTM + selfie), membuat kampanye, galeri, kabar terbaru, dokumen pendukung, dan permintaan pencairan dana.
+- **Admin Panel** (`/admin`):
+  - **Kelola Pengguna**: tambah, ubah, cari/filter, dan hapus pengguna.
+  - **Suspend & Banding**: suspend dengan tag dan pesan, serta peninjauan banding (lihat di bawah).
+  - Verifikasi mahasiswa, moderasi kampanye, pencairan dana, laporan, dan audit log.
+
+### Suspend dan banding
+- Admin men-suspend pengguna dengan **tag** (`scam`, `abuse`, `spam`, `fake_identity`, `harassment`, `other`) dan **pesan** wajib. Suspend bisa langsung dibuat **permanen**.
+- Saat disuspend, semua sesi pengguna dicabut. Ketika mencoba masuk (password atau Google), ia diarahkan ke `/suspended` yang menampilkan tag, pesan, nama admin, dan waktu suspend.
+- Akun yang disuspend hanya mendapat **token banding** yang berlaku 1 jam dan hanya bisa dipakai untuk endpoint banding dan logout (`RestrictSuspendedAccounts`).
+- Pengguna dapat mengajukan banding (satu yang menunggu pada satu waktu) dan menariknya sebelum diproses.
+- Admin memutuskan banding: **Approve** (akun aktif lagi), **Reject** (alasan wajib, pengguna harus menunggu **7 hari** untuk banding lagi), atau **Suspend Permanen** (alasan wajib, tidak bisa banding lagi).
+- Cooldown berlaku per suspend. Setelah banding disetujui lalu pengguna disuspend lagi, suspend baru itu mulai dari nol.
+- Semua aksi tercatat di audit log. Admin tidak bisa men-suspend, menghapus, atau menurunkan peran akunnya sendiri, dan harus selalu tersisa satu admin aktif.
+
+### Penyimpanan file
+Semua file unggahan (foto profil, sampul, galeri, bukti pencairan, KTM, selfie, dokumen) disimpan di **PostgreSQL** pada tabel `stored_files` (kolom `bytea`). Tabel lain hanya menyimpan referensinya.
+- File **publik** diakses lewat `/api/files/{uuid}` (dengan ETag dan cache). File **privat** (KTM, selfie, dokumen) hanya lewat endpoint yang memeriksa hak akses.
+- Semua logikanya ada di `Services/Support/FileStorage`; untuk pindah ke S3/R2 cukup ubah kelas itu.
+- Konsekuensinya, ukuran database dan backup `pg_dump` ikut bertambah. Perhatikan batas penyimpanan bila memakai PostgreSQL cloud gratisan (umumnya 500 MB sampai 1 GB).
+
+## Instalasi dan Menjalankan Lokal
+
+### Prasyarat
+- PHP 8.0+ dengan ekstensi `pdo_pgsql`, `mbstring`, `openssl`, `fileinfo`, `zip` (di Windows bisa memakai PHP dari XAMPP)
+- [Composer](https://getcomposer.org)
+- Node.js 18+ dan npm
+- PostgreSQL
+
+### Langkah
 1. Nyalakan **PostgreSQL**, lalu buat database `web_solusi`.
-2. Konfigurasi `backend/.env` (`DB_*`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`).
-3. Jalankan migrasi & seeder:
+2. Backend:
    ```bash
    cd backend
-   php artisan migrate:fresh --seed
+   composer install
+   cp .env.example .env        # Windows: copy .env.example .env
+   php artisan key:generate
+   ```
+   Isi `backend/.env`: `DB_*`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`.
+3. Jalankan migrasi dan seeder, lalu nyalakan server (port 8080):
+   ```bash
+   php artisan migrate:fresh --seed   # menghapus semua tabel lalu membuatnya ulang
    .\serve.bat
    ```
-4. Jalankan frontend:
+4. Frontend (terminal lain):
    ```bash
    cd frontend
+   npm install
    npm run dev
    ```
+   Alamat API backend diatur lewat `NEXT_PUBLIC_API_URL` di `frontend/.env.local` (bawaannya `http://localhost:8080`, lihat `frontend/.env.example`).
 5. Buka `http://localhost:3000`.
+
+### Login Google
+Di Google Cloud Console (OAuth Client ID) tambahkan:
+- Authorized redirect URI: `http://localhost:8080/api/auth/google/callback`
+- Authorized JavaScript origin: `http://localhost:3000`
+- Jika aplikasi berstatus *Testing*, daftarkan email Anda di *Test users*.
 
 ## Struktur Kode
 
@@ -36,7 +81,9 @@ Alur request: **Route → FormRequest → Controller → Service → Model**.
 | `Http/Controllers/Api/<Domain>` | Menerima request, memanggil service, menyusun respons |
 | `Services/<Domain>` | Logika bisnis dan query |
 | `Services/Midtrans/MidtransClient` | Komunikasi HTTP ke Midtrans |
-| `Services/Support` | Penyimpanan file dan audit log |
+| `Services/Support` | Penyimpanan file (PostgreSQL) dan audit log |
+| `Services/Admin` | Manajemen pengguna, suspend, banding, dan statistik admin |
+| `Http/Middleware` | `EnsureRole` (peran) dan `RestrictSuspendedAccounts` (batasi akun suspend) |
 | `Exceptions/ApiException` | Pelanggaran aturan bisnis yang dikirim sebagai JSON |
 | `Models` | Relasi serta konstanta status (`Campaign::STATUS_ACTIVE`) |
 
@@ -58,7 +105,7 @@ Alur request: **Route → FormRequest → Controller → Service → Model**.
 
 ## Pengujian
 ```bash
-cd backend && php vendor/bin/phpunit
+cd backend && php artisan test
 cd frontend && npx tsc --noEmit && npm run lint
 ```
 Test backend memakai SQLite in-memory (butuh ekstensi `pdo_sqlite`), sehingga database PostgreSQL tidak tersentuh.
