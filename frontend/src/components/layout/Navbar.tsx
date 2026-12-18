@@ -1,21 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { confirmAction } from "@/components/common/ConfirmDialog";
 import { Hint } from "@/components/common/Hint";
 import { UserAvatar } from "@/components/common/UserAvatar";
-import { getNavLinks } from "@/components/layout/nav-links";
+import { NavLinks } from "@/components/layout/NavLinks";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { cn } from "@/lib/utils";
 
 export function Navbar() {
   const { user, loading, logout } = useAuth();
-  const pathname = usePathname();
   const router = useRouter();
 
   async function handleLogout() {
@@ -31,12 +29,6 @@ export function Navbar() {
     router.push("/");
   }
 
-  const navLinkClass = (href: string) =>
-    cn(
-      "rounded-base border-2 px-3 py-1.5 text-sm font-heading transition-colors",
-      pathname === href ? "border-border bg-main" : "border-transparent hover:border-border"
-    );
-
   return (
     <header className="sticky top-0 z-40 border-b-4 border-border bg-secondary-background">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
@@ -49,13 +41,7 @@ export function Navbar() {
             <Badge className="hidden bg-warning lg:inline-flex">Mahasiswa</Badge>
           </Link>
 
-          <nav className="hidden items-center gap-1 md:flex">
-            {getNavLinks(user).map((link) => (
-              <Link key={link.href} href={link.href} className={navLinkClass(link.href)}>
-                {link.label}
-              </Link>
-            ))}
-          </nav>
+          <NavLinks user={user} />
         </div>
 
         {loading ? (

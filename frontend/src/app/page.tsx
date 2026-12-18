@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
+import { Reveal } from "@/components/common/Reveal";
 import { PaymentChannels } from "@/components/layout/PaymentChannels";
 import { CampaignFilters } from "@/features/campaigns/components/CampaignFilters";
 import { CampaignGrid } from "@/features/campaigns/components/CampaignGrid";
@@ -23,13 +24,16 @@ export default function HomePage() {
   const recentDonations = home.data?.recent_donations ?? [];
 
   return (
-    <div>
+    // overflow-x-clip: elemen yang masuk dari kanan tidak memunculkan gulir horizontal
+    <div className="overflow-x-clip">
       <HeroSection spotlight={home.data?.spotlight ?? []} loading={home.loading} />
       <DonationTicker donations={recentDonations} />
       {(home.loading || home.data) && <ImpactStats stats={home.data?.stats} />}
 
       <section id="kampanye" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-14">
-        <h2 className="text-3xl">Siapa yang ingin Anda bantu?</h2>
+        <Reveal as="h2" from="left" className="text-3xl">
+          Siapa yang ingin Anda bantu?
+        </Reveal>
         <div className="mt-6 mb-8">
           <CampaignFilters
             categories={categories}

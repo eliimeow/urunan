@@ -132,6 +132,45 @@
   animation: marquee 50s linear infinite;
 }
 
+/*
+ * Animasi masuk (components/common/Reveal). Elemen hanya disembunyikan bila JavaScript aktif dan
+ * pengguna tidak meminta gerakan dikurangi; selain itu semuanya langsung terlihat.
+ */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: var(--reveal-from);
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-reveal] {
+    --reveal-from: translateY(28px);
+  }
+  [data-reveal="above"] {
+    --reveal-from: translateY(-20px);
+  }
+  [data-reveal="left"] {
+    --reveal-from: translateX(-36px);
+  }
+  [data-reveal="right"] {
+    --reveal-from: translateX(36px);
+  }
+  [data-reveal="scale"] {
+    --reveal-from: scale(0.9);
+  }
+
+  [data-revealed] {
+    animation: reveal 600ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms) backwards;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  [data-reveal]:not([data-revealed]) {
+    opacity: 0;
+  }
+}
+
 /* Kotak-kotak tipis di belakang hero */
 @utility bg-grid {
   background-image:

@@ -1,5 +1,6 @@
 import { Heart } from "lucide-react";
 import Link from "next/link";
+import { Reveal } from "@/components/common/Reveal";
 import { formatRupiah, formatTimeAgo } from "@/lib/format";
 import type { RecentDonation } from "@/types";
 
@@ -14,7 +15,10 @@ export function DonationTicker({ donations }: { donations: RecentDonation[] }) {
   const track = Array.from({ length: repeat * 2 }, () => donations).flat();
 
   return (
-    <section
+    <Reveal
+      as="section"
+      from="above"
+      step={0}
       aria-label="Donasi terbaru"
       className="overflow-hidden border-b-4 border-border bg-foreground py-3 text-sm text-secondary-background motion-reduce:overflow-x-auto"
     >
@@ -38,6 +42,6 @@ export function DonationTicker({ donations }: { donations: RecentDonation[] }) {
           );
         })}
       </ul>
-    </section>
+    </Reveal>
   );
 }

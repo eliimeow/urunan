@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/common/Reveal";
 import { useCountUp } from "@/hooks/useCountUp";
 import { formatNumber, formatRupiah } from "@/lib/format";
 import type { HomeData } from "@/types";
@@ -26,11 +27,11 @@ function Stat({ label, value, format = formatNumber }: StatProps) {
   const counter = useCountUp<HTMLElement>(value ?? 0);
 
   return (
-    <div className="flex flex-col-reverse justify-end border-l-4 border-main pl-4">
+    <Reveal from="scale" className="flex flex-col-reverse justify-end border-l-4 border-main pl-4">
       <dt className="text-sm">{label}</dt>
       <dd ref={counter.ref} className="text-xl font-heading tabular-nums sm:text-3xl">
         {value === undefined ? "–" : format(counter.value)}
       </dd>
-    </div>
+    </Reveal>
   );
 }

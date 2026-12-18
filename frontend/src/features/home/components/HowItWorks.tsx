@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { useState } from "react";
+import { Reveal } from "@/components/common/Reveal";
 import { Tabs, type TabItem } from "@/components/common/Tabs";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -31,25 +32,30 @@ export function HowItWorks() {
     <section className="border-y-4 border-border bg-warning">
       <div className="mx-auto max-w-6xl px-4 py-14">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 className="text-3xl">Cara kerja Urunan</h2>
-          <Tabs items={AUDIENCES} value={audience} onChange={setAudience} />
+          <Reveal as="h2" from="left" className="text-3xl">
+            Cara kerja Urunan
+          </Reveal>
+          <Reveal from="right">
+            <Tabs items={AUDIENCES} value={audience} onChange={setAudience} />
+          </Reveal>
         </div>
 
-        <ol key={audience} className="mt-8 grid gap-6 animate-in duration-300 fade-in md:grid-cols-3">
+        {/* key: langkah muncul berurutan lagi setiap berganti tab */}
+        <ol key={audience} className="mt-8 grid gap-6 md:grid-cols-3">
           {STEPS[audience].map((step, i) => (
-            <li key={step.title}>
-              <Card className="h-full gap-3 px-5">
-                <span className="flex size-10 items-center justify-center rounded-base border-2 border-border bg-main text-lg font-heading">
+            <Reveal as="li" key={step.title} from="below">
+              <Card className="group h-full gap-3 px-5">
+                <span className="flex size-10 items-center justify-center rounded-base border-2 border-border bg-main text-lg font-heading transition-transform group-hover:scale-110 group-hover:-rotate-6 motion-reduce:transition-none">
                   {i + 1}
                 </span>
                 <h3 className="text-lg">{step.title}</h3>
                 <p className="text-sm leading-relaxed">{step.text}</p>
               </Card>
-            </li>
+            </Reveal>
           ))}
         </ol>
 
-        <div className="mt-8">
+        <Reveal from="left" className="mt-8">
           {audience === "donor" ? (
             <a href="#kampanye" className={buttonVariants({ variant: "neutral", size: "lg" })}>
               Lihat Kampanye
@@ -59,7 +65,7 @@ export function HowItWorks() {
               Ajukan Kampanye
             </Link>
           )}
-        </div>
+        </Reveal>
       </div>
     </section>
   );

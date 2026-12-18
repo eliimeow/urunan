@@ -1,5 +1,6 @@
 import { BadgeCheck, FileSearch, LockKeyhole } from "lucide-react";
 import Link from "next/link";
+import { Reveal } from "@/components/common/Reveal";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -24,33 +25,39 @@ export function HeroSection({ spotlight, loading }: { spotlight: Campaign[]; loa
         )}
       >
         <div className="min-w-0">
-          <Badge className="bg-warning text-sm">Gotong Royong Mahasiswa Indonesia</Badge>
-          <h1 className="mt-4 text-4xl tracking-tight text-balance md:text-6xl">
+          <Reveal from="above" step={0}>
+            <Badge className="bg-warning text-sm">Gotong Royong Mahasiswa Indonesia</Badge>
+          </Reveal>
+          <Reveal as="h1" from="left" step={1} className="mt-4 text-4xl tracking-tight text-balance md:text-6xl">
             Bantu Mahasiswa Bertahan &amp; Terus Kuliah
-          </h1>
-          <p className="mt-5 max-w-xl text-base leading-relaxed md:text-lg">
+          </Reveal>
+          <Reveal as="p" from="left" step={3} className="mt-5 max-w-xl text-base leading-relaxed md:text-lg">
             Uang makan yang habis, biaya berobat, sampai UKT yang belum lunas. Pilih mahasiswa yang
             ingin Anda bantu, lalu ikuti kabar dan perkembangan dananya.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-4">
+          </Reveal>
+          <Reveal from="below" step={5} className="mt-7 flex flex-wrap gap-4">
             <a href="#kampanye" className={cn(buttonVariants({ size: "lg" }), "bg-warning")}>
               Mulai Berdonasi
             </a>
             <Link href="/dashboard" className={buttonVariants({ variant: "neutral", size: "lg" })}>
               Galang Dana
             </Link>
-          </div>
+          </Reveal>
           <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-            {TRUST_POINTS.map(({ icon: Icon, label }) => (
-              <li key={label} className="flex items-center gap-1.5">
+            {TRUST_POINTS.map(({ icon: Icon, label }, i) => (
+              <Reveal as="li" key={label} from="below" step={7 + i} className="flex items-center gap-1.5">
                 <Icon className="size-4 shrink-0" aria-hidden="true" />
                 {label}
-              </li>
+              </Reveal>
             ))}
           </ul>
         </div>
 
-        {showSpotlight && <SpotlightCarousel campaigns={spotlight} />}
+        {showSpotlight && (
+          <Reveal from="right" step={3} className="min-w-0">
+            <SpotlightCarousel campaigns={spotlight} />
+          </Reveal>
+        )}
       </div>
     </section>
   );

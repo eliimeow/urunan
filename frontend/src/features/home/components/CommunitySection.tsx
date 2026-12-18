@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Reveal } from "@/components/common/Reveal";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -24,10 +25,12 @@ export function CommunitySection({ donations, topDonors }: CommunitySectionProps
     <section className="mx-auto grid max-w-6xl gap-10 px-4 py-14 lg:grid-cols-[1.6fr_1fr]">
       {messages.length > 0 && (
         <div className="min-w-0">
-          <h2 className="text-3xl">Pesan dari donatur</h2>
+          <Reveal as="h2" from="left" className="text-3xl">
+            Pesan dari donatur
+          </Reveal>
           <ul className="mt-6 grid gap-5 sm:grid-cols-2">
-            {messages.map((donation) => (
-              <li key={donation.id}>
+            {messages.map((donation, i) => (
+              <Reveal as="li" key={donation.id} from={i % 2 === 0 ? "left" : "below"}>
                 <Card size="sm" className="h-full gap-3 px-4">
                   <div className="flex items-center gap-3">
                     <UserAvatar name={donation.donor_name} size="sm" />
@@ -46,7 +49,7 @@ export function CommunitySection({ donations, topDonors }: CommunitySectionProps
                     {donation.campaign.title}
                   </Link>
                 </Card>
-              </li>
+              </Reveal>
             ))}
           </ul>
         </div>
@@ -54,23 +57,31 @@ export function CommunitySection({ donations, topDonors }: CommunitySectionProps
 
       {topDonors.length > 0 && (
         <div className="min-w-0">
-          <h2 className="text-3xl">Donatur teratas</h2>
-          <Card className="mt-6 gap-0 py-0">
-            <ol className="divide-y-2 divide-border">
-              {topDonors.slice(0, MAX_DONORS).map((donor, i) => (
-                <li key={donor.user_id} className="flex items-center gap-3 px-4 py-3">
-                  <Badge variant="neutral" className={cn("font-heading", RANK_COLORS[i])}>
-                    #{donor.rank_no}
-                  </Badge>
-                  <span className="min-w-0 flex-1 truncate">{donor.donor_name}</span>
-                  <span className="font-heading whitespace-nowrap">{formatRupiah(donor.total_donated)}</span>
-                </li>
-              ))}
-            </ol>
-          </Card>
-          <Link href="/leaderboard" className="mt-5 inline-block text-sm text-link">
-            Lihat leaderboard lengkap
-          </Link>
+          <Reveal as="h2" from="above" className="text-3xl">
+            Donatur teratas
+          </Reveal>
+          <Reveal from="right" className="mt-6">
+            <Card className="gap-0 py-0">
+              <ol className="divide-y-2 divide-border">
+                {topDonors.slice(0, MAX_DONORS).map((donor, i) => (
+                  <li key={donor.user_id} className="flex items-center gap-3 px-4 py-3">
+                    <Badge variant="neutral" className={cn("font-heading", RANK_COLORS[i])}>
+                      #{donor.rank_no}
+                    </Badge>
+                    <span className="min-w-0 flex-1 truncate">{donor.donor_name}</span>
+                    <span className="font-heading whitespace-nowrap">
+                      {formatRupiah(donor.total_donated)}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </Card>
+          </Reveal>
+          <Reveal from="below" className="mt-5">
+            <Link href="/leaderboard" className="inline-block text-sm text-link">
+              Lihat leaderboard lengkap
+            </Link>
+          </Reveal>
         </div>
       )}
     </section>

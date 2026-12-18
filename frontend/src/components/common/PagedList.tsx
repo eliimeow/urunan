@@ -12,7 +12,7 @@ interface PagedListProps<T> {
   className?: string;
   /** Kerangka saat data pertama dimuat; bawaannya daftar baris. */
   skeleton?: ReactNode;
-  renderItem: (item: T) => ReactNode;
+  renderItem: (item: T, index: number) => ReactNode;
 }
 
 /** Kerangka daftar berhalaman: status memuat, gagal, kosong, dan navigasi halaman. */

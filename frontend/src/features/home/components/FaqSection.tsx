@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/common/Reveal";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 const FAQS = [
@@ -18,7 +19,8 @@ const FAQS = [
   },
   {
     question: "Berapa lama batas waktu pembayarannya?",
-    answer: "24 jam sejak donasi dibuat. Setelah itu tagihannya kedaluwarsa dan Anda bisa membuat donasi baru.",
+    answer:
+      "24 jam sejak donasi dibuat. Setelah itu tagihannya kedaluwarsa dan Anda bisa membuat donasi baru.",
   },
   {
     question: "Bagaimana dana sampai ke mahasiswa?",
@@ -31,14 +33,18 @@ export function FaqSection() {
   return (
     <section className="border-t-4 border-border bg-secondary-background">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 lg:grid-cols-[1fr_2fr]">
-        <h2 className="text-3xl text-balance">Pertanyaan yang sering diajukan</h2>
+        <Reveal as="h2" from="left" className="text-3xl text-balance">
+          Pertanyaan yang sering diajukan
+        </Reveal>
         <Accordion className="space-y-4">
           {FAQS.map((faq) => (
-            <AccordionItem key={faq.question} value={faq.question}>
-              {/* ring-inset: item memotong isi yang keluar, termasuk penanda fokus */}
-              <AccordionTrigger className="gap-4 focus-visible:ring-inset">{faq.question}</AccordionTrigger>
-              <AccordionContent className="text-base leading-relaxed">{faq.answer}</AccordionContent>
-            </AccordionItem>
+            <Reveal key={faq.question} from="right">
+              <AccordionItem value={faq.question}>
+                {/* ring-inset: item memotong isi yang keluar, termasuk penanda fokus */}
+                <AccordionTrigger className="gap-4 focus-visible:ring-inset">{faq.question}</AccordionTrigger>
+                <AccordionContent className="text-base leading-relaxed">{faq.answer}</AccordionContent>
+              </AccordionItem>
+            </Reveal>
           ))}
         </Accordion>
       </div>
