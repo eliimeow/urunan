@@ -104,7 +104,7 @@ class CampaignSuspensionTest extends TestCase
         $this->suspend();
         $this->appeal()->assertCreated();
         $this->actingAsUser($this->admin);
-        $this->assertSame(1, $this->getJson('/api/admin/stats')->json('pending_appeals'));
+        $this->assertSame(1, $this->getJson('/api/admin/stats')->json('pending_campaign_appeals'));
         $this->getJson('/api/admin/campaign-appeals?status=pending')->assertJsonCount(1, 'appeals')
             ->assertJsonPath('appeals.0.suspension.campaign.title', $this->campaign->title);
 
@@ -162,7 +162,7 @@ class CampaignSuspensionTest extends TestCase
 
         // Banding yang menunggu ikut selesai dan kampanye tidak bisa diaktifkan lagi
         $this->assertSame('rejected', CampaignAppeal::firstOrFail()->status);
-        $this->assertSame(0, $this->getJson('/api/admin/stats')->json('pending_appeals'));
+        $this->assertSame(0, $this->getJson('/api/admin/stats')->json('pending_campaign_appeals'));
         $this->postJson("/api/admin/campaigns/{$this->campaign->id}/unsuspend")->assertStatus(409);
         $this->assertNull($this->ownerView()['suspension_view']);
         $this->appeal()->assertStatus(409);

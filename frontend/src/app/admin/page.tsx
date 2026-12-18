@@ -4,7 +4,7 @@ import { Banknote, Flag, GraduationCap, Megaphone, Scale, ScrollText, Users } fr
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PanelSkeleton } from "@/components/common/skeletons";
-import { PanelLayout, type PanelItem } from "@/components/layout/PanelLayout";
+import { PanelLayout, type PanelEntry } from "@/components/layout/PanelLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { AppealList } from "@/features/admin/components/AppealList";
 import { AuditLogList } from "@/features/admin/components/AuditLogList";
@@ -17,7 +17,7 @@ import { StudentReviewList } from "@/features/admin/components/StudentReviewList
 import { useAdminActions } from "@/features/admin/useAdminActions";
 import { useAuth } from "@/features/auth/AuthProvider";
 
-type AdminTab = "users" | "appeals" | "students" | "campaigns" | "disbursements" | "reports" | "audit";
+type AdminTab = "users" | "account-appeals" | "campaign-appeals" | "students" | "campaigns" | "disbursements" | "reports" | "audit";
 
 export default function AdminPage() {
   const router = useRouter();
@@ -36,15 +36,24 @@ export default function AdminPage() {
     return <PanelSkeleton />;
   }
 
-  const items: PanelItem<AdminTab>[] = [
+  const items: PanelEntry<AdminTab>[] = [
     { value: "users", label: "Kelola Pengguna", icon: Users },
-    { value: "appeals", label: "Banding Suspend", icon: Scale, count: stats?.pending_appeals },
+    {
+      label: "Banding Suspend",
+      icon: Scale,
+      items: [
+        { value: "account-appeals", label: "Akun", title: "Banding Suspend Akun", count: stats?.pending_appeals },
+        { value: "campaign-appeals", label: "Kampanye", title: "Banding Suspend Kampanye", count: stats?.pending_campaign_appeals },
+      ],
+    },
     { value: "students", label: "Verifikasi Mahasiswa", icon: GraduationCap, count: stats?.pending_students },
     { value: "campaigns", label: "Moderasi Kampanye", icon: Megaphone, count: stats?.pending_campaigns },
     { value: "disbursements", label: "Pencairan Dana", icon: Banknote, count: stats?.pending_disbursements },
     { value: "reports", label: "Laporan", icon: Flag, count: stats?.open_reports },
     { value: "audit", label: "Audit Log", icon: ScrollText },
   ];
+
+  const active = items.flatMap((item) => ("items" in item ? item.items : [item])).find((item) => item.value === tab);
 
   return (
     <PanelLayout
@@ -60,9 +69,10 @@ export default function AdminPage() {
 
       <Card className="mt-6">
         <CardContent>
-          <h2 className="mb-4 text-xl">{items.find((item) => item.value === tab)?.label}</h2>
+          <h2 className="mb-4 text-xl">{active?.title ?? active?.label}</h2>
           {tab === "users" && <UserManagementList perform={perform} currentUserId={user.id} />}
-          {tab === "appeals" && <AppealList perform={perform} />}
+          {tab === "account-appeals" && <AppealList kind="account" perform={perform} />}
+          {tab === "campaign-appeals" && <AppealList kind="campaign" perform={perform} />}
           {tab === "students" && <StudentReviewList perform={perform} />}
           {tab === "campaigns" && <CampaignModerationList perform={perform} onStatsChanged={reloadStats} />}
           {tab === "disbursements" && <DisbursementList perform={perform} />}

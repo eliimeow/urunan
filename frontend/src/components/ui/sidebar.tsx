@@ -499,21 +499,22 @@ const sidebarMenuButtonVariants = cva(
   },
 )
 
-function SidebarMenuButton({
-  render,
-  isActive = false,
-  size = "default",
-  tooltip,
-  className,
-  ...props
-}: useRender.ComponentProps<"button"> & {
-  isActive?: boolean
-  tooltip?: string | React.ComponentProps<typeof TooltipContent>
-} & VariantProps<typeof sidebarMenuButtonVariants>) {
+// forwardRef diperlukan di React 18 agar bisa menjadi pemicu collapsible
+const SidebarMenuButton = React.forwardRef<
+  HTMLButtonElement,
+  Omit<useRender.ComponentProps<"button">, "ref"> & {
+    isActive?: boolean
+    tooltip?: string | React.ComponentProps<typeof TooltipContent>
+  } & VariantProps<typeof sidebarMenuButtonVariants>
+>(function SidebarMenuButton(
+  { render, isActive = false, size = "default", tooltip, className, ...props },
+  ref,
+) {
   const { isMobile, state } = useSidebar()
 
   const button = useRender({
     defaultTagName: "button",
+    ref,
     // When a tooltip is present, the button doubles as the tooltip trigger.
     render: tooltip ? <TooltipTrigger render={render} /> : render,
     props: mergeProps<"button">(
@@ -551,7 +552,7 @@ function SidebarMenuButton({
       />
     </Tooltip>
   )
-}
+})
 
 function SidebarMenuAction({
   className,

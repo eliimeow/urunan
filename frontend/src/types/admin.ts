@@ -62,7 +62,9 @@ export interface AdminStats {
   active_campaigns: number;
   pending_disbursements: number;
   open_reports: number;
+  /** Banding suspend akun. */
   pending_appeals: number;
+  pending_campaign_appeals: number;
   total_donations_paid: number;
 }
 

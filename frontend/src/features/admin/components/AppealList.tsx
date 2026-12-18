@@ -1,7 +1,6 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { confirmAction } from "@/components/common/ConfirmDialog";
 import { PagedList } from "@/components/common/PagedList";
-import { Tabs } from "@/components/common/Tabs";
 import { toast } from "@/components/ui/toast";
 import { usePagedList } from "@/hooks/usePagedList";
 import { formatDateTime } from "@/lib/format";
@@ -43,28 +42,16 @@ const KINDS: Record<AppealKind, KindConfig> = {
   },
 };
 
-const KIND_ITEMS: { value: AppealKind; label: string }[] = [
-  { value: "account", label: "Akun" },
-  { value: "campaign", label: "Kampanye" },
-];
-
 const TABS: QueueTab[] = [
   { value: "pending", label: "Menunggu", statuses: "pending", empty: "Tidak ada banding yang menunggu." },
   { value: "history", label: "Riwayat", statuses: "approved,rejected,permanent", empty: "Belum ada banding yang diputuskan." },
 ];
 
-export function AppealList({ perform }: { perform: PerformAction }) {
-  const [kind, setKind] = useState<AppealKind>("account");
-
+export function AppealList({ kind, perform }: { kind: AppealKind; perform: PerformAction }) {
   return (
-    <div>
-      <div className="mb-4">
-        <Tabs items={KIND_ITEMS} value={kind} onChange={setKind} />
-      </div>
-      <QueueTabs key={kind} tabs={TABS}>
-        {(tab) => <AppealRows kind={kind} perform={perform} statuses={tab.statuses} empty={tab.empty} />}
-      </QueueTabs>
-    </div>
+    <QueueTabs key={kind} tabs={TABS}>
+      {(tab) => <AppealRows kind={kind} perform={perform} statuses={tab.statuses} empty={tab.empty} />}
+    </QueueTabs>
   );
 }
 

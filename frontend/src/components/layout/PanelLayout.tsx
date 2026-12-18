@@ -1,10 +1,11 @@
-import type { LucideIcon } from "lucide-react";
+import { ChevronRight, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Hint } from "@/components/common/Hint";
 import { getNavLinks } from "@/components/layout/nav-links";
 import { UserAvatar } from "@/components/common/UserAvatar";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Sidebar,
   SidebarContent,
@@ -16,24 +17,42 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarProvider,
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { cn } from "@/lib/utils";
 import type { User } from "@/types";
 
-export interface PanelItem<T extends string> {
+interface PanelLink<T extends string> {
   value: T;
   label: string;
-  icon: LucideIcon;
+  /** Judul halaman bila perlu lebih lengkap dari label menunya. */
+  title?: string;
   /** Jumlah yang perlu ditindaklanjuti; tidak tampil bila 0. */
   count?: number;
 }
 
+export interface PanelItem<T extends string> extends PanelLink<T> {
+  icon: LucideIcon;
+}
+
+/** Menu induk yang bisa dibuka-tutup; hanya submenunya yang membuka halaman. */
+interface PanelGroup<T extends string> {
+  label: string;
+  icon: LucideIcon;
+  items: PanelLink<T>[];
+}
+
+export type PanelEntry<T extends string> = PanelItem<T> | PanelGroup<T>;
+
 interface PanelSidebarProps<T extends string> {
   user: User;
   label: string;
-  items: PanelItem<T>[];
+  items: PanelEntry<T>[];
   value: T;
   onChange: (value: T) => void;
 }
@@ -43,6 +62,8 @@ interface PanelLayoutProps<T extends string> extends PanelSidebarProps<T> {
   description: ReactNode;
   children: ReactNode;
 }
+
+const BADGE_CLASS = "border-2 border-border bg-warning font-heading";
 
 /** Tinggi navbar, supaya sidebar menempel tepat di bawahnya. */
 const PANEL_STYLE = { "--navbar-height": "68px", "--sidebar-width-icon": "3.25rem" } as CSSProperties;
@@ -94,7 +115,9 @@ function PanelSidebar<T extends string>({ user, label, items, value, onChange }:
           <SidebarGroupLabel>{label}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu className="gap-2">
-              {items.map((item) => (
+              {items.map((item) => "items" in item ? (
+                <PanelSubmenu key={item.label} group={item} value={value} onSelect={select} />
+              ) : (
                 <SidebarMenuItem key={item.value}>
                   <SidebarMenuButton
                     isActive={item.value === value}
@@ -107,9 +130,7 @@ function PanelSidebar<T extends string>({ user, label, items, value, onChange }:
                     <span>{item.label}</span>
                   </SidebarMenuButton>
                   {Boolean(item.count) && (
-                    <SidebarMenuBadge className="top-2.5! right-2 border-2 border-border bg-warning font-heading">
-                      {item.count}
-                    </SidebarMenuBadge>
+                    <SidebarMenuBadge className={cn(BADGE_CLASS, "top-2.5! right-2")}>{item.count}</SidebarMenuBadge>
                   )}
                 </SidebarMenuItem>
               ))}
@@ -156,5 +177,73 @@ function PanelSidebar<T extends string>({ user, label, items, value, onChange }:
         </Hint>
       </SidebarFooter>
     </Sidebar>
+  );
+}
+
+interface PanelSubmenuProps<T extends string> {
+  group: PanelGroup<T>;
+  value: T;
+  onSelect: (value: T) => void;
+}
+
+/** Menu bertingkat dari neobrutalism-components: Collapsible + SidebarMenuSub. */
+function PanelSubmenu<T extends string>({ group, value, onSelect }: PanelSubmenuProps<T>) {
+  const { state, isMobile, setOpen } = useSidebar();
+  const containsActive = group.items.some((item) => item.value === value);
+  const [expanded, setExpanded] = useState(containsActive);
+  const total = group.items.reduce((sum, item) => sum + (item.count ?? 0), 0);
+  // Sidebar yang diciutkan hanya menampilkan ikon, jadi submenunya tidak terlihat
+  const iconOnly = state === "collapsed" && !isMobile;
+  const visible = expanded && !iconOnly;
+
+  function handleOpenChange(next: boolean) {
+    if (iconOnly) {
+      setOpen(true);
+      setExpanded(true);
+    } else {
+      setExpanded(next);
+    }
+  }
+
+  return (
+    <Collapsible open={visible} onOpenChange={handleOpenChange} render={<SidebarMenuItem />}>
+      <CollapsibleTrigger
+        render={
+          <SidebarMenuButton
+            // Saat terbuka, submenu yang dipilih sudah disorot
+            isActive={containsActive && !visible}
+            tooltip={total ? `${group.label} (${total})` : group.label}
+            className="h-10"
+          />
+        }
+      >
+        <group.icon />
+        <span>{group.label}</span>
+        <ChevronRight className={cn("ml-auto transition-transform group-data-[collapsible=icon]:hidden", visible && "rotate-90")} />
+      </CollapsibleTrigger>
+      {total > 0 && !visible && <SidebarMenuBadge className={cn(BADGE_CLASS, "top-2.5! right-8")}>{total}</SidebarMenuBadge>}
+      <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none">
+        <SidebarMenuSub className="mt-2">
+          {group.items.map((item) => (
+            <SidebarMenuSubItem key={item.value}>
+              <SidebarMenuSubButton
+                render={<button type="button" />}
+                isActive={item.value === value}
+                aria-current={item.value === value ? "true" : undefined}
+                onClick={() => onSelect(item.value)}
+                className="h-9 w-full text-left"
+              >
+                <span className="flex-1">{item.label}</span>
+                {Boolean(item.count) && (
+                  <span className={cn(BADGE_CLASS, "flex h-5 min-w-5 items-center justify-center rounded-base px-1 text-xs")}>
+                    {item.count}
+                  </span>
+                )}
+              </SidebarMenuSubButton>
+            </SidebarMenuSubItem>
+          ))}
+        </SidebarMenuSub>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
