@@ -1,4 +1,5 @@
 import { FormEvent, useState } from "react";
+import { DatePicker } from "@/components/common/DatePicker";
 import { Field, ImageField, SubmitButton, TextField } from "@/components/common/form";
 import { Card, CardContent } from "@/components/ui/card";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -12,6 +13,14 @@ interface CreateCampaignFormProps {
   onCreated: () => Promise<void>;
 }
 
+/** Batas waktu harus setelah hari ini (aturan yang sama di backend: `after:today`). */
+function tomorrow(): Date {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  date.setDate(date.getDate() + 1);
+  return date;
+}
+
 export function CreateCampaignForm({ categories, onCreated }: CreateCampaignFormProps) {
   const [selectedCategory, setSelectedCategory] = useState("");
   const [title, setTitle] = useState("");
@@ -19,6 +28,7 @@ export function CreateCampaignForm({ categories, onCreated }: CreateCampaignForm
   const [story, setStory] = useState("");
   const [targetAmount, setTargetAmount] = useState("1000000");
   const [deadline, setDeadline] = useState("");
+  const [deadlineError, setDeadlineError] = useState<string>();
   const [cover, setCover] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const { alert, run } = useActionAlert();
@@ -28,6 +38,11 @@ export function CreateCampaignForm({ categories, onCreated }: CreateCampaignForm
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!deadline) {
+      setDeadlineError("Pilih batas waktu kampanye.");
+      return;
+    }
+    setDeadlineError(undefined);
     setSubmitting(true);
     const created = await run(
       () =>
@@ -103,7 +118,7 @@ export function CreateCampaignForm({ categories, onCreated }: CreateCampaignForm
               onChange={(e) => setStory(e.target.value)}
             />
           </Field>
-          <TextField label="Batas Waktu" type="date" required value={deadline} onChange={setDeadline} />
+          <DatePicker label="Batas Waktu" value={deadline} onChange={setDeadline} minDate={tomorrow()} error={deadlineError} />
           <ImageField label="Gambar Sampul" onChange={setCover} />
           <SubmitButton loading={submitting}>Ajukan Kampanye</SubmitButton>
         </form>
