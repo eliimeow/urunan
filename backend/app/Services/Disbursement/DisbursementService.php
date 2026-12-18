@@ -72,6 +72,49 @@ class DisbursementService
         return $campaign;
     }
 
+    /**
+     * Riwayat penarikan dari semua kampanye milik pengguna, terbaru dulu. Nomor rekening tidak ikut.
+     *
+     * @param  string[]|null  $statuses
+     */
+    public function historyOf(User $user, ?array $statuses): LengthAwarePaginator
+    {
+        return $this->ownedBy($user)
+            ->select('id', 'campaign_id', 'amount', 'platform_fee', 'bank_name', 'account_holder', 'status', 'proof_path', 'note', 'processed_at', 'created_at')
+            ->with('campaign:id,title,slug')
+            ->when($statuses !== null, fn ($query) => $query->whereIn('status', $statuses))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(self::PER_PAGE);
+    }
+
+    /**
+     * Jumlah dan total nominal penarikan pengguna per status.
+     *
+     * @return array<string, array{count: int, amount: int}>
+     */
+    public function summaryOf(User $user): array
+    {
+        $rows = $this->ownedBy($user)
+            ->groupBy('status')
+            ->selectRaw('status, COUNT(*) as total_count, SUM(amount) as total_amount')
+            ->toBase()
+            ->get()
+            ->keyBy('status');
+
+        return collect([Disbursement::STATUS_PENDING, Disbursement::STATUS_PROCESSED, Disbursement::STATUS_FAILED])
+            ->mapWithKeys(fn (string $status) => [$status => [
+                'count' => (int) ($rows[$status]->total_count ?? 0),
+                'amount' => (int) ($rows[$status]->total_amount ?? 0),
+            ]])
+            ->all();
+    }
+
+    private function ownedBy(User $user): Builder
+    {
+        return Disbursement::whereHas('campaign', fn ($query) => $query->where('user_id', $user->id));
+    }
+
     /** @param  string[]|null  $statuses */
     public function list(?array $statuses, ?string $bank = null, ?string $search = null): LengthAwarePaginator
     {

@@ -121,6 +121,17 @@
   }
 }
 
+/* Pita donasi di beranda: isinya digandakan, jadi geser 50% terlihat menyambung */
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@utility animate-marquee {
+  animation: marquee 50s linear infinite;
+}
+
 /* Kotak-kotak tipis di belakang hero */
 @utility bg-grid {
   background-image:

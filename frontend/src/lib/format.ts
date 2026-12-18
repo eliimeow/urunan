@@ -40,3 +40,13 @@ export function formatDateTime(dateStr: string | null | undefined, withSeconds =
     second: withSeconds ? "2-digit" : undefined,
   });
 }
+
+/** Waktu relatif, misalnya "5 menit yang lalu". Lebih dari seminggu ditulis sebagai tanggal. */
+export function formatTimeAgo(dateStr: string): string {
+  const minutes = Math.floor((Date.now() - new Date(dateStr).getTime()) / 60_000);
+  if (minutes < 1) return "Baru saja";
+  if (minutes < 60) return `${minutes} menit yang lalu`;
+  if (minutes < 60 * 24) return `${Math.floor(minutes / 60)} jam yang lalu`;
+  if (minutes < 60 * 24 * 7) return `${Math.floor(minutes / (60 * 24))} hari yang lalu`;
+  return formatDate(dateStr);
+}

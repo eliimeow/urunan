@@ -10,7 +10,8 @@ Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Larav
 ## Fitur Utama
 - **Donatur**: login (email atau Google), donasi lewat Midtrans, leaderboard donatur.
 - **Mahasiswa**: pengajuan verifikasi (KTM + selfie), membuat kampanye, galeri, kabar terbaru, dokumen pendukung, dan permintaan pencairan dana.
-  - **Kelola kampanye** (`/dashboard/campaigns/{id}`): grafik jumlah donasi dan donatur, donatur tertinggi, daftar donatur, foto, bukti, catatan, dan pencairan. Donasi anonim dihitung sebagai satu orang dan tidak masuk peringkat.
+  - **Kelola kampanye** (`/dashboard/campaigns/{id}`): grafik jumlah donasi dan donatur, donatur tertinggi, daftar donatur, foto, bukti, catatan, pencairan, dan riwayat penarikan kampanye itu. Donasi anonim dihitung sebagai satu orang dan tidak masuk peringkat.
+  - **Riwayat Penarikan** (`/dashboard?tab=withdrawals`): penarikan dari semua kampanye milik pengguna, dengan total dan filter per status.
 - **Admin Panel** (`/admin`):
   - **Kelola Pengguna**: tambah, ubah, cari/filter, dan hapus pengguna.
   - **Suspend & Banding**: suspend dengan tag dan pesan, serta peninjauan banding (lihat di bawah).

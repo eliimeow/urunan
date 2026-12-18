@@ -8,11 +8,13 @@ use App\Http\Controllers\Api\Campaign\CampaignImageController;
 use App\Http\Controllers\Api\Campaign\CampaignUpdateController;
 use App\Http\Controllers\Api\Campaign\CategoryController;
 use App\Http\Controllers\Api\Campaign\FundraiserController;
+use App\Http\Controllers\Api\Campaign\HomeController;
 use App\Http\Controllers\Api\Campaign\MyCampaignController;
 use App\Http\Controllers\Api\Campaign\ReportController;
 use Illuminate\Support\Facades\Route;
 
 // Publik
+Route::get('/home', HomeController::class);
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/campaigns', [CampaignController::class, 'index']);
 Route::get('/campaigns/{slug}', [CampaignController::class, 'show']);

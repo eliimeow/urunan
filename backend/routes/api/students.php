@@ -9,6 +9,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/student/profile', [StudentProfileController::class, 'show']);
     Route::post('/student/profile', [StudentProfileController::class, 'submit']);
 
-    Route::middleware('role:student,admin')
-        ->post('/campaigns/{campaign}/disbursements', [DisbursementController::class, 'store']);
+    Route::middleware('role:student,admin')->group(function () {
+        Route::get('/my/disbursements', [DisbursementController::class, 'index']);
+        Route::get('/my/disbursements/summary', [DisbursementController::class, 'summary']);
+        Route::post('/campaigns/{campaign}/disbursements', [DisbursementController::class, 'store']);
+    });
 });

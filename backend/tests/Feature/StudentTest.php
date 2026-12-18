@@ -92,6 +92,39 @@ class StudentTest extends TestCase
         $this->postJson($url, ['amount' => 100000])->assertCreated();
     }
 
+    public function test_disbursement_history_covers_all_own_campaigns_only(): void
+    {
+        $owner = $this->verifiedStudent();
+        $other = $this->verifiedStudent();
+        $make = fn ($user, string $title, string $status, int $amount) => Disbursement::create([
+            'campaign_id' => $this->makeCampaign($user, ['title' => $title])->id, 'amount' => $amount, 'status' => $status,
+            'bank_name' => 'BCA', 'account_number' => '1234567890', 'account_holder' => 'Budi',
+        ]);
+        $make($owner, 'Obat', 'processed', 20000);
+        $make($owner, 'Kos', 'pending', 30000);
+        $make($owner, 'UKT', 'processed', 50000);
+        $make($other, 'Orang lain', 'processed', 99000);
+        $titles = fn (string $query = '') => array_column(array_column(
+            $this->getJson("/api/my/disbursements{$query}")->assertOk()->json('data'), 'campaign'), 'title');
+
+        $this->getJson('/api/my/disbursements')->assertUnauthorized();
+        $this->actingAsUser($owner);
+        $this->assertSame(['UKT', 'Kos', 'Obat'], $titles());
+        $this->assertSame(['UKT', 'Obat'], $titles('?status=processed'));
+        $this->getJson('/api/my/disbursements')->assertJsonMissingPath('data.0.account_number');
+        $this->getJson('/api/my/disbursements/summary')->assertOk()->assertExactJson(['summary' => [
+            'pending' => ['count' => 1, 'amount' => 30000],
+            'processed' => ['count' => 2, 'amount' => 70000],
+            'failed' => ['count' => 0, 'amount' => 0],
+        ]]);
+
+        // Admin pun hanya melihat miliknya sendiri di sini
+        $this->actingAsRole('admin');
+        $this->assertSame([], $titles());
+        $this->actingAsRole('donor');
+        $this->getJson('/api/my/disbursements')->assertForbidden();
+    }
+
     public function test_request_disbursement_guards(): void
     {
         $owner = $this->verifiedStudent();

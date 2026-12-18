@@ -12,6 +12,7 @@ import { CampaignHistory } from "@/features/campaigns/components/CampaignHistory
 import { MyCampaigns } from "@/features/campaigns/components/MyCampaigns";
 import { canManageCampaigns, dashboardHref, dashboardItems, parseDashboardTab } from "@/features/dashboard/nav";
 import { useDashboardData } from "@/features/dashboard/useDashboardData";
+import { MyDisbursementHistory } from "@/features/disbursements/components/MyDisbursementHistory";
 import { DonationHistory } from "@/features/donations/components/DonationHistory";
 import { StudentVerificationForm } from "@/features/students/components/StudentVerificationForm";
 
@@ -86,6 +87,7 @@ function Dashboard() {
         )}
       </div>
       {tab === "history" && !failed && (loading ? <CampaignGridSkeleton count={3} /> : <CampaignHistory campaigns={campaigns} />)}
+      {tab === "withdrawals" && <MyDisbursementHistory />}
       {isCampaigner && (
         <div hidden={tab !== "campaigns"}>
           {failed ? null : loading ? (

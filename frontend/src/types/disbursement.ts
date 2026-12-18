@@ -19,3 +19,11 @@ export interface Disbursement {
     user?: { id: number; name: string; email: string };
   };
 }
+
+/** Jumlah dan total nominal penarikan per status. */
+export type DisbursementSummary = Record<Disbursement["status"], { count: number; amount: number }>;
+
+/** Penarikan di riwayat semua kampanye, dengan asal kampanyenya. */
+export interface MyDisbursement extends Omit<Disbursement, "campaign"> {
+  campaign: { id: number; title: string; slug: string };
+}

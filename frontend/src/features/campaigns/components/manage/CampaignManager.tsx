@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
-import { StatusBadge } from "@/components/common/StatusBadge";
 import { Tabs, type TabItem } from "@/components/common/Tabs";
 import { Card, CardContent } from "@/components/ui/card";
+import { CampaignDisbursementHistory } from "@/features/disbursements/components/CampaignDisbursementHistory";
 import { useActionAlert } from "@/hooks/useActionAlert";
-import { formatDate, formatRupiah } from "@/lib/format";
-import type { Disbursement, ManagedCampaign } from "@/types";
+import { formatRupiah } from "@/lib/format";
+import type { ManagedCampaign } from "@/types";
 import { CampaignImagesForm } from "../CampaignImagesForm";
 import { CampaignUpdateForm } from "../CampaignUpdateForm";
 import { DisbursementForm } from "../DisbursementForm";
@@ -15,7 +15,7 @@ import { CampaignStatusNotice } from "./CampaignStatusNotice";
 import { DocumentList } from "./DocumentList";
 import { UpdateList } from "./UpdateList";
 
-type ManageTab = "overview" | "donors" | "images" | "documents" | "updates" | "disbursements";
+type ManageTab = "overview" | "donors" | "images" | "documents" | "updates" | "disbursements" | "withdrawals";
 
 interface CampaignManagerProps {
   campaign: ManagedCampaign;
@@ -23,7 +23,7 @@ interface CampaignManagerProps {
   onChanged: () => Promise<void>;
 }
 
-/** Dashboard satu kampanye: statistik, donatur, foto, bukti, catatan, dan pencairan. */
+/** Dashboard satu kampanye: statistik, donatur, foto, bukti, catatan, pencairan, dan riwayat penarikan. */
 export function CampaignManager({ campaign, isOwner, onChanged }: CampaignManagerProps) {
   const [tab, setTab] = useState<ManageTab>("overview");
   const { alert, run } = useActionAlert();
@@ -37,6 +37,7 @@ export function CampaignManager({ campaign, isOwner, onChanged }: CampaignManage
     { value: "documents", label: `Bukti (${campaign.documents.length})` },
     { value: "updates", label: `Catatan (${campaign.updates.length})` },
     { value: "disbursements", label: "Pencairan" },
+    { value: "withdrawals", label: `Riwayat Penarikan (${campaign.disbursements.length})` },
   ];
 
   return (
@@ -71,8 +72,8 @@ export function CampaignManager({ campaign, isOwner, onChanged }: CampaignManage
           Saldo yang bisa dicairkan: <span className="font-heading">{formatRupiah(campaign.available_balance)}</span>
         </p>
         {isOwner && !suspended && <DisbursementForm {...actionProps} />}
-        <DisbursementList disbursements={campaign.disbursements} />
       </Panel>
+      {tab === "withdrawals" && <CampaignDisbursementHistory disbursements={campaign.disbursements} />}
     </div>
   );
 }
@@ -84,26 +85,5 @@ function Panel({ active, children }: { active: boolean; children: ReactNode }) {
         <CardContent className="space-y-6">{children}</CardContent>
       </Card>
     </div>
-  );
-}
-
-function DisbursementList({ disbursements }: { disbursements: Disbursement[] }) {
-  if (disbursements.length === 0) return <p className="text-sm">Belum ada pengajuan pencairan.</p>;
-
-  return (
-    <ul className="space-y-3">
-      {disbursements.map((item) => (
-        <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-base border-2 border-border bg-background p-3">
-          <div className="min-w-0">
-            <p className="font-heading">{formatRupiah(item.amount)}</p>
-            <p className="text-xs">
-              {item.bank_name} a.n. {item.account_holder} • {formatDate(item.created_at)}
-            </p>
-            {item.note && <p className="mt-1 text-sm break-words">{item.note}</p>}
-          </div>
-          <StatusBadge status={item.status} />
-        </li>
-      ))}
-    </ul>
   );
 }

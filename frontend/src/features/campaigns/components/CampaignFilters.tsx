@@ -1,6 +1,8 @@
+import { LayoutGrid } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Category } from "@/types";
+import { categoryIcon } from "../category-icon";
 
 interface CampaignFiltersProps {
   categories: Category[];
@@ -18,12 +20,12 @@ export function CampaignFilters({
   onSearchChange,
 }: CampaignFiltersProps) {
   const items = [
-    { value: "", label: "Semua Kategori" },
-    ...categories.map((cat) => ({ value: cat.slug, label: cat.name })),
+    { value: "", label: "Semua Kategori", icon: LayoutGrid },
+    ...categories.map((cat) => ({ value: cat.slug, label: cat.name, icon: categoryIcon(cat) })),
   ];
 
   return (
-    <div id="kampanye" className="mt-10 scroll-mt-24 space-y-4">
+    <div className="space-y-4">
       <Input
         type="search"
         aria-label="Cari kampanye"
@@ -37,7 +39,7 @@ export function CampaignFilters({
         {items.map((item) => (
           <Button
             key={item.value}
-            size="xs"
+            size="sm"
             variant="noShadow"
             aria-pressed={item.value === category}
             onClick={() => onCategoryChange(item.value)}
@@ -47,6 +49,7 @@ export function CampaignFilters({
                 : "bg-secondary-background hover:bg-background"
             }
           >
+            <item.icon aria-hidden="true" />
             {item.label}
           </Button>
         ))}

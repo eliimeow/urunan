@@ -4,11 +4,10 @@ import { Hint } from "@/components/common/Hint";
 import { ProgressBar } from "@/components/common/ProgressBar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { resolveAssetUrl } from "@/lib/assets";
 import { daysRemaining, formatRupiah } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import type { Campaign } from "@/types";
-import { coverColor, fundingPercent } from "../utils";
+import { fundingPercent } from "../utils";
+import { CampaignCover } from "./CampaignCover";
 
 interface CampaignCardProps {
   campaign: Campaign;
@@ -19,7 +18,6 @@ interface CampaignCardProps {
 }
 
 export function CampaignCard({ campaign, manageHref, badge }: CampaignCardProps) {
-  const coverUrl = resolveAssetUrl(campaign.cover_image);
   const percent = fundingPercent(campaign);
   const daysLeft = daysRemaining(campaign.deadline_at);
 
@@ -31,16 +29,8 @@ export function CampaignCard({ campaign, manageHref, badge }: CampaignCardProps)
       className="group rounded-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
     >
       <Card className="h-full gap-0 overflow-hidden py-0 transition-all group-hover:translate-x-boxShadowX group-hover:translate-y-boxShadowY group-hover:shadow-none">
-        <div className={cn("relative h-44 w-full border-b-2 border-border", coverColor(campaign))}>
-          {coverUrl ? (
-            <img src={coverUrl} alt={campaign.title} className="h-full w-full object-cover" />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center px-4 pt-8 text-center">
-              <p className="line-clamp-2 text-xl font-heading">
-                {campaign.user?.student_profile?.university ?? "Kampus Indonesia"}
-              </p>
-            </div>
-          )}
+        <div className="relative">
+          <CampaignCover campaign={campaign} className="h-44" />
           <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
             {badge}
             {campaign.category && <Badge variant="neutral">{campaign.category.name}</Badge>}

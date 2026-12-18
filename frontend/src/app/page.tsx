@@ -1,48 +1,36 @@
 "use client";
 
-import Link from "next/link";
+import { useCallback } from "react";
 import { PaymentChannels } from "@/components/layout/PaymentChannels";
-import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { CampaignFilters } from "@/features/campaigns/components/CampaignFilters";
 import { CampaignGrid } from "@/features/campaigns/components/CampaignGrid";
 import { useCampaignBrowser } from "@/features/campaigns/useCampaignBrowser";
-import { cn } from "@/lib/utils";
+import { getLeaderboard } from "@/features/donations/api";
+import { getHome } from "@/features/home/api";
+import { CommunitySection } from "@/features/home/components/CommunitySection";
+import { DonationTicker } from "@/features/home/components/DonationTicker";
+import { FaqSection } from "@/features/home/components/FaqSection";
+import { HeroSection } from "@/features/home/components/HeroSection";
+import { HowItWorks } from "@/features/home/components/HowItWorks";
+import { ImpactStats } from "@/features/home/components/ImpactStats";
+import { useLoad } from "@/hooks/useLoad";
 
 export default function HomePage() {
   const { categories, category, setCategory, search, setSearch, list } = useCampaignBrowser();
+  // Bagian pelengkap: bila gagal dimuat cukup disembunyikan, daftar kampanye tetap tampil
+  const home = useLoad(getHome);
+  const leaderboard = useLoad(useCallback(() => getLeaderboard("all"), []));
+  const recentDonations = home.data?.recent_donations ?? [];
 
   return (
     <div>
-      {/* Hero */}
-      <section className="border-b-4 border-border bg-main bg-grid">
-        <div className="mx-auto max-w-6xl px-4 py-12 md:py-16">
-          <div className="max-w-3xl">
-            <Badge className="bg-warning text-sm">Gotong Royong Mahasiswa Indonesia</Badge>
-            <h1 className="mt-4 text-4xl tracking-tight text-balance md:text-6xl">
-              Bantu Mahasiswa Bertahan &amp; Terus Kuliah
-            </h1>
-            <p className="mt-5 max-w-2xl text-base leading-relaxed md:text-lg">
-              Urunan menghubungkan mahasiswa yang menghadapi kondisi darurat — makanan harian,
-              pengobatan, hingga kebutuhan mendadak — dengan para donatur secara aman dan
-              transparan.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-4">
-              <a
-                href="#kampanye"
-                className={cn(buttonVariants({ size: "lg" }), "bg-warning")}
-              >
-                Mulai Berdonasi
-              </a>
-              <Link
-                href="/dashboard"
-                className={buttonVariants({ variant: "neutral", size: "lg" })}
-              >
-                Galang Dana Mahasiswa
-              </Link>
-            </div>
-          </div>
+      <HeroSection spotlight={home.data?.spotlight ?? []} loading={home.loading} />
+      <DonationTicker donations={recentDonations} />
+      {(home.loading || home.data) && <ImpactStats stats={home.data?.stats} />}
 
+      <section id="kampanye" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-14">
+        <h2 className="text-3xl">Siapa yang ingin Anda bantu?</h2>
+        <div className="mt-6 mb-8">
           <CampaignFilters
             categories={categories}
             category={category}
@@ -51,20 +39,12 @@ export default function HomePage() {
             onSearchChange={setSearch}
           />
         </div>
-      </section>
-
-      {/* Campaign Grid */}
-      <section className="mx-auto max-w-6xl px-4 py-10">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-2xl">Kampanye Aktif</h2>
-          <Link href="/leaderboard" className="text-sm text-link">
-            Lihat Leaderboard Donatur &rarr;
-          </Link>
-        </div>
-
         <CampaignGrid list={list} />
       </section>
 
+      <HowItWorks />
+      <CommunitySection donations={recentDonations} topDonors={leaderboard.data ?? []} />
+      <FaqSection />
       <PaymentChannels />
     </div>
   );
