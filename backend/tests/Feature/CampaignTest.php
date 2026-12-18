@@ -247,7 +247,7 @@ class CampaignTest extends TestCase
         $this->postJson('/api/campaigns', $this->payload(['submit_for_review' => false]))->assertCreated()
             ->assertJsonPath('campaign.status', 'draft')->assertJsonPath('campaign.cover_image', null);
         $this->getJson('/api/my/campaigns')->assertOk()->assertJsonCount(2, 'campaigns')
-            ->assertJsonStructure(['campaigns' => [['category', 'documents', 'disbursements']]]);
+            ->assertJsonStructure(['campaigns' => [['category', 'user' => ['student_profile']]]]);
     }
 
     public function test_update_checks_owner_and_resubmits_rejected_campaign(): void

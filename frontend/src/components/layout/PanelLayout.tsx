@@ -1,7 +1,7 @@
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Hint } from "@/components/common/Hint";
 import { getNavLinks } from "@/components/layout/nav-links";
 import { UserAvatar } from "@/components/common/UserAvatar";
@@ -191,6 +191,12 @@ function PanelSubmenu<T extends string>({ group, value, onSelect }: PanelSubmenu
   const { state, isMobile, setOpen } = useSidebar();
   const containsActive = group.items.some((item) => item.value === value);
   const [expanded, setExpanded] = useState(containsActive);
+
+  // Submenu yang dipilih bisa baru ada setelah datanya selesai dimuat
+  useEffect(() => {
+    if (containsActive) setExpanded(true);
+  }, [containsActive]);
+
   const total = group.items.reduce((sum, item) => sum + (item.count ?? 0), 0);
   // Sidebar yang diciutkan hanya menampilkan ikon, jadi submenunya tidak terlihat
   const iconOnly = state === "collapsed" && !isMobile;
@@ -231,9 +237,10 @@ function PanelSubmenu<T extends string>({ group, value, onSelect }: PanelSubmenu
                 isActive={item.value === value}
                 aria-current={item.value === value ? "true" : undefined}
                 onClick={() => onSelect(item.value)}
+                title={item.label}
                 className="h-9 w-full text-left"
               >
-                <span className="flex-1">{item.label}</span>
+                <span className="min-w-0 flex-1 truncate">{item.label}</span>
                 {Boolean(item.count) && (
                   <span className={cn(BADGE_CLASS, "flex h-5 min-w-5 items-center justify-center rounded-base px-1 text-xs")}>
                     {item.count}

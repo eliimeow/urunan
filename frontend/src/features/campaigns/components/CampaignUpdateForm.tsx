@@ -14,7 +14,7 @@ export function CampaignUpdateForm({ campaignId, run, onSuccess }: CampaignActio
   async function handleSubmit() {
     const published = await run(
       () => addCampaignUpdate(campaignId, { title, content, image }),
-      "Gagal menambah kabar terbaru."
+      "Gagal menambah catatan."
     );
     if (!published) return;
 
@@ -27,13 +27,14 @@ export function CampaignUpdateForm({ campaignId, run, onSuccess }: CampaignActio
 
   return (
     <ManagePanelForm
-      title="Kabar Terbaru"
-      submitLabel="Publikasikan Update"
+      title="Tulis Catatan Perkembangan"
+      submitLabel="Publikasikan Catatan"
       onSubmit={handleSubmit}
     >
       <Input
         required
-        placeholder="Judul kabar"
+        placeholder="Judul catatan"
+        maxLength={160}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
       />
@@ -48,7 +49,7 @@ export function CampaignUpdateForm({ campaignId, run, onSuccess }: CampaignActio
       <FileInput
         key={inputKey}
         accept="image/*"
-        aria-label="Gambar kabar (opsional)"
+        aria-label="Gambar catatan (opsional)"
         onChange={setImage}
       />
     </ManagePanelForm>

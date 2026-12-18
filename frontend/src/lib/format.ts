@@ -10,6 +10,11 @@ export function formatNumber(value: number): string {
   return new Intl.NumberFormat("id-ID").format(value || 0);
 }
 
+/** Angka singkat untuk sumbu grafik, misalnya "500 rb" atau "1,05 jt". */
+export function formatCompact(value: number): string {
+  return new Intl.NumberFormat("id-ID", { notation: "compact", maximumFractionDigits: 2 }).format(value);
+}
+
 export function formatDate(dateStr: string | null | undefined): string {
   if (!dateStr) return "-";
   return new Date(dateStr).toLocaleDateString("id-ID", {

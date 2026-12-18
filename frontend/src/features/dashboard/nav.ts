@@ -1,0 +1,50 @@
+import { GraduationCap, HandHeart, Megaphone } from "lucide-react";
+import type { PanelEntry } from "@/components/layout/PanelLayout";
+import { historyStatus } from "@/features/campaigns/utils";
+import type { Campaign, User } from "@/types";
+
+const TABS = ["donations", "kyc", "campaigns", "history"] as const;
+
+export type DashboardTab = (typeof TABS)[number];
+export type DashboardNavValue = DashboardTab | `campaign-${number}`;
+
+export function canManageCampaigns(user: User): boolean {
+  return user.role === "student" || user.role === "admin";
+}
+
+/** Tab dari `?tab=` di URL; nilai yang tidak dikenal atau tidak boleh dibuka kembali ke tab pertama. */
+export function parseDashboardTab(value: string | null, user: User | null): DashboardTab {
+  const tab = TABS.find((item) => item === value) ?? "donations";
+  return (tab === "campaigns" || tab === "history") && (!user || !canManageCampaigns(user)) ? "donations" : tab;
+}
+
+export function dashboardHref(value: DashboardNavValue): string {
+  return value.startsWith("campaign-") ? `/dashboard/campaigns/${value.slice("campaign-".length)}` : `/dashboard?tab=${value}`;
+}
+
+/** Menu sidebar dashboard; tiap kampanye yang belum masuk riwayat menjadi submenu. */
+export function dashboardItems(user: User, campaigns: Pick<Campaign, "id" | "title" | "status" | "active_suspension">[]): PanelEntry<DashboardNavValue>[] {
+  const items: PanelEntry<DashboardNavValue>[] = [
+    { value: "donations", label: "Riwayat Donasi", icon: HandHeart },
+    { value: "kyc", label: "Verifikasi Mahasiswa", icon: GraduationCap },
+  ];
+  if (canManageCampaigns(user)) {
+    items.push({
+      label: "Kampanye",
+      icon: Megaphone,
+      items: [
+        { value: "campaigns", label: "Kampanye Saya" },
+        ...campaigns
+          .filter((campaign) => historyStatus(campaign) === null)
+          .map((campaign) => ({ value: `campaign-${campaign.id}` as const, label: campaign.title })),
+        // Angkanya suspend sementara, karena masih bisa diajukan banding
+        {
+          value: "history",
+          label: "Riwayat Kampanye",
+          count: campaigns.filter((campaign) => historyStatus(campaign) === "suspended").length,
+        },
+      ],
+    });
+  }
+  return items;
+}

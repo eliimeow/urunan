@@ -53,7 +53,7 @@ class CampaignSuspensionTest extends TestCase
     {
         $this->actingAsUser($this->owner);
 
-        return $this->getJson('/api/my/campaigns')->assertOk()->json('campaigns.0');
+        return $this->getJson("/api/my/campaigns/{$this->campaign->id}")->assertOk()->json('campaign');
     }
 
     public function test_suspend_hides_campaign_and_stops_money(): void
@@ -134,6 +134,8 @@ class CampaignSuspensionTest extends TestCase
         $this->appeal()->assertCreated();
 
         $this->review(['action' => 'permanent', 'response' => 'Terbukti palsu'])->assertOk()->assertJsonPath('appeal.status', 'permanent');
+        $this->actingAsUser($this->owner);
+        $this->getJson('/api/my/campaigns')->assertJsonPath('campaigns.0.active_suspension.is_permanent', true);
         $this->travel(30)->days();
         $this->appeal()->assertStatus(403)->assertJsonPath('appeal_block', 'permanent');
         $this->assertSame('suspended', $this->campaign->fresh()->status);

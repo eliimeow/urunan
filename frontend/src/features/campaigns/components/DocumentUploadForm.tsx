@@ -13,6 +13,9 @@ const DOCUMENT_TYPES: { value: CampaignDocument["type"]; label: string }[] = [
   { value: "other", label: "Lainnya" },
 ];
 
+export const documentTypeLabel = (type: CampaignDocument["type"]): string =>
+  DOCUMENT_TYPES.find((item) => item.value === type)?.label ?? type;
+
 export function DocumentUploadForm({ campaignId, run, onSuccess }: CampaignActionFormProps) {
   const [type, setType] = useState<CampaignDocument["type"]>("supporting");
   const [title, setTitle] = useState("");

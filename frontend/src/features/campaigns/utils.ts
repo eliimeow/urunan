@@ -10,11 +10,26 @@ export function fundingPercent(campaign: Pick<Campaign, "collected_amount" | "ta
 
 /** Profil publik penggalang dana baru ada setelah kampanyenya lolos peninjauan. */
 export function isPublished(campaign: Pick<Campaign, "status">): boolean {
-  return !["draft", "pending_review", "rejected"].includes(campaign.status);
+  return !["draft", "pending_review", "rejected", "suspended"].includes(campaign.status);
 }
 
 export function acceptsDonations(campaign: Pick<Campaign, "status" | "deadline_at">): boolean {
   return campaign.status === "active" && new Date(campaign.deadline_at).getTime() > Date.now();
+}
+
+export type HistoryStatus = "suspended" | "permanent" | "closed" | "completed";
+
+/** Status di riwayat kampanye; null bila kampanye masih berjalan atau masih diproses. */
+export function historyStatus(campaign: Pick<Campaign, "status" | "active_suspension">): HistoryStatus | null {
+  switch (campaign.status) {
+    case "suspended":
+      return campaign.active_suspension?.is_permanent ? "permanent" : "suspended";
+    case "closed":
+    case "completed":
+      return campaign.status;
+    default:
+      return null;
+  }
 }
 
 const COVER_COLORS = ["bg-info", "bg-warning", "bg-accent", "bg-main"];

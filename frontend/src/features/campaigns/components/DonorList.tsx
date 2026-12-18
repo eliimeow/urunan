@@ -11,7 +11,12 @@ const SORTS: TabItem<DonationSort>[] = [
   { value: "largest", label: "Terbesar" },
 ];
 
-export function DonorList({ campaign }: { campaign: Campaign }) {
+interface DonorListProps {
+  campaign: Campaign;
+  emptyText?: string;
+}
+
+export function DonorList({ campaign, emptyText = "Jadilah donatur pertama untuk kampanye ini!" }: DonorListProps) {
   const [sort, setSort] = useState<DonationSort>("latest");
 
   return (
@@ -23,12 +28,12 @@ export function DonorList({ campaign }: { campaign: Campaign }) {
         <Tabs items={SORTS} value={sort} onChange={setSort} />
       </div>
       {/* key: ganti urutan selalu mulai lagi dari halaman pertama */}
-      <DonationPages key={sort} campaignId={campaign.id} sort={sort} />
+      <DonationPages key={sort} campaignId={campaign.id} sort={sort} emptyText={emptyText} />
     </div>
   );
 }
 
-function DonationPages({ campaignId, sort }: { campaignId: number; sort: DonationSort }) {
+function DonationPages({ campaignId, sort, emptyText }: { campaignId: number; sort: DonationSort; emptyText: string }) {
   const fetchPage = useCallback(
     (page: number) => getCampaignDonations(campaignId, sort, page),
     [campaignId, sort]
@@ -38,7 +43,7 @@ function DonationPages({ campaignId, sort }: { campaignId: number; sort: Donatio
   return (
     <PagedList
       list={list}
-      emptyText="Jadilah donatur pertama untuk kampanye ini!"
+      emptyText={emptyText}
       renderItem={(donation) => (
         <div
           key={donation.id}

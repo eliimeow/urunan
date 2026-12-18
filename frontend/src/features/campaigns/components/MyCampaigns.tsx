@@ -1,11 +1,13 @@
-import { Megaphone, Plus } from "lucide-react";
+import { Megaphone, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { Alert } from "@/components/common/Alert";
+import { StatusBadge } from "@/components/common/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import type { Campaign, Category } from "@/types";
+import { historyStatus } from "../utils";
+import { CampaignCard } from "./CampaignCard";
 import { CreateCampaignForm } from "./CreateCampaignForm";
-import { MyCampaignItem } from "./MyCampaignItem";
 
 interface MyCampaignsProps {
   campaigns: Campaign[];
@@ -15,27 +17,46 @@ interface MyCampaignsProps {
   onChanged: () => Promise<void>;
 }
 
-export function MyCampaigns({ campaigns, categories, reachedLimit, onChanged }: MyCampaignsProps) {
-  const [openId, setOpenId] = useState<number | null>(null);
+/** Kartu kampanye seperti di beranda; kliknya membuka halaman kelola di tab baru. */
+export function MyCampaigns({ campaigns: allCampaigns, categories, reachedLimit, onChanged }: MyCampaignsProps) {
   const [creating, setCreating] = useState(false);
-
-  // Akun tanpa kampanye melihat ajakan dulu; formulir baru tampil setelah tombolnya diklik
-  const showEmpty = campaigns.length === 0 && !creating;
+  const campaigns = allCampaigns.filter((campaign) => historyStatus(campaign) === null);
+  const hasHistory = allCampaigns.length > campaigns.length;
+  const canCreate = reachedLimit === null;
 
   return (
     <div className="mt-6 space-y-6">
-      {reachedLimit !== null ? (
+      {!canCreate && (
         <Alert tone="warning" title={`Batas ${reachedLimit} kampanye aktif tercapai`} className="mt-0">
           Anda bisa membuat kampanye baru setelah salah satunya selesai, ditutup, atau melewati batas waktu. Kampanye yang disuspend tetap dihitung.
         </Alert>
-      ) : showEmpty ? (
+      )}
+
+      {campaigns.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl">Kampanye Saya ({campaigns.length})</h2>
+          {canCreate && (
+            <Button variant={creating ? "neutral" : "default"} aria-expanded={creating} onClick={() => setCreating(!creating)}>
+              {creating ? <X /> : <Plus />} {creating ? "Tutup Formulir" : "Buat Kampanye"}
+            </Button>
+          )}
+        </div>
+      )}
+
+      {canCreate && creating && <CreateCampaignForm categories={categories} onCreated={onChanged} />}
+
+      {campaigns.length === 0 && canCreate && !creating && (
         <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <Megaphone />
             </EmptyMedia>
-            <EmptyTitle>Belum ada kampanye</EmptyTitle>
-            <EmptyDescription>Anda belum membuat kampanye apa pun. Mulai dengan membuat kampanye pertama Anda.</EmptyDescription>
+            <EmptyTitle>{hasHistory ? "Tidak ada kampanye berjalan" : "Belum ada kampanye"}</EmptyTitle>
+            <EmptyDescription>
+              {hasHistory
+                ? "Kampanye Anda yang lain ada di menu Riwayat Kampanye."
+                : "Anda belum membuat kampanye apa pun. Mulai dengan membuat kampanye pertama Anda."}
+            </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button onClick={() => setCreating(true)}>
@@ -43,18 +64,15 @@ export function MyCampaigns({ campaigns, categories, reachedLimit, onChanged }: 
             </Button>
           </EmptyContent>
         </Empty>
-      ) : (
-        <CreateCampaignForm categories={categories} onCreated={onChanged} />
       )}
 
-      <div className="space-y-4">
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {campaigns.map((campaign) => (
-          <MyCampaignItem
+          <CampaignCard
             key={campaign.id}
             campaign={campaign}
-            open={openId === campaign.id}
-            onToggle={() => setOpenId(openId === campaign.id ? null : campaign.id)}
-            onChanged={onChanged}
+            manageHref={`/dashboard/campaigns/${campaign.id}`}
+            badge={<StatusBadge status={campaign.status} />}
           />
         ))}
       </div>

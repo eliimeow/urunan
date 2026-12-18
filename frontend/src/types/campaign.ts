@@ -88,10 +88,56 @@ export interface Campaign {
   images?: CampaignImage[];
   documents?: CampaignDocument[];
   disbursements?: Disbursement[];
-  /** Hanya di daftar kampanye milik sendiri; null bila tidak sedang disuspend. */
-  suspension_view?: SuspensionView | null;
-  /** Hanya di daftar admin. */
+  /** Di daftar admin (dengan nama adminnya) dan daftar milik sendiri. */
   active_suspension?: CampaignSuspension | null;
+}
+
+/** Kampanye di halaman kelola, lengkap dengan isi yang bisa diubah pemiliknya. */
+export interface ManagedCampaign extends Campaign {
+  updates: CampaignUpdate[];
+  images: CampaignImage[];
+  documents: CampaignDocument[];
+  disbursements: Disbursement[];
+  /** Dana terkumpul dikurangi pencairan yang menunggu atau sudah diproses. */
+  available_balance: number;
+  /** Null bila tidak sedang disuspend. */
+  suspension_view: SuspensionView | null;
+}
+
+/** Satu titik grafik: satu hari atau beberapa hari, tergantung rentangnya. */
+export interface CampaignStatsPoint {
+  start: string;
+  end: string;
+  amount: number;
+  donations: number;
+  donors: number;
+  /** Bagian anonim dari `amount` dan `donors`. */
+  anonymous_amount: number;
+  anonymous_donors: number;
+}
+
+export interface CampaignStatsTotals {
+  amount: number;
+  donors: number;
+}
+
+export interface TopDonor {
+  user_id: number;
+  name: string;
+  avatar: string | null;
+  total: number;
+  donations: number;
+}
+
+export interface CampaignStats {
+  donations_count: number;
+  /** Tiap donasi anonim dihitung sebagai satu orang. */
+  donors_count: number;
+  series: CampaignStatsPoint[];
+  /** Total rentang terpilih dan rentang sama panjang sebelumnya. */
+  current: CampaignStatsTotals;
+  previous: CampaignStatsTotals;
+  top_donors: TopDonor[];
 }
 
 /** Suspend kampanye yang sedang berlaku, seperti dilihat admin. */

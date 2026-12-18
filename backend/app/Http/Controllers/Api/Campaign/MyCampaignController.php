@@ -8,8 +8,10 @@ use App\Http\Requests\Campaign\UpdateCampaignRequest;
 use App\Models\Campaign;
 use App\Services\Campaign\CampaignQuota;
 use App\Services\Campaign\CampaignService;
+use App\Services\Campaign\CampaignStatsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /** Pengelolaan kampanye oleh penggalang dana. */
 class MyCampaignController extends Controller
@@ -25,6 +27,21 @@ class MyCampaignController extends Controller
             'active_count' => $this->quota->activeCount($request->user()->id),
             'active_limit' => CampaignQuota::MAX_ACTIVE,
         ]);
+    }
+
+    public function show(Campaign $campaign): JsonResponse
+    {
+        $this->authorize('manage', $campaign);
+
+        return response()->json(['campaign' => $this->campaigns->manageDetail($campaign)]);
+    }
+
+    public function stats(Request $request, Campaign $campaign, CampaignStatsService $stats): JsonResponse
+    {
+        $this->authorize('manage', $campaign);
+        $data = $request->validate(['days' => ['nullable', 'integer', Rule::in(array_keys(CampaignStatsService::RANGES))]]);
+
+        return response()->json($stats->summary($campaign, (int) ($data['days'] ?? 30)));
     }
 
     public function store(StoreCampaignRequest $request): JsonResponse

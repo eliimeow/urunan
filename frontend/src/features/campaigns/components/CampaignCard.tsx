@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Hint } from "@/components/common/Hint";
 import { ProgressBar } from "@/components/common/ProgressBar";
 import { Badge } from "@/components/ui/badge";
@@ -9,14 +10,24 @@ import { cn } from "@/lib/utils";
 import type { Campaign } from "@/types";
 import { coverColor, fundingPercent } from "../utils";
 
-export function CampaignCard({ campaign }: { campaign: Campaign }) {
+interface CampaignCardProps {
+  campaign: Campaign;
+  /** Halaman kelola; bila diisi, kartu membukanya di tab baru alih-alih halaman publik. */
+  manageHref?: string;
+  /** Lencana tambahan di atas sampul, misalnya status kampanye. */
+  badge?: ReactNode;
+}
+
+export function CampaignCard({ campaign, manageHref, badge }: CampaignCardProps) {
   const coverUrl = resolveAssetUrl(campaign.cover_image);
   const percent = fundingPercent(campaign);
   const daysLeft = daysRemaining(campaign.deadline_at);
 
   return (
     <Link
-      href={`/campaigns/${campaign.slug}`}
+      href={manageHref ?? `/campaigns/${campaign.slug}`}
+      target={manageHref ? "_blank" : undefined}
+      aria-label={manageHref ? `Kelola ${campaign.title} (membuka tab baru)` : undefined}
       className="group rounded-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
     >
       <Card className="h-full gap-0 overflow-hidden py-0 transition-all group-hover:translate-x-boxShadowX group-hover:translate-y-boxShadowY group-hover:shadow-none">
@@ -31,6 +42,7 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
             </div>
           )}
           <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+            {badge}
             {campaign.category && <Badge variant="neutral">{campaign.category.name}</Badge>}
             {campaign.is_featured && <Badge className="bg-danger font-heading">Mendesak</Badge>}
           </div>

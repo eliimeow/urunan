@@ -6,12 +6,13 @@ import { LoadingButton } from "@/components/common/LoadingButton";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
+import { openCampaignDocument } from "@/features/campaigns/api";
 import { CampaignGallery } from "@/features/campaigns/components/CampaignGallery";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDate, formatDateTime, formatRupiah } from "@/lib/format";
 import { tagLabel } from "@/lib/suspension";
 import type { AdminCampaignDetail, CampaignDocument } from "@/types";
-import { getCampaignDetail, openCampaignDocument } from "../api";
+import { getCampaignDetail } from "../api";
 
 const DOCUMENT_TYPES: Record<CampaignDocument["type"], string> = {
   medical: "Medis",

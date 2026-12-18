@@ -27,6 +27,15 @@ class CampaignDocumentController extends Controller
         ], 201);
     }
 
+    public function destroy(Campaign $campaign, CampaignDocument $document): JsonResponse
+    {
+        $this->authorize('manage', $campaign);
+        abort_unless($document->campaign_id === $campaign->id, 404);
+        $this->campaigns->deleteDocument($campaign, $document);
+
+        return response()->json(['message' => 'Bukti berhasil dihapus.']);
+    }
+
     public function download(CampaignDocument $document): Response
     {
         $this->authorize('manage', $document->campaign);

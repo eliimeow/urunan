@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { api, downloadPrivateFile, openPrivateFile } from "@/lib/api-client";
+import { api, downloadPrivateFile } from "@/lib/api-client";
 import type {
   AdminAppeal,
   AdminCampaignDetail,
@@ -82,8 +82,6 @@ export const reviewCampaign = (
 
 export const getCampaignDetail = (id: number) =>
   api.get<{ campaign: AdminCampaignDetail }>(`/api/admin/campaigns/${id}`).then((res) => res.campaign);
-
-export const openCampaignDocument = (id: number) => openPrivateFile(`/api/campaign-documents/${id}/download`);
 
 export const suspendCampaign = (id: number, input: { tag: SuspensionTag; reason: string }) =>
   api.post(`/api/admin/campaigns/${id}/suspend`, input);

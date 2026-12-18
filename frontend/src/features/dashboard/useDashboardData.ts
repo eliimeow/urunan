@@ -3,10 +3,7 @@ import { getCategories, getMyCampaigns } from "@/features/campaigns/api";
 import { getStudentProfile } from "@/features/students/api";
 import { getErrorMessage } from "@/lib/errors";
 import type { Campaign, Category, StudentProfile, User } from "@/types";
-
-export function canManageCampaigns(user: User): boolean {
-  return user.role === "student" || user.role === "admin";
-}
+import { canManageCampaigns } from "./nav";
 
 export function useDashboardData(user: User | null) {
   const [profile, setProfile] = useState<StudentProfile | null>(null);

@@ -87,23 +87,43 @@ class CampaignService
             ->paginate(self::DONATIONS_PER_PAGE);
     }
 
-    /** @return Collection<int, Campaign> */
+    /**
+     * Kampanye milik sendiri untuk kartu dan sidebar; isi lengkapnya lewat manageDetail().
+     *
+     * @return Collection<int, Campaign>
+     */
     public function ownedBy(User $user): Collection
     {
         return Campaign::with([
             'category:id,name,slug',
-            'images:id,campaign_id,path',
-            'documents:id,campaign_id,type,title,mime_type,file_size,created_at',
-            'disbursements:id,campaign_id,amount,platform_fee,bank_name,account_holder,status,proof_path,note,processed_at,created_at',
-            'activeSuspension.admin:id,name',
-            'activeSuspension.appeals',
+            'user:id,name,avatar',
+            'user.studentProfile:user_id,university,major,verification_status',
+            'activeSuspension:id,campaign_id,tag,reason,is_permanent,created_at',
         ])
             ->where('user_id', $user->id)
             ->orderByDesc('created_at')
-            ->get()
-            ->each(fn (Campaign $campaign) => $campaign
-                ->setAttribute('suspension_view', $this->suspensions->viewFor($campaign))
-                ->unsetRelation('activeSuspension'));
+            ->get();
+    }
+
+    /** Semua yang dibutuhkan halaman kelola satu kampanye. */
+    public function manageDetail(Campaign $campaign): Campaign
+    {
+        $campaign->load([
+            'category:id,name,slug',
+            'images:id,campaign_id,path',
+            'documents' => fn ($query) => $query
+                ->select('id', 'campaign_id', 'type', 'title', 'mime_type', 'file_size', 'created_at')
+                ->orderByDesc('id'),
+            'updates',
+            'disbursements' => fn ($query) => $query
+                ->select('id', 'campaign_id', 'amount', 'platform_fee', 'bank_name', 'account_holder', 'status', 'proof_path', 'note', 'processed_at', 'created_at')
+                ->orderByDesc('id'),
+        ]);
+
+        return $campaign
+            ->setAttribute('available_balance', $campaign->availableBalance())
+            ->setAttribute('suspension_view', $this->suspensions->viewFor($campaign))
+            ->unsetRelation('activeSuspension');
     }
 
     /** @param  array<string, mixed>  $data  Data tervalidasi dari StoreCampaignRequest */
@@ -176,6 +196,32 @@ class CampaignService
             'mime_type' => $file->getClientMimeType(),
             'file_size' => $file->getSize(),
         ]);
+    }
+
+    /** Berkas bukti dikunci selama suspend agar masih bisa diperiksa admin. */
+    public function deleteDocument(Campaign $campaign, CampaignDocument $document): void
+    {
+        if ($campaign->status === Campaign::STATUS_SUSPENDED) {
+            throw new ApiException('Bukti tidak dapat dihapus selama kampanye disuspend.', 403);
+        }
+
+        $document->delete();
+        $this->files->deletePrivate($document->file_path);
+    }
+
+    public function editUpdate(CampaignUpdate $update, string $title, string $content): CampaignUpdate
+    {
+        $update->update(['title' => $title, 'content' => $content]);
+
+        return $update;
+    }
+
+    public function deleteUpdate(CampaignUpdate $update): void
+    {
+        $image = $update->image;
+        $update->update(['image' => null]);
+        $update->delete();
+        $this->files->deletePublic($image);
     }
 
     public function addUpdate(Campaign $campaign, string $title, string $content, ?UploadedFile $image): CampaignUpdate

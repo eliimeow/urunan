@@ -1,32 +1,34 @@
 "use client";
 
-import { GraduationCap, HandHeart, Megaphone } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { FormSkeleton, ListSkeleton, PanelSkeleton } from "@/components/common/skeletons";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect } from "react";
+import { CampaignGridSkeleton, FormSkeleton, PanelSkeleton } from "@/components/common/skeletons";
 import { Alert } from "@/components/common/Alert";
-import { PanelLayout, type PanelItem } from "@/components/layout/PanelLayout";
+import { PanelLayout } from "@/components/layout/PanelLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { CampaignHistory } from "@/features/campaigns/components/CampaignHistory";
 import { MyCampaigns } from "@/features/campaigns/components/MyCampaigns";
-import { canManageCampaigns, useDashboardData } from "@/features/dashboard/useDashboardData";
+import { canManageCampaigns, dashboardHref, dashboardItems, parseDashboardTab } from "@/features/dashboard/nav";
+import { useDashboardData } from "@/features/dashboard/useDashboardData";
 import { DonationHistory } from "@/features/donations/components/DonationHistory";
 import { StudentVerificationForm } from "@/features/students/components/StudentVerificationForm";
 
-type DashboardTab = "donations" | "kyc" | "campaigns";
-
-const BASE_ITEMS: PanelItem<DashboardTab>[] = [
-  { value: "donations", label: "Riwayat Donasi", icon: HandHeart },
-  { value: "kyc", label: "Verifikasi Mahasiswa", icon: GraduationCap },
-];
-const CAMPAIGN_ITEM: PanelItem<DashboardTab> = { value: "campaigns", label: "Kampanye Saya", icon: Megaphone };
-
 export default function DashboardPage() {
+  return (
+    <Suspense fallback={<PanelSkeleton />}>
+      <Dashboard />
+    </Suspense>
+  );
+}
+
+function Dashboard() {
   const router = useRouter();
   const { user, loading: authLoading, refreshUser } = useAuth();
   const { profile, categories, campaigns, reachedLimit, loading, error, reload } = useDashboardData(user);
-  const [tab, setTab] = useState<DashboardTab>("donations");
+  // Tab disimpan di URL agar bisa dibuka dari sidebar halaman kelola kampanye
+  const tab = parseDashboardTab(useSearchParams().get("tab"), user);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -51,9 +53,9 @@ export default function DashboardPage() {
     <PanelLayout
       user={user}
       label="Dashboard"
-      items={isCampaigner ? [...BASE_ITEMS, CAMPAIGN_ITEM] : BASE_ITEMS}
+      items={dashboardItems(user, campaigns)}
       value={tab}
-      onChange={setTab}
+      onChange={(value) => router.push(dashboardHref(value))}
       title={`Halo, ${user.name}`}
       description={
         <p className="flex flex-wrap items-center gap-2">
@@ -83,10 +85,11 @@ export default function DashboardPage() {
           />
         )}
       </div>
+      {tab === "history" && !failed && (loading ? <CampaignGridSkeleton count={3} /> : <CampaignHistory campaigns={campaigns} />)}
       {isCampaigner && (
         <div hidden={tab !== "campaigns"}>
           {failed ? null : loading ? (
-            <ListSkeleton rows={2} />
+            <CampaignGridSkeleton count={3} />
           ) : (
             <MyCampaigns campaigns={campaigns} categories={categories} reachedLimit={reachedLimit} onChanged={reload} />
           )}

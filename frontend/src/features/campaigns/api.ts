@@ -1,12 +1,14 @@
-import { api } from "@/lib/api-client";
+import { api, openPrivateFile } from "@/lib/api-client";
 import { toFormData } from "@/lib/form-data";
 import { fromPaginator } from "@/lib/pagination";
 import type {
   Campaign,
   CampaignDocument,
   CampaignEngagement,
+  CampaignStats,
   Category,
   Fundraiser,
+  ManagedCampaign,
   Page,
   PageMeta,
   PublicDonation,
@@ -90,6 +92,15 @@ export interface MyCampaignsData {
 
 export const getMyCampaigns = () => api.get<MyCampaignsData>("/api/my/campaigns");
 
+export const getManagedCampaign = (id: number) =>
+  api.get<{ campaign: ManagedCampaign }>(`/api/my/campaigns/${id}`).then((res) => res.campaign);
+
+/** Rentang grafik dalam hari; 91 hari dikelompokkan per minggu oleh backend. */
+export type StatsRange = 7 | 30 | 91;
+
+export const getCampaignStats = (id: number, days: StatsRange) =>
+  api.get<CampaignStats>(`/api/my/campaigns/${id}/stats?days=${days}`);
+
 export const submitCampaignAppeal = (campaignId: number, message: string) =>
   api.post(`/api/campaigns/${campaignId}/appeal`, { message });
 
@@ -100,6 +111,11 @@ export const createCampaign = (input: CreateCampaignInput) =>
 
 export const uploadDocument = (campaignId: number, input: UploadDocumentInput) =>
   api.post(`/api/campaigns/${campaignId}/documents`, toFormData({ ...input }));
+
+export const deleteCampaignDocument = (campaignId: number, documentId: number) =>
+  api.delete(`/api/campaigns/${campaignId}/documents/${documentId}`);
+
+export const openCampaignDocument = (id: number) => openPrivateFile(`/api/campaign-documents/${id}/download`);
 
 export function uploadCampaignImages(campaignId: number, files: File[]) {
   const formData = new FormData();
@@ -114,6 +130,12 @@ export const addCampaignUpdate = (
   campaignId: number,
   input: { title: string; content: string; image: File | null }
 ) => api.post(`/api/campaigns/${campaignId}/updates`, toFormData(input));
+
+export const editCampaignUpdate = (campaignId: number, updateId: number, input: { title: string; content: string }) =>
+  api.put(`/api/campaigns/${campaignId}/updates/${updateId}`, input);
+
+export const deleteCampaignUpdate = (campaignId: number, updateId: number) =>
+  api.delete(`/api/campaigns/${campaignId}/updates/${updateId}`);
 
 export const requestDisbursement = (
   campaignId: number,

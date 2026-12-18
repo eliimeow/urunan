@@ -28,13 +28,18 @@ Route::middleware(['auth:sanctum', 'role'])
 // Mahasiswa (penggalang dana) & admin
 Route::middleware(['auth:sanctum', 'role:student,admin'])->group(function () {
     Route::get('/my/campaigns', [MyCampaignController::class, 'index']);
+    Route::get('/my/campaigns/{campaign}', [MyCampaignController::class, 'show']);
+    Route::get('/my/campaigns/{campaign}/stats', [MyCampaignController::class, 'stats']);
     Route::post('/campaigns', [MyCampaignController::class, 'store']);
     Route::put('/campaigns/{campaign}', [MyCampaignController::class, 'update']);
     Route::post('/campaigns/{campaign}/submit-review', [MyCampaignController::class, 'submitForReview']);
     Route::post('/campaigns/{campaign}/documents', [CampaignDocumentController::class, 'store']);
+    Route::delete('/campaigns/{campaign}/documents/{document}', [CampaignDocumentController::class, 'destroy']);
     Route::post('/campaigns/{campaign}/images', [CampaignImageController::class, 'store']);
     Route::delete('/campaigns/{campaign}/images/{image}', [CampaignImageController::class, 'destroy']);
     Route::post('/campaigns/{campaign}/updates', [CampaignUpdateController::class, 'store']);
+    Route::put('/campaigns/{campaign}/updates/{update}', [CampaignUpdateController::class, 'update']);
+    Route::delete('/campaigns/{campaign}/updates/{update}', [CampaignUpdateController::class, 'destroy']);
     Route::post('/campaigns/{campaign}/appeal', [CampaignAppealController::class, 'store']);
     Route::delete('/campaigns/{campaign}/appeal', [CampaignAppealController::class, 'destroy']);
 });
