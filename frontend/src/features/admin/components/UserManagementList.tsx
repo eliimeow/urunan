@@ -1,17 +1,18 @@
-import { Plus, Search } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useCallback, useState } from "react";
 import { confirmAction } from "@/components/common/ConfirmDialog";
 import { PagedList } from "@/components/common/PagedList";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { usePagedList } from "@/hooks/usePagedList";
 import { tagLabel } from "@/lib/suspension";
 import type { AdminUser } from "@/types";
-import { deleteUser, getUsers, suspendUser, unsuspendUser, type UserFilters } from "../api";
+import { deleteUser, exportUsers, getUsers, suspendUser, unsuspendUser, type UserFilters } from "../api";
 import type { PerformAction } from "../useAdminActions";
 import { ActionButton, AdminRow } from "./AdminRow";
+import { ExportButton } from "./ExportButton";
+import { SearchInput } from "./SearchInput";
 import { SuspendDialog } from "./SuspendDialog";
 import { ROLE_LABELS, UserFormDialog } from "./UserFormDialog";
 
@@ -32,17 +33,8 @@ export function UserManagementList({ perform, currentUserId }: UserManagementLis
 
   return (
     <div>
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama atau email..."
-            aria-label="Cari pengguna"
-            className="pl-9"
-          />
-        </div>
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <SearchInput label="Cari pengguna" placeholder="Cari nama atau email..." value={search} onChange={setSearch} />
         <NativeSelect value={role} onChange={(e) => setRole(e.target.value as UserFilters["role"])} aria-label="Filter peran">
           <NativeSelectOption value="">Semua peran</NativeSelectOption>
           {Object.entries(ROLE_LABELS).map(([value, label]) => (
@@ -56,6 +48,7 @@ export function UserManagementList({ perform, currentUserId }: UserManagementLis
           <NativeSelectOption value="active">Aktif</NativeSelectOption>
           <NativeSelectOption value="inactive">Disuspend</NativeSelectOption>
         </NativeSelect>
+        <ExportButton onExport={() => exportUsers({ q: query, role, status })} />
         <Button onClick={() => setFormUser(null)}>
           <Plus /> Tambah
         </Button>

@@ -14,9 +14,10 @@ Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Larav
 - **Admin Panel** (`/admin`):
   - **Kelola Pengguna**: tambah, ubah, cari/filter, dan hapus pengguna.
   - **Suspend & Banding**: suspend dengan tag dan pesan, serta peninjauan banding (lihat di bawah).
-  - **Moderasi Kampanye**: tinjau detail dan dokumen, approve/reject, feature, tutup, dan suspend kampanye.
+  - **Moderasi Kampanye**: tinjau detail dan dokumen, approve/reject, feature, tandai selesai (completed), dan suspend kampanye.
   - **Audit Log**: pencarian, filter aksi/objek/admin, dan export CSV sesuai filter.
   - Verifikasi mahasiswa, pencairan dana, dan laporan.
+  - Semua daftar punya pencarian, filter, dan **export CSV** sesuai filter (`Services/Support/CsvExporter`). Nomor rekening di CSV disamarkan.
 
 ### Suspend dan banding
 - Admin men-suspend pengguna dengan **tag** (`scam`, `abuse`, `spam`, `fake_identity`, `harassment`, `other`) dan **pesan** wajib. Suspend bisa langsung dibuat **permanen**.
@@ -30,7 +31,7 @@ Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Larav
 ### Suspend kampanye dan batas kampanye aktif
 - Kampanye aktif dapat di-**suspend** sementara dengan tag dan pesan. Selama itu kampanye tersembunyi dari publik, tidak menerima donasi, dan dananya tidak bisa diajukan untuk dicairkan.
 - Pemilik mengajukan banding dari **Dashboard → Kampanye Saya**. Aturannya sama dengan banding akun (`Services/Support/AppealRules`); banding yang disetujui mengaktifkan kampanye kembali.
-- Approve/reject hanya berlaku untuk kampanye yang menunggu review; suspend dan feature hanya untuk kampanye aktif; tutup untuk kampanye aktif atau disuspend (banding yang menunggu ikut ditolak).
+- Approve/reject hanya berlaku untuk kampanye yang menunggu review; suspend dan feature hanya untuk kampanye aktif; completed juga hanya untuk kampanye aktif. Kampanye yang selesai tetap tampil di publik tetapi tidak menerima donasi; yang disuspend harus di-unsuspend dulu. Status `closed` hanya tersisa pada data lama.
 - Satu akun maksimal punya **3 kampanye aktif** (`CampaignQuota::MAX_ACTIVE`). Kampanye yang disuspend ikut dihitung, yang melewati batas waktu tidak. Jika penuh, kampanye baru tidak bisa dibuat maupun disetujui.
 
 ### Penyimpanan file

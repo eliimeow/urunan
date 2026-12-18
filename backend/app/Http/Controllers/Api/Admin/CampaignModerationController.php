@@ -8,6 +8,7 @@ use App\Models\Campaign;
 use App\Services\Campaign\CampaignModerationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CampaignModerationController extends Controller
 {
@@ -17,7 +18,19 @@ class CampaignModerationController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        return $this->paginated('campaigns', $this->moderation->list($this->statusFilter($request)));
+        return $this->paginated('campaigns', $this->moderation->list($this->statusFilter($request), $this->categoryId($request), $this->searchFilter($request)));
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        return $this->moderation->export($this->statusFilter($request), $this->categoryId($request), $this->searchFilter($request));
+    }
+
+    private function categoryId(Request $request): ?int
+    {
+        $request->validate(['category_id' => ['nullable', 'integer']]);
+
+        return $request->filled('category_id') ? $request->integer('category_id') : null;
     }
 
     public function show(Campaign $campaign): JsonResponse

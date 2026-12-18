@@ -153,21 +153,22 @@ class CampaignSuspensionTest extends TestCase
         $this->assertSame('active', $this->campaign->fresh()->status);
     }
 
-    public function test_admin_can_close_suspended_campaign(): void
+    public function test_suspended_campaign_cannot_be_completed(): void
     {
         $this->suspend();
         $this->appeal()->assertCreated();
         $this->actingAsUser($this->admin);
         $url = "/api/admin/campaigns/{$this->campaign->id}/review";
-        $this->postJson($url, ['action' => 'toggle_featured'])->assertStatus(409);
-        $this->postJson($url, ['action' => 'close'])->assertOk()->assertJsonPath('campaign.status', 'closed');
+        foreach (['toggle_featured', 'complete'] as $action) {
+            $this->postJson($url, ['action' => $action])->assertStatus(409);
+        }
 
-        // Banding yang menunggu ikut selesai dan kampanye tidak bisa diaktifkan lagi
-        $this->assertSame('rejected', CampaignAppeal::firstOrFail()->status);
-        $this->assertSame(0, $this->getJson('/api/admin/stats')->json('pending_campaign_appeals'));
-        $this->postJson("/api/admin/campaigns/{$this->campaign->id}/unsuspend")->assertStatus(409);
-        $this->assertNull($this->ownerView()['suspension_view']);
-        $this->appeal()->assertStatus(409);
+        // Tetap disuspend dan bandingnya masih menunggu keputusan
+        $this->assertSame('suspended', $this->campaign->fresh()->status);
+        $this->assertSame('pending', CampaignAppeal::firstOrFail()->status);
+
+        $this->postJson("/api/admin/campaigns/{$this->campaign->id}/unsuspend")->assertOk();
+        $this->postJson($url, ['action' => 'complete'])->assertOk()->assertJsonPath('campaign.status', 'completed');
     }
 
     public function test_actions_must_match_campaign_status(): void
@@ -177,8 +178,8 @@ class CampaignSuspensionTest extends TestCase
         $this->postJson($url, ['action' => 'approve'])->assertStatus(409);
         $this->postJson($url, ['action' => 'reject', 'rejection_reason' => 'x'])->assertStatus(409);
 
-        $this->campaign->update(['status' => 'closed']);
-        foreach (['close', 'toggle_featured'] as $action) {
+        $this->campaign->update(['status' => 'completed']);
+        foreach (['complete', 'toggle_featured'] as $action) {
             $this->postJson($url, ['action' => $action])->assertStatus(409);
         }
         $this->postJson("/api/admin/campaigns/{$this->campaign->id}/suspend", self::SUSPEND)->assertStatus(409);
@@ -222,8 +223,8 @@ class CampaignSuspensionTest extends TestCase
         $approve()->assertStatus(422)->assertJsonPath('code', 'campaign_limit_reached');
         $this->assertSame('pending_review', $pending->fresh()->status);
 
-        // Jatah kembali setelah ada yang ditutup
-        $this->postJson("/api/admin/campaigns/{$second->id}/review", ['action' => 'close'])->assertOk();
+        // Jatah kembali setelah ada yang selesai
+        $this->postJson("/api/admin/campaigns/{$second->id}/review", ['action' => 'complete'])->assertOk();
         $approve()->assertOk();
 
         // Lewat tenggat tidak dihitung, tetapi tidak bisa diperpanjang saat jatah penuh

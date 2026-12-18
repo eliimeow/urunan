@@ -28,7 +28,7 @@ export function MyCampaigns({ campaigns: allCampaigns, categories, reachedLimit,
     <div className="mt-6 space-y-6">
       {!canCreate && (
         <Alert tone="warning" title={`Batas ${reachedLimit} kampanye aktif tercapai`} className="mt-0">
-          Anda bisa membuat kampanye baru setelah salah satunya selesai, ditutup, atau melewati batas waktu. Kampanye yang disuspend tetap dihitung.
+          Anda bisa membuat kampanye baru setelah salah satunya selesai atau melewati batas waktu. Kampanye yang disuspend tetap dihitung.
         </Alert>
       )}
 

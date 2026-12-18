@@ -10,8 +10,12 @@ use App\Models\SuspensionAppeal;
 use App\Models\User;
 use App\Services\Support\AppealRules;
 use App\Services\Support\AuditLogger;
+use App\Services\Support\CsvExporter;
+use App\Services\Support\TextSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Penangguhan sementara kampanye oleh admin, beserta banding dari pemiliknya. */
 class CampaignSuspensionService
@@ -24,7 +28,7 @@ class CampaignSuspensionService
         'reviewer:id,name',
     ];
 
-    public function __construct(private AuditLogger $audit, private AppealRules $rules)
+    public function __construct(private AuditLogger $audit, private AppealRules $rules, private CsvExporter $csv)
     {
     }
 
@@ -84,26 +88,6 @@ class CampaignSuspensionService
     }
 
     /**
-     * Akhiri suspend karena kampanyenya ditutup permanen. Banding yang masih menunggu ikut ditolak,
-     * karena tidak ada lagi yang bisa diaktifkan. Dipanggil di dalam transaksi penutupan.
-     */
-    public function endOnClose(Campaign $campaign, User $admin): void
-    {
-        $suspension = $campaign->activeSuspension()->first();
-        if (!$suspension) {
-            return;
-        }
-
-        $suspension->update(['lifted_at' => now(), 'lifted_by' => $admin->id]);
-        $suspension->appeals()->where('status', SuspensionAppeal::STATUS_PENDING)->update([
-            'status' => SuspensionAppeal::STATUS_REJECTED,
-            'admin_response' => 'Kampanye ditutup oleh admin.',
-            'reviewed_by' => $admin->id,
-            'reviewed_at' => now(),
-        ]);
-    }
-
-    /**
      * Yang dilihat pemilik: alasan, tag, admin pelaku, riwayat banding, dan boleh tidaknya banding sekarang.
      *
      * @return array<string, mixed>|null  Null bila kampanye tidak sedang disuspend
@@ -160,13 +144,48 @@ class CampaignSuspensionService
     }
 
     /** @param  string[]|null  $statuses */
-    public function listAppeals(?array $statuses): LengthAwarePaginator
+    public function listAppeals(?array $statuses, ?string $tag = null, ?string $search = null): LengthAwarePaginator
     {
-        return CampaignAppeal::with(self::APPEAL_RELATIONS)
-            ->when($statuses !== null, fn ($query) => $query->whereIn('status', $statuses))
+        return $this->appealQuery($statuses, $tag, $search)
             ->orderByPriority('status', [SuspensionAppeal::STATUS_PENDING])
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE);
+    }
+
+    /** @param  string[]|null  $statuses */
+    public function exportAppeals(?array $statuses, ?string $tag = null, ?string $search = null): StreamedResponse
+    {
+        return $this->csv->download('banding-kampanye', $this->appealQuery($statuses, $tag, $search), [
+            'ID' => fn (CampaignAppeal $row) => $row->id,
+            'Kampanye' => fn (CampaignAppeal $row) => $row->suspension?->campaign?->title,
+            'Pemilik' => fn (CampaignAppeal $row) => $row->user?->name,
+            'Email Pemilik' => fn (CampaignAppeal $row) => $row->user?->email,
+            'Tag Suspend' => fn (CampaignAppeal $row) => $row->suspension?->tag,
+            'Alasan Suspend' => fn (CampaignAppeal $row) => $row->suspension?->reason,
+            'Permanen' => fn (CampaignAppeal $row) => $row->suspension?->is_permanent,
+            'Disuspend Oleh' => fn (CampaignAppeal $row) => $row->suspension?->admin?->name,
+            'Pesan Banding' => fn (CampaignAppeal $row) => $row->message,
+            'Status' => fn (CampaignAppeal $row) => $row->status,
+            'Tanggapan Admin' => fn (CampaignAppeal $row) => $row->admin_response,
+            'Diputuskan Oleh' => fn (CampaignAppeal $row) => $row->reviewer?->name,
+            'Diajukan' => fn (CampaignAppeal $row) => $row->created_at,
+            'Diputuskan' => fn (CampaignAppeal $row) => $row->reviewed_at,
+        ]);
+    }
+
+    /** @param  string[]|null  $statuses */
+    private function appealQuery(?array $statuses, ?string $tag, ?string $search): Builder
+    {
+        return CampaignAppeal::with(self::APPEAL_RELATIONS)
+            ->when($statuses !== null, fn ($query) => $query->whereIn('status', $statuses))
+            ->when($tag !== null, fn ($query) => $query->whereHas('suspension', fn ($q) => $q->where('tag', $tag)))
+            ->when($search !== null, fn ($query) => TextSearch::apply($query, $search, [
+                'message',
+                'user.name',
+                'user.email',
+                'suspension.reason',
+                'suspension.campaign.title',
+            ]));
     }
 
     public function reviewAppeal(CampaignAppeal $appeal, User $admin, string $action, ?string $response): CampaignAppeal

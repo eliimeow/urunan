@@ -26,12 +26,6 @@ class AuditLogController extends Controller
 
     public function export(AuditLogFilterRequest $request): StreamedResponse
     {
-        $filters = $request->validated();
-
-        return response()->streamDownload(function () use ($filters) {
-            $output = fopen('php://output', 'w');
-            $this->logs->writeCsv($output, $filters);
-            fclose($output);
-        }, 'audit-log-' . now()->format('Y-m-d') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return $this->logs->export($request->validated());
     }
 }

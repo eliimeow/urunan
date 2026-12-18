@@ -9,6 +9,7 @@ use App\Services\Student\StudentVerificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StudentVerificationController extends Controller
 {
@@ -18,7 +19,17 @@ class StudentVerificationController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        return $this->paginated('student_profiles', $this->verification->list($this->statusFilter($request)));
+        return $this->paginated('student_profiles', $this->verification->list($this->statusFilter($request), $this->filter($request, 'university'), $this->searchFilter($request)));
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        return $this->verification->export($this->statusFilter($request), $this->filter($request, 'university'), $this->searchFilter($request));
+    }
+
+    public function filters(): JsonResponse
+    {
+        return response()->json(['options' => $this->verification->universities()]);
     }
 
     public function document(StudentProfile $studentProfile, string $type): Response

@@ -8,8 +8,12 @@ use App\Models\User;
 use App\Models\UserSuspension;
 use App\Services\Support\AppealRules;
 use App\Services\Support\AuditLogger;
+use App\Services\Support\CsvExporter;
+use App\Services\Support\TextSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AppealService
 {
@@ -19,6 +23,7 @@ class AppealService
         private AuditLogger $audit,
         private SuspensionService $suspensions,
         private AppealRules $rules,
+        private CsvExporter $csv,
     ) {
     }
 
@@ -92,13 +97,46 @@ class AppealService
     }
 
     /** @param  string[]|null  $statuses */
-    public function list(?array $statuses): LengthAwarePaginator
+    public function list(?array $statuses, ?string $tag = null, ?string $search = null): LengthAwarePaginator
     {
-        return SuspensionAppeal::with(['user:id,name,email,role', 'suspension.admin:id,name', 'reviewer:id,name'])
-            ->when($statuses !== null, fn ($query) => $query->whereIn('status', $statuses))
+        return $this->query($statuses, $tag, $search)
             ->orderByPriority('status', [SuspensionAppeal::STATUS_PENDING])
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE);
+    }
+
+    /** @param  string[]|null  $statuses */
+    public function export(?array $statuses, ?string $tag = null, ?string $search = null): StreamedResponse
+    {
+        return $this->csv->download('banding-akun', $this->query($statuses, $tag, $search), [
+            'ID' => fn (SuspensionAppeal $row) => $row->id,
+            'Nama' => fn (SuspensionAppeal $row) => $row->user?->name,
+            'Email' => fn (SuspensionAppeal $row) => $row->user?->email,
+            'Tag Suspend' => fn (SuspensionAppeal $row) => $row->suspension?->tag,
+            'Alasan Suspend' => fn (SuspensionAppeal $row) => $row->suspension?->reason,
+            'Permanen' => fn (SuspensionAppeal $row) => $row->suspension?->is_permanent,
+            'Disuspend Oleh' => fn (SuspensionAppeal $row) => $row->suspension?->admin?->name,
+            'Pesan Banding' => fn (SuspensionAppeal $row) => $row->message,
+            'Status' => fn (SuspensionAppeal $row) => $row->status,
+            'Tanggapan Admin' => fn (SuspensionAppeal $row) => $row->admin_response,
+            'Diputuskan Oleh' => fn (SuspensionAppeal $row) => $row->reviewer?->name,
+            'Diajukan' => fn (SuspensionAppeal $row) => $row->created_at,
+            'Diputuskan' => fn (SuspensionAppeal $row) => $row->reviewed_at,
+        ]);
+    }
+
+    /** @param  string[]|null  $statuses */
+    private function query(?array $statuses, ?string $tag, ?string $search): Builder
+    {
+        return SuspensionAppeal::with(['user:id,name,email,role', 'suspension.admin:id,name', 'reviewer:id,name'])
+            ->when($statuses !== null, fn ($query) => $query->whereIn('status', $statuses))
+            ->when($tag !== null, fn ($query) => $query->whereHas('suspension', fn ($q) => $q->where('tag', $tag)))
+            ->when($search !== null, fn ($query) => TextSearch::apply($query, $search, [
+                'message',
+                'user.name',
+                'user.email',
+                'suspension.reason',
+            ]));
     }
 
     public function review(User $admin, SuspensionAppeal $appeal, string $action, ?string $response): SuspensionAppeal

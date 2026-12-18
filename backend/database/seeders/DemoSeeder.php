@@ -153,8 +153,8 @@ class DemoSeeder extends Seeder
             'reviewed_at' => now()->subDays(24),
         ]), now()->subDays(26));
 
-        $closed = $this->campaign($student, $admin, 'Biaya Transportasi Magang', 'lainnya', 'closed', 1200000, 70, -15);
-        $this->donate($closed, 7, 35, 30, 540000);
+        $internship = $this->campaign($student, $admin, 'Biaya Transportasi Magang', 'lainnya', 'completed', 1200000, 70, -15);
+        $this->donate($internship, 7, 35, 30, 540000);
 
         $completed = $this->campaign($student, $admin, 'Pelunasan UKT Semester Ganjil', 'biaya-kuliah-pendidikan', 'completed', 2500000, 85, -20);
         $this->donate($completed, 18, 55, 25, 2500000);

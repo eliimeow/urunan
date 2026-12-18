@@ -2,8 +2,9 @@ import { useCallback } from "react";
 import { confirmAction } from "@/components/common/ConfirmDialog";
 import { PagedList } from "@/components/common/PagedList";
 import { usePagedList } from "@/hooks/usePagedList";
-import { getStudents, reviewStudent, type StudentReviewAction } from "../api";
+import { getUniversityOptions, reviewStudent, studentQueue, type StudentReviewAction, type QueueFilters } from "../api";
 import type { PerformAction } from "../useAdminActions";
+import { useFilterOptions } from "../useFilterOptions";
 import { ActionButton, AdminRow } from "./AdminRow";
 import { QueueTabs, type QueueTab } from "./QueueTabs";
 
@@ -13,15 +14,23 @@ const TABS: QueueTab[] = [
 ];
 
 export function StudentReviewList({ perform }: { perform: PerformAction }) {
+  const universities = useFilterOptions(getUniversityOptions);
+
   return (
-    <QueueTabs tabs={TABS}>
-      {(tab) => <StudentRows perform={perform} statuses={tab.statuses} empty={tab.empty} />}
+    <QueueTabs
+      tabs={TABS}
+      searchable="nama, email, NIM, kampus, jurusan"
+      filter={{ label: "Filter universitas", allLabel: "Semua universitas", options: universities }}
+      exportCsv={studentQueue.exportCsv}
+    >
+      {(view) => <StudentRows perform={perform} {...view} />}
     </QueueTabs>
   );
 }
 
-function StudentRows({ perform, statuses, empty }: { perform: PerformAction; statuses: string; empty: string }) {
-  const fetchPage = useCallback((page: number) => getStudents(statuses, page), [statuses]);
+function StudentRows({ perform, filters, empty }: { perform: PerformAction; filters: QueueFilters; empty: string }) {
+  const { q, status, filter } = filters;
+  const fetchPage = useCallback((page: number) => studentQueue.list({ q, status, filter }, page), [q, status, filter]);
   const list = usePagedList(fetchPage);
 
   async function review(id: number, action: StudentReviewAction) {

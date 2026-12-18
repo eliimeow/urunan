@@ -30,11 +30,4 @@ class AdminDisbursementResource extends JsonResource
             'created_at' => $this->created_at,
         ];
     }
-
-    private function maskedAccountNumber(): string
-    {
-        $number = (string) $this->account_number;
-
-        return str_repeat('*', max(0, strlen($number) - 4)) . substr($number, -4);
-    }
 }

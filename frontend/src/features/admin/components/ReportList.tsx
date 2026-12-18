@@ -1,7 +1,8 @@
 import { useCallback } from "react";
 import { PagedList } from "@/components/common/PagedList";
 import { usePagedList } from "@/hooks/usePagedList";
-import { getReports, handleReport, type ReportResult } from "../api";
+import { REPORT_REASONS } from "@/lib/report";
+import { handleReport, reportQueue, type ReportResult, type QueueFilters } from "../api";
 import type { PerformAction } from "../useAdminActions";
 import { ActionButton, AdminRow } from "./AdminRow";
 import { QueueTabs, type QueueTab } from "./QueueTabs";
@@ -13,14 +14,20 @@ const TABS: QueueTab[] = [
 
 export function ReportList({ perform }: { perform: PerformAction }) {
   return (
-    <QueueTabs tabs={TABS}>
-      {(tab) => <ReportRows perform={perform} statuses={tab.statuses} empty={tab.empty} />}
+    <QueueTabs
+      tabs={TABS}
+      searchable="kampanye, isi laporan, pelapor"
+      filter={{ label: "Filter alasan", allLabel: "Semua alasan", options: REPORT_REASONS }}
+      exportCsv={reportQueue.exportCsv}
+    >
+      {(view) => <ReportRows perform={perform} {...view} />}
     </QueueTabs>
   );
 }
 
-function ReportRows({ perform, statuses, empty }: { perform: PerformAction; statuses: string; empty: string }) {
-  const fetchPage = useCallback((page: number) => getReports(statuses, page), [statuses]);
+function ReportRows({ perform, filters, empty }: { perform: PerformAction; filters: QueueFilters; empty: string }) {
+  const { q, status, filter } = filters;
+  const fetchPage = useCallback((page: number) => reportQueue.list({ q, status, filter }, page), [q, status, filter]);
   const list = usePagedList(fetchPage);
 
   async function handle(id: number, status: ReportResult) {

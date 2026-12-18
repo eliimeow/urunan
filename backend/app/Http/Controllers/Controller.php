@@ -20,6 +20,14 @@ class Controller extends BaseController
         return $request->filled($key) ? $request->string($key)->toString() : null;
     }
 
+    /** Kata kunci pencarian dari `?q=`; null bila kosong. */
+    protected function searchFilter(Request $request): ?string
+    {
+        $request->validate(['q' => ['nullable', 'string', 'max:100']]);
+
+        return $this->filter($request, 'q');
+    }
+
     /**
      * Filter status yang boleh berisi beberapa nilai dipisah koma ("approved,rejected").
      * Dipakai tab "Riwayat" di admin yang mencakup beberapa status sekaligus.

@@ -11,6 +11,7 @@ use App\Models\SuspensionAppeal;
 use App\Services\Campaign\CampaignSuspensionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CampaignSuspensionController extends Controller
 {
@@ -43,7 +44,12 @@ class CampaignSuspensionController extends Controller
 
     public function appeals(Request $request): JsonResponse
     {
-        return $this->paginated('appeals', $this->suspensions->listAppeals($this->statusFilter($request)));
+        return $this->paginated('appeals', $this->suspensions->listAppeals($this->statusFilter($request), $this->filter($request, 'tag'), $this->searchFilter($request)));
+    }
+
+    public function exportAppeals(Request $request): StreamedResponse
+    {
+        return $this->suspensions->exportAppeals($this->statusFilter($request), $this->filter($request, 'tag'), $this->searchFilter($request));
     }
 
     public function reviewAppeal(ReviewAppealRequest $request, CampaignAppeal $appeal): JsonResponse

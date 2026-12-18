@@ -40,6 +40,14 @@ class Disbursement extends Model
         'processed_at' => 'datetime',
     ];
 
+    /** Hanya 4 digit terakhir yang terlihat. */
+    public function maskedAccountNumber(): string
+    {
+        $number = (string) $this->account_number;
+
+        return str_repeat('*', max(0, strlen($number) - 4)) . substr($number, -4);
+    }
+
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(Campaign::class);

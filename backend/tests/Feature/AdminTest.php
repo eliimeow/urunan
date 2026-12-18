@@ -108,12 +108,14 @@ class AdminTest extends TestCase
             ->assertJsonPath('campaign.reviewed_by', $admin->id);
         $this->assertNotNull($campaign->fresh()->published_at);
         $review(['action' => 'toggle_featured'])->assertOk()->assertJsonPath('campaign.is_featured', true);
-        $review(['action' => 'close'])->assertOk()->assertJsonPath('campaign.status', 'closed');
+        $review(['action' => 'close'])->assertJsonValidationErrors('action');
+        $review(['action' => 'complete'])->assertOk()->assertJsonPath('campaign.status', 'completed');
+        $this->getJson("/api/campaigns/{$campaign->slug}")->assertOk();
 
-        $this->assertAudit('campaign.close', Campaign::class, $campaign->id, $admin->id,
-            ['status' => 'active', 'is_featured' => true], ['status' => 'closed', 'is_featured' => true]);
+        $this->assertAudit('campaign.complete', Campaign::class, $campaign->id, $admin->id,
+            ['status' => 'active', 'is_featured' => true], ['status' => 'completed', 'is_featured' => true]);
         $this->assertSame(
-            ['campaign.reject', 'campaign.approve', 'campaign.toggle_featured', 'campaign.close'],
+            ['campaign.reject', 'campaign.approve', 'campaign.toggle_featured', 'campaign.complete'],
             AuditLog::orderBy('id')->pluck('action')->all()
         );
     }

@@ -17,6 +17,7 @@ class Campaign extends Model
     public const STATUS_PENDING_REVIEW = 'pending_review';
     public const STATUS_ACTIVE = 'active';
     public const STATUS_COMPLETED = 'completed';
+    /** Data lama dari aksi "Tutup", yang sudah diganti menjadi completed. */
     public const STATUS_CLOSED = 'closed';
     public const STATUS_REJECTED = 'rejected';
     /** Ditangguhkan sementara oleh admin; pemilik dapat mengajukan banding. */

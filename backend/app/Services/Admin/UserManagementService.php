@@ -5,9 +5,12 @@ namespace App\Services\Admin;
 use App\Exceptions\ApiException;
 use App\Models\User;
 use App\Services\Support\AuditLogger;
+use App\Services\Support\CsvExporter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class UserManagementService
 {
@@ -16,11 +19,36 @@ class UserManagementService
     /** Kolom yang boleh diubah admin; password ditangani terpisah dan tidak pernah masuk audit log. */
     private const AUDITED = ['name', 'email', 'phone', 'role'];
 
-    public function __construct(private AuditLogger $audit, private AdminLockoutGuard $guard)
+    public function __construct(private AuditLogger $audit, private AdminLockoutGuard $guard, private CsvExporter $csv)
     {
     }
 
     public function list(?string $search, ?string $role, ?string $status): LengthAwarePaginator
+    {
+        return $this->query($search, $role, $status)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(self::PER_PAGE);
+    }
+
+    public function export(?string $search, ?string $role, ?string $status): StreamedResponse
+    {
+        return $this->csv->download('pengguna', $this->query($search, $role, $status), [
+            'ID' => fn (User $user) => $user->id,
+            'Nama' => fn (User $user) => $user->name,
+            'Email' => fn (User $user) => $user->email,
+            'Telepon' => fn (User $user) => $user->phone,
+            'Peran' => fn (User $user) => $user->role,
+            'Status' => fn (User $user) => $user->is_active ? 'active' : 'suspended',
+            'Jumlah Kampanye' => fn (User $user) => $user->campaigns_count,
+            'Jumlah Donasi' => fn (User $user) => $user->donations_count,
+            'Tag Suspend' => fn (User $user) => $user->activeSuspension?->tag,
+            'Alasan Suspend' => fn (User $user) => $user->activeSuspension?->reason,
+            'Terdaftar' => fn (User $user) => $user->created_at,
+        ]);
+    }
+
+    private function query(?string $search, ?string $role, ?string $status): Builder
     {
         return User::query()
             ->with('activeSuspension.admin:id,name')
@@ -32,10 +60,7 @@ class UserManagementService
                     ->orWhereRaw('LOWER(email) LIKE ?', [$like]));
             })
             ->when($role !== null, fn ($query) => $query->where('role', $role))
-            ->when($status !== null, fn ($query) => $query->where('is_active', $status === 'active'))
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->paginate(self::PER_PAGE);
+            ->when($status !== null, fn ($query) => $query->where('is_active', $status === 'active'));
     }
 
     /** @param  array<string, mixed>  $data  Data tervalidasi dari StoreUserRequest */

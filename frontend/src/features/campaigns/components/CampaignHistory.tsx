@@ -13,8 +13,8 @@ const FILTERS: TabItem<Filter>[] = [
   { value: "all", label: "Semua" },
   { value: "suspended", label: "Disuspend" },
   { value: "permanent", label: "Suspend Permanen" },
-  { value: "closed", label: "Ditutup" },
   { value: "completed", label: "Selesai" },
+  { value: "closed", label: "Ditutup" },
 ];
 
 /** Kampanye yang sudah tidak berjalan; detail dan bandingnya ada di halaman kelola. */
@@ -27,10 +27,13 @@ export function CampaignHistory({ campaigns }: { campaigns: Campaign[] }) {
   const shown = history.filter((item) => filter === "all" || item.status === filter);
   const count = (value: Filter) => history.filter((item) => value === "all" || item.status === value).length;
 
+  // "Ditutup" hanya ada pada data lama; sekarang admin menandai kampanye sebagai selesai
+  const filters = FILTERS.filter((item) => item.value !== "closed" || count("closed") > 0);
+
   return (
     <div className="mt-6 space-y-6">
       <h2 className="text-xl">Riwayat Kampanye</h2>
-      <Tabs items={FILTERS.map((item) => ({ ...item, label: `${item.label} (${count(item.value)})` }))} value={filter} onChange={setFilter} />
+      <Tabs items={filters.map((item) => ({ ...item, label: `${item.label} (${count(item.value)})` }))} value={filter} onChange={setFilter} />
 
       {shown.length === 0 ? (
         <Empty>
@@ -39,7 +42,7 @@ export function CampaignHistory({ campaigns }: { campaigns: Campaign[] }) {
               <History />
             </EmptyMedia>
             <EmptyTitle>Tidak ada riwayat</EmptyTitle>
-            <EmptyDescription>Kampanye yang disuspend, ditutup, atau selesai akan tampil di sini.</EmptyDescription>
+            <EmptyDescription>Kampanye yang disuspend atau selesai akan tampil di sini.</EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : (

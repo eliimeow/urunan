@@ -8,17 +8,22 @@ use App\Models\Disbursement;
 use App\Models\StudentProfile;
 use App\Models\User;
 use App\Services\Support\AuditLogger;
+use App\Services\Support\CsvExporter;
 use App\Services\Support\FileStorage;
+use App\Services\Support\TextSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DisbursementService
 {
     public const MIN_AMOUNT = 10000;
     private const PER_PAGE = 20;
 
-    public function __construct(private FileStorage $files, private AuditLogger $audit)
+    public function __construct(private FileStorage $files, private AuditLogger $audit, private CsvExporter $csv)
     {
     }
 
@@ -68,13 +73,9 @@ class DisbursementService
     }
 
     /** @param  string[]|null  $statuses */
-    public function list(?array $statuses): LengthAwarePaginator
+    public function list(?array $statuses, ?string $bank = null, ?string $search = null): LengthAwarePaginator
     {
-        return Disbursement::with([
-            'campaign:id,title,slug,user_id,collected_amount',
-            'campaign.user:id,name,email',
-        ])
-            ->when($statuses !== null, fn ($query) => $query->whereIn('status', $statuses))
+        return $this->query($statuses, $bank, $search)
             ->orderByPriority('status', [
                 Disbursement::STATUS_PENDING,
                 Disbursement::STATUS_PROCESSED,
@@ -83,6 +84,50 @@ class DisbursementService
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE);
+    }
+
+    /** @param  string[]|null  $statuses */
+    public function export(?array $statuses, ?string $bank = null, ?string $search = null): StreamedResponse
+    {
+        return $this->csv->download('pencairan-dana', $this->query($statuses, $bank, $search), [
+            'ID' => fn (Disbursement $row) => $row->id,
+            'Kampanye' => fn (Disbursement $row) => $row->campaign?->title,
+            'Pemilik' => fn (Disbursement $row) => $row->campaign?->user?->name,
+            'Email Pemilik' => fn (Disbursement $row) => $row->campaign?->user?->email,
+            'Jumlah' => fn (Disbursement $row) => $row->amount,
+            'Biaya Platform' => fn (Disbursement $row) => $row->platform_fee,
+            'Bank' => fn (Disbursement $row) => $row->bank_name,
+            'Nomor Rekening' => fn (Disbursement $row) => $row->maskedAccountNumber(),
+            'Atas Nama' => fn (Disbursement $row) => $row->account_holder,
+            'Status' => fn (Disbursement $row) => $row->status,
+            'Catatan' => fn (Disbursement $row) => $row->note,
+            'Diajukan' => fn (Disbursement $row) => $row->created_at,
+            'Diproses' => fn (Disbursement $row) => $row->processed_at,
+        ]);
+    }
+
+    /** Pilihan filter, diambil dari pencairan yang benar-benar ada. */
+    public function banks(): Collection
+    {
+        return Disbursement::distinct()->orderBy('bank_name')->pluck('bank_name');
+    }
+
+    /** @param  string[]|null  $statuses */
+    private function query(?array $statuses, ?string $bank, ?string $search): Builder
+    {
+        return Disbursement::with([
+            'campaign:id,title,slug,user_id,collected_amount',
+            'campaign.user:id,name,email',
+        ])
+            ->when($statuses !== null, fn ($query) => $query->whereIn('status', $statuses))
+            ->when($bank !== null, fn ($query) => $query->where('bank_name', $bank))
+            ->when($search !== null, fn ($query) => TextSearch::apply($query, $search, [
+                'account_holder',
+                'bank_name',
+                'campaign.title',
+                'campaign.user.name',
+                'campaign.user.email',
+            ]));
     }
 
     public function process(Disbursement $disbursement, User $admin, string $status, ?string $note, ?UploadedFile $proof): Disbursement

@@ -6,20 +6,24 @@ use App\Exceptions\ApiException;
 use App\Models\Campaign;
 use App\Models\User;
 use App\Services\Support\AuditLogger;
+use App\Services\Support\CsvExporter;
+use App\Services\Support\TextSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CampaignModerationService
 {
     public const ACTION_APPROVE = 'approve';
     public const ACTION_REJECT = 'reject';
-    public const ACTION_CLOSE = 'close';
+    public const ACTION_COMPLETE = 'complete';
     public const ACTION_TOGGLE_FEATURED = 'toggle_featured';
 
     public const ACTIONS = [
         self::ACTION_APPROVE,
         self::ACTION_REJECT,
-        self::ACTION_CLOSE,
+        self::ACTION_COMPLETE,
         self::ACTION_TOGGLE_FEATURED,
     ];
 
@@ -27,7 +31,8 @@ class CampaignModerationService
     private const REQUIRED_STATUS = [
         self::ACTION_APPROVE => [Campaign::STATUS_PENDING_REVIEW],
         self::ACTION_REJECT => [Campaign::STATUS_PENDING_REVIEW],
-        self::ACTION_CLOSE => [Campaign::STATUS_ACTIVE, Campaign::STATUS_SUSPENDED],
+        // Kampanye selesai tampil di publik, jadi yang disuspend harus di-unsuspend dulu
+        self::ACTION_COMPLETE => [Campaign::STATUS_ACTIVE],
         self::ACTION_TOGGLE_FEATURED => [Campaign::STATUS_ACTIVE],
     ];
 
@@ -36,21 +41,14 @@ class CampaignModerationService
     public function __construct(
         private AuditLogger $audit,
         private CampaignQuota $quota,
-        private CampaignSuspensionService $suspensions,
+        private CsvExporter $csv,
     ) {
     }
 
     /** @param  string[]|null  $statuses */
-    public function list(?array $statuses): LengthAwarePaginator
+    public function list(?array $statuses, ?int $categoryId = null, ?string $search = null): LengthAwarePaginator
     {
-        return Campaign::with([
-            'category:id,name,slug',
-            'user:id,name,email',
-            'user.studentProfile:user_id,nim,university,verification_status',
-            'documents:id,campaign_id,type,title,mime_type,file_size',
-            'activeSuspension.admin:id,name',
-        ])
-            ->when($statuses !== null, fn ($query) => $query->whereIn('status', $statuses))
+        return $this->query($statuses, $categoryId, $search)
             ->orderByPriority('status', [
                 Campaign::STATUS_PENDING_REVIEW,
                 Campaign::STATUS_ACTIVE,
@@ -63,6 +61,49 @@ class CampaignModerationService
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE);
+    }
+
+    /** @param  string[]|null  $statuses */
+    public function export(?array $statuses, ?int $categoryId = null, ?string $search = null): StreamedResponse
+    {
+        return $this->csv->download('kampanye', $this->query($statuses, $categoryId, $search), [
+            'ID' => fn (Campaign $row) => $row->id,
+            'Judul' => fn (Campaign $row) => $row->title,
+            'Kategori' => fn (Campaign $row) => $row->category?->name,
+            'Pemilik' => fn (Campaign $row) => $row->user?->name,
+            'Email Pemilik' => fn (Campaign $row) => $row->user?->email,
+            'Universitas' => fn (Campaign $row) => $row->user?->studentProfile?->university,
+            'Target' => fn (Campaign $row) => $row->target_amount,
+            'Terkumpul' => fn (Campaign $row) => $row->collected_amount,
+            'Jumlah Donatur' => fn (Campaign $row) => $row->donors_count,
+            'Status' => fn (Campaign $row) => $row->status,
+            'Mendesak' => fn (Campaign $row) => $row->is_featured,
+            'Alasan Penolakan' => fn (Campaign $row) => $row->rejection_reason,
+            'Tag Suspend' => fn (Campaign $row) => $row->activeSuspension?->tag,
+            'Alasan Suspend' => fn (Campaign $row) => $row->activeSuspension?->reason,
+            'Tenggat' => fn (Campaign $row) => $row->deadline_at,
+            'Dibuat' => fn (Campaign $row) => $row->created_at,
+            'Dipublikasikan' => fn (Campaign $row) => $row->published_at,
+        ]);
+    }
+
+    /** @param  string[]|null  $statuses */
+    private function query(?array $statuses, ?int $categoryId, ?string $search): Builder
+    {
+        return Campaign::with([
+            'category:id,name,slug',
+            'user:id,name,email',
+            'user.studentProfile:user_id,nim,university,verification_status',
+            'documents:id,campaign_id,type,title,mime_type,file_size',
+            'activeSuspension.admin:id,name',
+        ])
+            ->when($statuses !== null, fn ($query) => $query->whereIn('status', $statuses))
+            ->when($categoryId !== null, fn ($query) => $query->where('category_id', $categoryId))
+            ->when($search !== null, fn ($query) => TextSearch::apply($query, $search, [
+                'title',
+                'user.name',
+                'user.email',
+            ]));
     }
 
     /** Semua yang perlu dilihat admin saat meninjau satu kampanye. */
@@ -94,10 +135,7 @@ class CampaignModerationService
             if ($action === self::ACTION_APPROVE) {
                 // Akun pemilik sudah dikunci di atas, jadi dua kampanye tidak bisa lolos bersamaan
                 $this->quota->ensureSlot($locked->user_id, 'Pemilik kampanye ini sudah punya '
-                    . CampaignQuota::MAX_ACTIVE . ' kampanye aktif. Setujui setelah salah satunya selesai atau ditutup.');
-            }
-            if ($action === self::ACTION_CLOSE) {
-                $this->suspensions->endOnClose($locked, $admin);
+                    . CampaignQuota::MAX_ACTIVE . ' kampanye aktif. Setujui setelah salah satunya selesai.');
             }
             $before = $this->auditSnapshot($locked);
 
@@ -115,7 +153,7 @@ class CampaignModerationService
                     'reviewed_by' => $admin->id,
                     'reviewed_at' => now(),
                 ],
-                self::ACTION_CLOSE => ['status' => Campaign::STATUS_CLOSED],
+                self::ACTION_COMPLETE => ['status' => Campaign::STATUS_COMPLETED],
                 self::ACTION_TOGGLE_FEATURED => ['is_featured' => !$locked->is_featured],
             });
 

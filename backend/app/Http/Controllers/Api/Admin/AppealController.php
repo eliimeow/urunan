@@ -8,6 +8,7 @@ use App\Models\SuspensionAppeal;
 use App\Services\Admin\AppealService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AppealController extends Controller
 {
@@ -23,7 +24,12 @@ class AppealController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        return $this->paginated('appeals', $this->appeals->list($this->statusFilter($request)));
+        return $this->paginated('appeals', $this->appeals->list($this->statusFilter($request), $this->filter($request, 'tag'), $this->searchFilter($request)));
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        return $this->appeals->export($this->statusFilter($request), $this->filter($request, 'tag'), $this->searchFilter($request));
     }
 
     public function review(ReviewAppealRequest $request, SuspensionAppeal $appeal): JsonResponse

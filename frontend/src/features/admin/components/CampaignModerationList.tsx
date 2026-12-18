@@ -1,12 +1,21 @@
 import { useCallback, useState } from "react";
 import { confirmAction } from "@/components/common/ConfirmDialog";
 import { PagedList } from "@/components/common/PagedList";
+import { getCategories } from "@/features/campaigns/api";
 import { usePagedList } from "@/hooks/usePagedList";
 import { formatRupiah } from "@/lib/format";
 import { tagLabel } from "@/lib/suspension";
 import type { Campaign } from "@/types";
-import { getCampaigns, reviewCampaign, suspendCampaign, unsuspendCampaign, type CampaignReviewAction } from "../api";
+import {
+  campaignQueue,
+  reviewCampaign,
+  suspendCampaign,
+  unsuspendCampaign,
+  type CampaignReviewAction,
+  type QueueFilters,
+} from "../api";
 import type { PerformAction } from "../useAdminActions";
+import { useFilterOptions } from "../useFilterOptions";
 import { ActionButton, AdminRow } from "./AdminRow";
 import { CampaignDetailDialog } from "./CampaignDetailDialog";
 import { QueueTabs, type QueueTab } from "./QueueTabs";
@@ -19,6 +28,9 @@ const TABS: QueueTab[] = [
   { value: "history", label: "Riwayat", statuses: "rejected,closed,completed,draft", empty: "Belum ada kampanye di riwayat." },
 ];
 
+const getCategoryOptions = async () =>
+  (await getCategories()).map((category) => ({ value: String(category.id), label: category.name }));
+
 interface CampaignModerationListProps {
   perform: PerformAction;
   /** Dipanggil setelah suspend, yang tidak lewat `perform` karena galatnya tampil di formulir. */
@@ -26,20 +38,28 @@ interface CampaignModerationListProps {
 }
 
 export function CampaignModerationList({ perform, onStatsChanged }: CampaignModerationListProps) {
+  const categories = useFilterOptions(getCategoryOptions);
+
   return (
-    <QueueTabs tabs={TABS}>
-      {(tab) => <CampaignRows perform={perform} onStatsChanged={onStatsChanged} statuses={tab.statuses} empty={tab.empty} />}
+    <QueueTabs
+      tabs={TABS}
+      searchable="judul, nama atau email pemilik"
+      filter={{ label: "Filter kategori", allLabel: "Semua kategori", options: categories }}
+      exportCsv={campaignQueue.exportCsv}
+    >
+      {(view) => <CampaignRows perform={perform} onStatsChanged={onStatsChanged} {...view} />}
     </QueueTabs>
   );
 }
 
 interface CampaignRowsProps extends CampaignModerationListProps {
-  statuses: string;
+  filters: QueueFilters;
   empty: string;
 }
 
-function CampaignRows({ perform, onStatsChanged, statuses, empty }: CampaignRowsProps) {
-  const fetchPage = useCallback((page: number) => getCampaigns(statuses, page), [statuses]);
+function CampaignRows({ perform, onStatsChanged, filters, empty }: CampaignRowsProps) {
+  const { q, status, filter } = filters;
+  const fetchPage = useCallback((page: number) => campaignQueue.list({ q, status, filter }, page), [q, status, filter]);
   const list = usePagedList(fetchPage);
   const [detail, setDetail] = useState<Campaign | null>(null);
   const [suspendTarget, setSuspendTarget] = useState<Campaign | null>(null);
@@ -60,12 +80,11 @@ function CampaignRows({ perform, onStatsChanged, statuses, empty }: CampaignRows
       rejection_reason = reason || "Perlu perbaikan data";
     }
 
-    if (action === "close") {
+    if (action === "complete") {
       const confirmed = await confirmAction({
-        title: "Tutup kampanye ini?",
-        description: "Kampanye tidak lagi tampil di daftar publik, tidak bisa menerima donasi, dan tidak bisa diaktifkan kembali.",
-        confirmLabel: "Tutup Kampanye",
-        destructive: true,
+        title: "Tandai kampanye ini selesai?",
+        description: "Kampanye tetap tampil ke publik sebagai selesai, tetapi tidak bisa menerima donasi lagi dan tidak bisa diaktifkan kembali.",
+        confirmLabel: "Tandai Selesai",
       });
       if (confirmed === null) return false;
     }
@@ -130,8 +149,8 @@ function CampaignRows({ perform, onStatsChanged, statuses, empty }: CampaignRows
             >
               {campaign.is_featured ? "Unfeature" : "Feature"}
             </ActionButton>
-            <ActionButton tone="neutral" hint="Tutup kampanye; tidak menerima donasi lagi" onClick={async () => void (await review(campaign.id, "close"))}>
-              Tutup
+            <ActionButton tone="neutral" hint="Tandai selesai; tetap tampil, tetapi tidak menerima donasi lagi" onClick={async () => void (await review(campaign.id, "complete"))}>
+              Completed
             </ActionButton>
           </>
         );
@@ -140,9 +159,6 @@ function CampaignRows({ perform, onStatsChanged, statuses, empty }: CampaignRows
           <>
             <ActionButton tone="success" hint="Aktifkan kembali kampanye ini" onClick={() => unsuspend(campaign)}>
               Unsuspend
-            </ActionButton>
-            <ActionButton tone="neutral" hint="Tutup kampanye; tidak menerima donasi lagi" onClick={async () => void (await review(campaign.id, "close"))}>
-              Tutup
             </ActionButton>
           </>
         );

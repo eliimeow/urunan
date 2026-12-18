@@ -8,6 +8,7 @@ use App\Models\Report;
 use App\Services\Campaign\ReportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
@@ -17,7 +18,12 @@ class ReportController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        return $this->paginated('reports', $this->reports->list($this->statusFilter($request)));
+        return $this->paginated('reports', $this->reports->list($this->statusFilter($request), $this->filter($request, 'reason'), $this->searchFilter($request)));
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        return $this->reports->export($this->statusFilter($request), $this->filter($request, 'reason'), $this->searchFilter($request));
     }
 
     public function handle(HandleReportRequest $request, Report $report): JsonResponse

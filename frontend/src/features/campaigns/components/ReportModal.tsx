@@ -7,16 +7,9 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/errors";
+import { REPORT_REASONS } from "@/lib/report";
 import type { ReportItem } from "@/types";
 import { reportCampaign } from "../api";
-
-const REASONS: { value: ReportItem["reason"]; label: string }[] = [
-  { value: "fraud", label: "Indikasi Penipuan" },
-  { value: "false_info", label: "Informasi Tidak Benar" },
-  { value: "inappropriate", label: "Konten Tidak Pantas" },
-  { value: "duplicate", label: "Kampanye Duplikat" },
-  { value: "other", label: "Lainnya" },
-];
 
 interface ReportModalProps {
   campaignId: number;
@@ -67,7 +60,7 @@ export function ReportModal({ campaignId, open, onClose }: ReportModalProps) {
             onChange={(e) => setReason(e.target.value as ReportItem["reason"])}
             className="w-full"
           >
-            {REASONS.map((item) => (
+            {REPORT_REASONS.map((item) => (
               <NativeSelectOption key={item.value} value={item.value}>
                 {item.label}
               </NativeSelectOption>

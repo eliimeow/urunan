@@ -19,31 +19,58 @@ import type {
 } from "@/types";
 
 export type StudentReviewAction = "approve" | "reject";
-export type CampaignReviewAction = "approve" | "reject" | "close" | "toggle_featured";
+export type CampaignReviewAction = "approve" | "reject" | "complete" | "toggle_featured";
 export type DisbursementResult = "processed" | "failed";
 export type ReportResult = "investigating" | "resolved" | "dismissed";
 
 export const getStats = () => api.get<AdminStats>("/api/admin/stats");
 
-/** Ambil satu halaman daftar; `key` adalah nama properti data di respons backend. */
-async function getPage<T>(path: string, key: string, page: number, status?: string): Promise<Page<T>> {
-  const params = new URLSearchParams({ page: String(page) });
-  // Beberapa status dipisah koma, misalnya "approved,rejected"
-  if (status) params.set("status", status);
+/** Buang filter yang kosong. */
+const toParams = (filters: object) =>
+  new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== "") as [string, string][]);
 
-  const res = await api.get<{ meta: PageMeta } & Record<string, unknown>>(`/api/admin/${path}?${params}`);
-  return { items: res[key] as T[], meta: res.meta };
+/** Unduh semua data yang cocok dengan filter, bukan hanya halaman yang sedang tampil. */
+const exportCsv = (path: string, filters: object, name: string) =>
+  downloadPrivateFile(`/api/admin/${path}/export?${toParams(filters)}`, `${name}-${format(new Date(), "yyyy-MM-dd")}.csv`);
+
+/** Filter daftar antrean admin. String kosong berarti tidak dipakai. */
+export interface QueueFilters {
+  q: string;
+  /** Boleh beberapa status dipisah koma, misalnya "approved,rejected". */
+  status: string;
+  /** Filter khusus tiap daftar: universitas, kategori, bank, alasan, atau tag. */
+  filter: string;
 }
 
-export const getStudents = (status: string, page: number) =>
-  getPage<StudentProfile>("students", "student_profiles", page, status);
+/**
+ * Daftar dan export satu antrean admin. `key` adalah nama properti data di respons backend,
+ * `param` nama query untuk `QueueFilters.filter`, dan `name` awal nama file CSV.
+ */
+function queue<T>(path: string, key: string, param: string, name: string) {
+  const query = ({ q, status, filter }: QueueFilters) => ({ q, status, [param]: filter });
 
-export const getCampaigns = (status: string, page: number) => getPage<Campaign>("campaigns", "campaigns", page, status);
+  return {
+    list: async (filters: QueueFilters, page: number): Promise<Page<T>> => {
+      const params = toParams({ ...query(filters), page: String(page) });
+      const res = await api.get<{ meta: PageMeta } & Record<string, unknown>>(`/api/admin/${path}?${params}`);
+      return { items: res[key] as T[], meta: res.meta };
+    },
+    exportCsv: (filters: QueueFilters) => exportCsv(path, query(filters), name),
+  };
+}
 
-export const getDisbursements = (status: string, page: number) =>
-  getPage<Disbursement>("disbursements", "disbursements", page, status);
+export const studentQueue = queue<StudentProfile>("students", "student_profiles", "university", "verifikasi-mahasiswa");
+export const campaignQueue = queue<Campaign>("campaigns", "campaigns", "category_id", "kampanye");
+export const disbursementQueue = queue<Disbursement>("disbursements", "disbursements", "bank", "pencairan-dana");
+export const reportQueue = queue<ReportItem>("reports", "reports", "reason", "laporan");
+export const accountAppealQueue = queue<AdminAppeal>("appeals", "appeals", "tag", "banding-akun");
+export const campaignAppealQueue = queue<AdminAppeal>("campaign-appeals", "appeals", "tag", "banding-kampanye");
 
-export const getReports = (status: string, page: number) => getPage<ReportItem>("reports", "reports", page, status);
+const getOptions = (path: string) =>
+  api.get<{ options: string[] }>(`/api/admin/${path}/filters`).then((res) => res.options.map((value) => ({ value, label: value })));
+
+export const getUniversityOptions = () => getOptions("students");
+export const getBankOptions = () => getOptions("disbursements");
 
 /** Filter yang kosong berarti tidak dipakai. */
 export interface AuditLogFilters {
@@ -53,11 +80,8 @@ export interface AuditLogFilters {
   user_id: string;
 }
 
-const auditLogParams = (filters: AuditLogFilters) =>
-  new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== ""));
-
 export async function getAuditLogs(filters: AuditLogFilters, page: number): Promise<Page<AuditLogItem>> {
-  const params = auditLogParams(filters);
+  const params = toParams(filters);
   params.set("page", String(page));
 
   const res = await api.get<{ audit_logs: AuditLogItem[]; meta: PageMeta }>(`/api/admin/audit-logs?${params}`);
@@ -66,9 +90,7 @@ export async function getAuditLogs(filters: AuditLogFilters, page: number): Prom
 
 export const getAuditLogFilters = () => api.get<AuditLogFilterOptions>("/api/admin/audit-logs/filters");
 
-/** Unduh semua log yang cocok dengan filter, bukan hanya halaman yang sedang tampil. */
-export const exportAuditLogs = (filters: AuditLogFilters) =>
-  downloadPrivateFile(`/api/admin/audit-logs/export?${auditLogParams(filters)}`, `audit-log-${format(new Date(), "yyyy-MM-dd")}.csv`);
+export const exportAuditLogs = (filters: AuditLogFilters) => exportCsv("audit-logs", filters, "audit-log");
 
 export const reviewStudent = (
   id: number,
@@ -103,14 +125,13 @@ export interface UserFilters {
 }
 
 export async function getUsers(filters: UserFilters, page: number): Promise<Page<AdminUser>> {
-  const params = new URLSearchParams({ page: String(page) });
-  if (filters.q) params.set("q", filters.q);
-  if (filters.role) params.set("role", filters.role);
-  if (filters.status) params.set("status", filters.status);
+  const params = toParams({ ...filters, page: String(page) });
 
   const res = await api.get<{ users: AdminUser[]; meta: PageMeta }>(`/api/admin/users?${params}`);
   return { items: res.users, meta: res.meta };
 }
+
+export const exportUsers = (filters: UserFilters) => exportCsv("users", filters, "pengguna");
 
 export const createUser = (input: UserInput) =>
   api.post<{ message: string }>("/api/admin/users", input);
@@ -127,13 +148,8 @@ export const deleteUser = (id: number) => api.delete(`/api/admin/users/${id}`);
 
 export type AppealAction = "approve" | "reject" | "permanent";
 
-export const getAppeals = (status: string, page: number) => getPage<AdminAppeal>("appeals", "appeals", page, status);
-
 export const reviewAppeal = (id: number, input: { action: AppealAction; response: string | null }) =>
   api.post(`/api/admin/appeals/${id}/review`, input);
-
-export const getCampaignAppeals = (status: string, page: number) =>
-  getPage<AdminAppeal>("campaign-appeals", "appeals", page, status);
 
 export const reviewCampaignAppeal = (id: number, input: { action: AppealAction; response: string | null }) =>
   api.post(`/api/admin/campaign-appeals/${id}/review`, input);

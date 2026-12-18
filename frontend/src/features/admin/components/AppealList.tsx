@@ -4,9 +4,16 @@ import { PagedList } from "@/components/common/PagedList";
 import { toast } from "@/components/ui/toast";
 import { usePagedList } from "@/hooks/usePagedList";
 import { formatDateTime } from "@/lib/format";
-import { tagLabel } from "@/lib/suspension";
+import { SUSPENSION_TAGS, tagLabel } from "@/lib/suspension";
 import type { AdminAppeal } from "@/types";
-import { getAppeals, getCampaignAppeals, reviewAppeal, reviewCampaignAppeal, type AppealAction } from "../api";
+import {
+  accountAppealQueue,
+  campaignAppealQueue,
+  reviewAppeal,
+  reviewCampaignAppeal,
+  type AppealAction,
+  type QueueFilters,
+} from "../api";
 import type { PerformAction } from "../useAdminActions";
 import { ActionButton, AdminRow } from "./AdminRow";
 import { QueueTabs, type QueueTab } from "./QueueTabs";
@@ -14,7 +21,8 @@ import { QueueTabs, type QueueTab } from "./QueueTabs";
 type AppealKind = "account" | "campaign";
 
 interface KindConfig {
-  fetch: typeof getAppeals;
+  queue: typeof accountAppealQueue;
+  searchable: string;
   review: typeof reviewAppeal;
   /** Yang disuspend, untuk judul konfirmasi. */
   subject: (appeal: AdminAppeal) => string;
@@ -25,7 +33,8 @@ interface KindConfig {
 
 const KINDS: Record<AppealKind, KindConfig> = {
   account: {
-    fetch: getAppeals,
+    queue: accountAppealQueue,
+    searchable: "nama, email, isi banding, alasan suspend",
     review: reviewAppeal,
     subject: (appeal) => appeal.user?.name ?? "pengguna ini",
     approveDescription: "Akun diaktifkan kembali dan pengguna bisa langsung masuk.",
@@ -33,7 +42,8 @@ const KINDS: Record<AppealKind, KindConfig> = {
     approved: "Banding disetujui, akun diaktifkan kembali.",
   },
   campaign: {
-    fetch: getCampaignAppeals,
+    queue: campaignAppealQueue,
+    searchable: "kampanye, pemilik, isi banding, alasan suspend",
     review: reviewCampaignAppeal,
     subject: (appeal) => `kampanye "${appeal.suspension?.campaign?.title ?? "ini"}"`,
     approveDescription: "Kampanye tampil lagi ke publik dan bisa menerima donasi.",
@@ -49,8 +59,14 @@ const TABS: QueueTab[] = [
 
 export function AppealList({ kind, perform }: { kind: AppealKind; perform: PerformAction }) {
   return (
-    <QueueTabs key={kind} tabs={TABS}>
-      {(tab) => <AppealRows kind={kind} perform={perform} statuses={tab.statuses} empty={tab.empty} />}
+    <QueueTabs
+      key={kind}
+      tabs={TABS}
+      searchable={KINDS[kind].searchable}
+      filter={{ label: "Filter tag", allLabel: "Semua tag", options: SUSPENSION_TAGS }}
+      exportCsv={KINDS[kind].queue.exportCsv}
+    >
+      {(view) => <AppealRows kind={kind} perform={perform} {...view} />}
     </QueueTabs>
   );
 }
@@ -58,13 +74,14 @@ export function AppealList({ kind, perform }: { kind: AppealKind; perform: Perfo
 interface AppealRowsProps {
   kind: AppealKind;
   perform: PerformAction;
-  statuses: string;
+  filters: QueueFilters;
   empty: string;
 }
 
-function AppealRows({ kind, perform, statuses, empty }: AppealRowsProps) {
+function AppealRows({ kind, perform, filters, empty }: AppealRowsProps) {
   const config = KINDS[kind];
-  const fetchPage = useCallback((page: number) => KINDS[kind].fetch(statuses, page), [kind, statuses]);
+  const { q, status, filter } = filters;
+  const fetchPage = useCallback((page: number) => KINDS[kind].queue.list({ q, status, filter }, page), [kind, q, status, filter]);
   const list = usePagedList(fetchPage);
 
   async function review(appeal: AdminAppeal, action: AppealAction) {

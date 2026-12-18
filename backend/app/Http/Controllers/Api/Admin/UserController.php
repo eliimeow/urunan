@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Admin\UserManagementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class UserController extends Controller
 {
@@ -18,16 +19,23 @@ class UserController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        return $this->paginated('users', $this->users->list(...$this->filters($request)));
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        return $this->users->export(...$this->filters($request));
+    }
+
+    /** @return array<int, string|null>  Pencarian, peran, dan status */
+    private function filters(Request $request): array
+    {
         $request->validate([
             'role' => ['nullable', 'in:' . implode(',', User::ROLES)],
             'status' => ['nullable', 'in:active,inactive'],
         ]);
 
-        return $this->paginated('users', $this->users->list(
-            $this->filter($request, 'q'),
-            $this->filter($request, 'role'),
-            $this->filter($request, 'status'),
-        ));
+        return [$this->filter($request, 'q'), $this->filter($request, 'role'), $this->filter($request, 'status')];
     }
 
     public function store(StoreUserRequest $request): JsonResponse
