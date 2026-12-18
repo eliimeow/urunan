@@ -18,7 +18,7 @@ class StudentVerificationController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        return $this->paginated('student_profiles', $this->verification->list($this->filter($request, 'status')));
+        return $this->paginated('student_profiles', $this->verification->list($this->statusFilter($request)));
     }
 
     public function document(StudentProfile $studentProfile, string $type): Response

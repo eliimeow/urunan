@@ -29,9 +29,11 @@ class ReportService
         ]);
     }
 
-    public function list(): LengthAwarePaginator
+    /** @param  string[]|null  $statuses */
+    public function list(?array $statuses = null): LengthAwarePaginator
     {
         return Report::with(['campaign:id,title,slug,status'])
+            ->when($statuses !== null, fn ($query) => $query->whereIn('status', $statuses))
             ->orderByPriority('status', [
                 Report::STATUS_OPEN,
                 Report::STATUS_INVESTIGATING,

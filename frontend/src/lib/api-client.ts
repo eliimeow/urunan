@@ -8,6 +8,7 @@ export interface MessageResponse {
 }
 
 const GET_TIMEOUT_MS = 20_000;
+const DOWNLOAD_TIMEOUT_MS = 120_000;
 
 /** Pesannya: validasi pertama dari Laravel, lalu `message`, lalu pesan umum. */
 function toApiError(
@@ -84,6 +85,53 @@ function get<T>(path: string, token?: string): Promise<T> {
   });
   pendingGets.set(key, promise);
   return promise;
+}
+
+/** Unduh file dari endpoint yang butuh token. */
+async function fetchFile(path: string): Promise<Blob> {
+  const token = getStoredToken();
+  const res = await fetch(`${API_URL}${path}`, {
+    headers: { Accept: "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+  }).catch((error) => {
+    throw connectionError(error);
+  });
+  if (!res.ok) {
+    if (res.status === 401) endExpiredSession();
+    throw toApiError(await res.json().catch(() => ({})), res.status);
+  }
+  return res.blob().catch((error) => {
+    throw connectionError(error);
+  });
+}
+
+/** Simpan file privat ke folder unduhan pengguna. */
+export async function downloadPrivateFile(path: string, filename: string): Promise<void> {
+  const url = URL.createObjectURL(await fetchFile(path));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/**
+ * Buka file privat di tab baru. Endpoint-nya butuh token, jadi tidak bisa memakai tautan biasa.
+ * Tab dibuka sebelum mengunduh agar tidak diblokir browser sebagai pop-up.
+ */
+export async function openPrivateFile(path: string): Promise<void> {
+  const tab = window.open("", "_blank");
+  try {
+    const blob = await fetchFile(path);
+    if (!tab) throw new Error("Browser memblokir tab baru. Izinkan pop-up untuk situs ini.");
+
+    const url = URL.createObjectURL(blob);
+    tab.location.href = url;
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (error) {
+    tab?.close();
+    throw error;
+  }
 }
 
 async function mutate<T>(

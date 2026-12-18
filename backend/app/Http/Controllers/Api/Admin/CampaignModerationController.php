@@ -17,7 +17,12 @@ class CampaignModerationController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        return $this->paginated('campaigns', $this->moderation->list($this->filter($request, 'status')));
+        return $this->paginated('campaigns', $this->moderation->list($this->statusFilter($request)));
+    }
+
+    public function show(Campaign $campaign): JsonResponse
+    {
+        return response()->json(['campaign' => $this->moderation->detail($campaign)]);
     }
 
     public function review(ReviewCampaignRequest $request, Campaign $campaign): JsonResponse

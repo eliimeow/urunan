@@ -13,7 +13,9 @@ Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Larav
 - **Admin Panel** (`/admin`):
   - **Kelola Pengguna**: tambah, ubah, cari/filter, dan hapus pengguna.
   - **Suspend & Banding**: suspend dengan tag dan pesan, serta peninjauan banding (lihat di bawah).
-  - Verifikasi mahasiswa, moderasi kampanye, pencairan dana, laporan, dan audit log.
+  - **Moderasi Kampanye**: tinjau detail dan dokumen, approve/reject, feature, tutup, dan suspend kampanye.
+  - **Audit Log**: pencarian, filter aksi/objek/admin, dan export CSV sesuai filter.
+  - Verifikasi mahasiswa, pencairan dana, dan laporan.
 
 ### Suspend dan banding
 - Admin men-suspend pengguna dengan **tag** (`scam`, `abuse`, `spam`, `fake_identity`, `harassment`, `other`) dan **pesan** wajib. Suspend bisa langsung dibuat **permanen**.
@@ -23,6 +25,12 @@ Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Larav
 - Admin memutuskan banding: **Approve** (akun aktif lagi), **Reject** (alasan wajib, pengguna harus menunggu **7 hari** untuk banding lagi), atau **Suspend Permanen** (alasan wajib, tidak bisa banding lagi).
 - Cooldown berlaku per suspend. Setelah banding disetujui lalu pengguna disuspend lagi, suspend baru itu mulai dari nol.
 - Semua aksi tercatat di audit log. Admin tidak bisa men-suspend, menghapus, atau menurunkan peran akunnya sendiri, dan harus selalu tersisa satu admin aktif.
+
+### Suspend kampanye dan batas kampanye aktif
+- Kampanye aktif dapat di-**suspend** sementara dengan tag dan pesan. Selama itu kampanye tersembunyi dari publik, tidak menerima donasi, dan dananya tidak bisa diajukan untuk dicairkan.
+- Pemilik mengajukan banding dari **Dashboard → Kampanye Saya**. Aturannya sama dengan banding akun (`Services/Support/AppealRules`); banding yang disetujui mengaktifkan kampanye kembali.
+- Approve/reject hanya berlaku untuk kampanye yang menunggu review; suspend dan feature hanya untuk kampanye aktif; tutup untuk kampanye aktif atau disuspend (banding yang menunggu ikut ditolak).
+- Satu akun maksimal punya **3 kampanye aktif** (`CampaignQuota::MAX_ACTIVE`). Kampanye yang disuspend ikut dihitung, yang melewati batas waktu tidak. Jika penuh, kampanye baru tidak bisa dibuat maupun disetujui.
 
 ### Penyimpanan file
 Semua file unggahan (foto profil, sampul, galeri, bukti pencairan, KTM, selfie, dokumen) disimpan di **PostgreSQL** pada tabel `stored_files` (kolom `bytea`). Tabel lain hanya menyimpan referensinya.

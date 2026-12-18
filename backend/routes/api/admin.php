@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\Admin\AppealController;
+use App\Http\Controllers\Api\Admin\AuditLogController;
 use App\Http\Controllers\Api\Admin\CampaignModerationController;
+use App\Http\Controllers\Api\Admin\CampaignSuspensionController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\DisbursementController;
 use App\Http\Controllers\Api\Admin\ReportController;
@@ -12,7 +14,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(function () {
     Route::get('/stats', [DashboardController::class, 'stats']);
-    Route::get('/audit-logs', [DashboardController::class, 'auditLogs']);
+
+    Route::get('/audit-logs', [AuditLogController::class, 'index']);
+    Route::get('/audit-logs/filters', [AuditLogController::class, 'filters']);
+    Route::get('/audit-logs/export', [AuditLogController::class, 'export']);
 
     Route::get('/users', [UserController::class, 'index']);
     Route::post('/users', [UserController::class, 'store']);
@@ -29,7 +34,13 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
     Route::post('/students/{studentProfile}/review', [StudentVerificationController::class, 'review']);
 
     Route::get('/campaigns', [CampaignModerationController::class, 'index']);
+    Route::get('/campaigns/{campaign}', [CampaignModerationController::class, 'show']);
     Route::post('/campaigns/{campaign}/review', [CampaignModerationController::class, 'review']);
+    Route::post('/campaigns/{campaign}/suspend', [CampaignSuspensionController::class, 'suspend']);
+    Route::post('/campaigns/{campaign}/unsuspend', [CampaignSuspensionController::class, 'unsuspend']);
+
+    Route::get('/campaign-appeals', [CampaignSuspensionController::class, 'appeals']);
+    Route::post('/campaign-appeals/{appeal}/review', [CampaignSuspensionController::class, 'reviewAppeal']);
 
     Route::get('/disbursements', [DisbursementController::class, 'index']);
     Route::post('/disbursements/{disbursement}/process', [DisbursementController::class, 'process']);

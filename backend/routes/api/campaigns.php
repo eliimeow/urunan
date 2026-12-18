@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Campaign\CampaignAppealController;
 use App\Http\Controllers\Api\Campaign\CampaignController;
 use App\Http\Controllers\Api\Campaign\CampaignDocumentController;
 use App\Http\Controllers\Api\Campaign\CampaignEngagementController;
@@ -34,6 +35,8 @@ Route::middleware(['auth:sanctum', 'role:student,admin'])->group(function () {
     Route::post('/campaigns/{campaign}/images', [CampaignImageController::class, 'store']);
     Route::delete('/campaigns/{campaign}/images/{image}', [CampaignImageController::class, 'destroy']);
     Route::post('/campaigns/{campaign}/updates', [CampaignUpdateController::class, 'store']);
+    Route::post('/campaigns/{campaign}/appeal', [CampaignAppealController::class, 'store']);
+    Route::delete('/campaigns/{campaign}/appeal', [CampaignAppealController::class, 'destroy']);
 });
 
 // Dokumen privat: hak akses pemilik atau admin diperiksa oleh CampaignPolicy

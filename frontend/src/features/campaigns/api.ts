@@ -81,8 +81,19 @@ export const recordCampaignView = (campaignId: number) =>
 export const reactToCampaign = (campaignId: number, type: ReactionType | null) =>
   api.post<CampaignEngagement>(`/api/campaigns/${campaignId}/reaction`, { type });
 
-export const getMyCampaigns = () =>
-  api.get<{ campaigns: Campaign[] }>("/api/my/campaigns").then((res) => res.campaigns || []);
+export interface MyCampaignsData {
+  campaigns: Campaign[];
+  /** Kampanye yang sedang memakai jatah, termasuk yang disuspend. */
+  active_count: number;
+  active_limit: number;
+}
+
+export const getMyCampaigns = () => api.get<MyCampaignsData>("/api/my/campaigns");
+
+export const submitCampaignAppeal = (campaignId: number, message: string) =>
+  api.post(`/api/campaigns/${campaignId}/appeal`, { message });
+
+export const withdrawCampaignAppeal = (campaignId: number) => api.delete(`/api/campaigns/${campaignId}/appeal`);
 
 export const createCampaign = (input: CreateCampaignInput) =>
   api.post("/api/campaigns", toFormData({ ...input, submit_for_review: "1" }));

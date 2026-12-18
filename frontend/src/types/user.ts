@@ -40,7 +40,7 @@ export interface Appeal {
   created_at: string;
 }
 
-/** Yang dilihat pengguna tentang suspend akunnya sendiri. */
+/** Yang dilihat pengguna tentang suspend akun atau kampanyenya sendiri. */
 export interface SuspensionView {
   /** Null untuk akun nonaktif tanpa catatan suspend (data lama). */
   suspension: {

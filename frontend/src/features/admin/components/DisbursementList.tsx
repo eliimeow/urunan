@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { confirmAction } from "@/components/common/ConfirmDialog";
 import { PagedList } from "@/components/common/PagedList";
 import { usePagedList } from "@/hooks/usePagedList";
@@ -5,9 +6,24 @@ import { formatRupiah } from "@/lib/format";
 import { getDisbursements, processDisbursement, type DisbursementResult } from "../api";
 import type { PerformAction } from "../useAdminActions";
 import { ActionButton, AdminRow } from "./AdminRow";
+import { QueueTabs, type QueueTab } from "./QueueTabs";
+
+const TABS: QueueTab[] = [
+  { value: "pending", label: "Menunggu", statuses: "pending", empty: "Tidak ada permintaan pencairan yang menunggu." },
+  { value: "history", label: "Riwayat", statuses: "processed,failed", empty: "Belum ada pencairan yang diproses." },
+];
 
 export function DisbursementList({ perform }: { perform: PerformAction }) {
-  const list = usePagedList(getDisbursements);
+  return (
+    <QueueTabs tabs={TABS}>
+      {(tab) => <DisbursementRows perform={perform} statuses={tab.statuses} empty={tab.empty} />}
+    </QueueTabs>
+  );
+}
+
+function DisbursementRows({ perform, statuses, empty }: { perform: PerformAction; statuses: string; empty: string }) {
+  const fetchPage = useCallback((page: number) => getDisbursements(statuses, page), [statuses]);
+  const list = usePagedList(fetchPage);
 
   async function process(id: number, status: DisbursementResult) {
     const note = await confirmAction({
@@ -32,7 +48,7 @@ export function DisbursementList({ perform }: { perform: PerformAction }) {
   return (
     <PagedList
       list={list}
-      emptyText="Belum ada permintaan pencairan dana."
+      emptyText={empty}
       renderItem={(item) => (
         <AdminRow
           key={item.id}

@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\HandleReportRequest;
 use App\Models\Report;
 use App\Services\Campaign\ReportService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class ReportController extends Controller
 {
@@ -14,9 +15,9 @@ class ReportController extends Controller
     {
     }
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        return $this->paginated('reports', $this->reports->list());
+        return $this->paginated('reports', $this->reports->list($this->statusFilter($request)));
     }
 
     public function handle(HandleReportRequest $request, Report $report): JsonResponse

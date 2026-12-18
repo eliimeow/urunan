@@ -1,5 +1,5 @@
 import type { Disbursement } from "./disbursement";
-import type { StudentProfile } from "./user";
+import type { StudentProfile, SuspensionTag, SuspensionView } from "./user";
 
 export interface Category {
   id: number;
@@ -71,7 +71,7 @@ export interface Campaign {
   donors_count: number;
   views_count: number;
   deadline_at: string;
-  status: "draft" | "pending_review" | "active" | "completed" | "closed" | "rejected";
+  status: "draft" | "pending_review" | "active" | "completed" | "closed" | "rejected" | "suspended";
   rejection_reason: string | null;
   published_at: string | null;
   is_featured: boolean;
@@ -88,4 +88,18 @@ export interface Campaign {
   images?: CampaignImage[];
   documents?: CampaignDocument[];
   disbursements?: Disbursement[];
+  /** Hanya di daftar kampanye milik sendiri; null bila tidak sedang disuspend. */
+  suspension_view?: SuspensionView | null;
+  /** Hanya di daftar admin. */
+  active_suspension?: CampaignSuspension | null;
+}
+
+/** Suspend kampanye yang sedang berlaku, seperti dilihat admin. */
+export interface CampaignSuspension {
+  id: number;
+  tag: SuspensionTag;
+  reason: string;
+  is_permanent: boolean;
+  created_at: string;
+  admin?: { id: number; name: string } | null;
 }

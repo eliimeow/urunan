@@ -69,10 +69,11 @@ class StudentVerificationService
         });
     }
 
-    public function list(?string $status): LengthAwarePaginator
+    /** @param  string[]|null  $statuses */
+    public function list(?array $statuses): LengthAwarePaginator
     {
         return StudentProfile::with('user:id,name,email,phone,role')
-            ->when($status !== null, fn ($query) => $query->where('verification_status', $status))
+            ->when($statuses !== null, fn ($query) => $query->whereIn('verification_status', $statuses))
             ->orderByPriority('verification_status', [
                 StudentProfile::STATUS_PENDING,
                 StudentProfile::STATUS_REJECTED,

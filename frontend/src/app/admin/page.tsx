@@ -23,7 +23,7 @@ export default function AdminPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const isAdmin = !authLoading && user?.role === "admin";
-  const { stats, perform } = useAdminActions(isAdmin);
+  const { stats, perform, reloadStats } = useAdminActions(isAdmin);
   const [tab, setTab] = useState<AdminTab>("students");
 
   useEffect(() => {
@@ -64,7 +64,7 @@ export default function AdminPage() {
           {tab === "users" && <UserManagementList perform={perform} currentUserId={user.id} />}
           {tab === "appeals" && <AppealList perform={perform} />}
           {tab === "students" && <StudentReviewList perform={perform} />}
-          {tab === "campaigns" && <CampaignModerationList perform={perform} />}
+          {tab === "campaigns" && <CampaignModerationList perform={perform} onStatsChanged={reloadStats} />}
           {tab === "disbursements" && <DisbursementList perform={perform} />}
           {tab === "reports" && <ReportList perform={perform} />}
           {tab === "audit" && <AuditLogList />}

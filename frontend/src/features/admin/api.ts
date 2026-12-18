@@ -1,8 +1,11 @@
-import { api } from "@/lib/api-client";
+import { format } from "date-fns";
+import { api, downloadPrivateFile, openPrivateFile } from "@/lib/api-client";
 import type {
   AdminAppeal,
+  AdminCampaignDetail,
   AdminStats,
   AdminUser,
+  AuditLogFilterOptions,
   AuditLogItem,
   Campaign,
   Disbursement,
@@ -23,25 +26,49 @@ export type ReportResult = "investigating" | "resolved" | "dismissed";
 export const getStats = () => api.get<AdminStats>("/api/admin/stats");
 
 /** Ambil satu halaman daftar; `key` adalah nama properti data di respons backend. */
-async function getPage<T>(path: string, key: string, page: number): Promise<Page<T>> {
-  const res = await api.get<{ meta: PageMeta } & Record<string, unknown>>(
-    `/api/admin/${path}?page=${page}`
-  );
+async function getPage<T>(path: string, key: string, page: number, status?: string): Promise<Page<T>> {
+  const params = new URLSearchParams({ page: String(page) });
+  // Beberapa status dipisah koma, misalnya "approved,rejected"
+  if (status) params.set("status", status);
+
+  const res = await api.get<{ meta: PageMeta } & Record<string, unknown>>(`/api/admin/${path}?${params}`);
   return { items: res[key] as T[], meta: res.meta };
 }
 
-export const getStudents = (page: number) =>
-  getPage<StudentProfile>("students", "student_profiles", page);
+export const getStudents = (status: string, page: number) =>
+  getPage<StudentProfile>("students", "student_profiles", page, status);
 
-export const getCampaigns = (page: number) => getPage<Campaign>("campaigns", "campaigns", page);
+export const getCampaigns = (status: string, page: number) => getPage<Campaign>("campaigns", "campaigns", page, status);
 
-export const getDisbursements = (page: number) =>
-  getPage<Disbursement>("disbursements", "disbursements", page);
+export const getDisbursements = (status: string, page: number) =>
+  getPage<Disbursement>("disbursements", "disbursements", page, status);
 
-export const getReports = (page: number) => getPage<ReportItem>("reports", "reports", page);
+export const getReports = (status: string, page: number) => getPage<ReportItem>("reports", "reports", page, status);
 
-export const getAuditLogs = (page: number) =>
-  getPage<AuditLogItem>("audit-logs", "audit_logs", page);
+/** Filter yang kosong berarti tidak dipakai. */
+export interface AuditLogFilters {
+  q: string;
+  action: string;
+  type: string;
+  user_id: string;
+}
+
+const auditLogParams = (filters: AuditLogFilters) =>
+  new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== ""));
+
+export async function getAuditLogs(filters: AuditLogFilters, page: number): Promise<Page<AuditLogItem>> {
+  const params = auditLogParams(filters);
+  params.set("page", String(page));
+
+  const res = await api.get<{ audit_logs: AuditLogItem[]; meta: PageMeta }>(`/api/admin/audit-logs?${params}`);
+  return { items: res.audit_logs, meta: res.meta };
+}
+
+export const getAuditLogFilters = () => api.get<AuditLogFilterOptions>("/api/admin/audit-logs/filters");
+
+/** Unduh semua log yang cocok dengan filter, bukan hanya halaman yang sedang tampil. */
+export const exportAuditLogs = (filters: AuditLogFilters) =>
+  downloadPrivateFile(`/api/admin/audit-logs/export?${auditLogParams(filters)}`, `audit-log-${format(new Date(), "yyyy-MM-dd")}.csv`);
 
 export const reviewStudent = (
   id: number,
@@ -52,6 +79,16 @@ export const reviewCampaign = (
   id: number,
   input: { action: CampaignReviewAction; rejection_reason: string | null }
 ) => api.post(`/api/admin/campaigns/${id}/review`, input);
+
+export const getCampaignDetail = (id: number) =>
+  api.get<{ campaign: AdminCampaignDetail }>(`/api/admin/campaigns/${id}`).then((res) => res.campaign);
+
+export const openCampaignDocument = (id: number) => openPrivateFile(`/api/campaign-documents/${id}/download`);
+
+export const suspendCampaign = (id: number, input: { tag: SuspensionTag; reason: string }) =>
+  api.post(`/api/admin/campaigns/${id}/suspend`, input);
+
+export const unsuspendCampaign = (id: number) => api.post(`/api/admin/campaigns/${id}/unsuspend`);
 
 export const processDisbursement = (
   id: number,
@@ -92,7 +129,13 @@ export const deleteUser = (id: number) => api.delete(`/api/admin/users/${id}`);
 
 export type AppealAction = "approve" | "reject" | "permanent";
 
-export const getAppeals = (page: number) => getPage<AdminAppeal>("appeals", "appeals", page);
+export const getAppeals = (status: string, page: number) => getPage<AdminAppeal>("appeals", "appeals", page, status);
 
 export const reviewAppeal = (id: number, input: { action: AppealAction; response: string | null }) =>
   api.post(`/api/admin/appeals/${id}/review`, input);
+
+export const getCampaignAppeals = (status: string, page: number) =>
+  getPage<AdminAppeal>("campaign-appeals", "appeals", page, status);
+
+export const reviewCampaignAppeal = (id: number, input: { action: AppealAction; response: string | null }) =>
+  api.post(`/api/admin/campaign-appeals/${id}/review`, input);

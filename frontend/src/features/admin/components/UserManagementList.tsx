@@ -1,20 +1,19 @@
 import { Plus, Search } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { confirmAction } from "@/components/common/ConfirmDialog";
 import { PagedList } from "@/components/common/PagedList";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { usePagedList } from "@/hooks/usePagedList";
 import { tagLabel } from "@/lib/suspension";
 import type { AdminUser } from "@/types";
-import { deleteUser, getUsers, unsuspendUser, type UserFilters } from "../api";
+import { deleteUser, getUsers, suspendUser, unsuspendUser, type UserFilters } from "../api";
 import type { PerformAction } from "../useAdminActions";
 import { ActionButton, AdminRow } from "./AdminRow";
 import { SuspendDialog } from "./SuspendDialog";
 import { ROLE_LABELS, UserFormDialog } from "./UserFormDialog";
-
-const SEARCH_DELAY_MS = 400;
 
 interface UserManagementListProps {
   perform: PerformAction;
@@ -24,18 +23,12 @@ interface UserManagementListProps {
 /** Pencarian dan filter; daftarnya dibuat ulang (kembali ke halaman 1) setiap filter berganti. */
 export function UserManagementList({ perform, currentUserId }: UserManagementListProps) {
   const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
+  const query = useDebouncedValue(search.trim());
   const [role, setRole] = useState<UserFilters["role"]>("");
   const [status, setStatus] = useState<UserFilters["status"]>("");
   const [formUser, setFormUser] = useState<AdminUser | null | undefined>(undefined);
   const [suspendTarget, setSuspendTarget] = useState<AdminUser | null>(null);
   const [version, setVersion] = useState(0);
-
-  // Tunggu pengguna selesai mengetik sebelum mencari
-  useEffect(() => {
-    const timer = setTimeout(() => setQuery(search.trim()), SEARCH_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [search]);
 
   return (
     <div>
@@ -80,7 +73,11 @@ export function UserManagementList({ perform, currentUserId }: UserManagementLis
       {suspendTarget && (
         <SuspendDialog
           key={suspendTarget.id}
-          user={suspendTarget}
+          name={suspendTarget.name}
+          description="Pengguna langsung keluar dari semua sesi. Saat mencoba masuk, ia akan melihat tag, pesan Anda, dan nama Anda sebagai admin."
+          recipient="pengguna"
+          allowPermanent
+          suspend={(input) => suspendUser(suspendTarget.id, input)}
           onClose={() => setSuspendTarget(null)}
           onSuspended={() => {
             setSuspendTarget(null);

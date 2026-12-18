@@ -24,7 +24,8 @@ return new class extends Migration
             $table->unsignedInteger('donors_count')->default(0);
             $table->dateTime('deadline_at');
 
-            $table->enum('status', ['draft', 'pending_review', 'active', 'completed', 'closed', 'rejected'])
+            // Database lama mendapat 'suspended' dari migrasi create_campaign_suspensions_tables
+            $table->enum('status', ['draft', 'pending_review', 'active', 'completed', 'closed', 'rejected', 'suspended'])
                 ->default('draft');
             $table->string('rejection_reason', 500)->nullable();
             $table->foreignId('reviewed_by')->nullable()->constrained('users')->nullOnDelete();

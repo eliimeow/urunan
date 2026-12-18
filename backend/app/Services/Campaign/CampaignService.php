@@ -19,8 +19,11 @@ class CampaignService
     private const PER_PAGE = 12;
     private const DONATIONS_PER_PAGE = 10;
 
-    public function __construct(private FileStorage $files)
-    {
+    public function __construct(
+        private FileStorage $files,
+        private CampaignQuota $quota,
+        private CampaignSuspensionService $suspensions,
+    ) {
     }
 
     /** Daftar kampanye publik dengan filter kategori, pencarian, dan unggulan. */
@@ -92,15 +95,22 @@ class CampaignService
             'images:id,campaign_id,path',
             'documents:id,campaign_id,type,title,mime_type,file_size,created_at',
             'disbursements:id,campaign_id,amount,platform_fee,bank_name,account_holder,status,proof_path,note,processed_at,created_at',
+            'activeSuspension.admin:id,name',
+            'activeSuspension.appeals',
         ])
             ->where('user_id', $user->id)
             ->orderByDesc('created_at')
-            ->get();
+            ->get()
+            ->each(fn (Campaign $campaign) => $campaign
+                ->setAttribute('suspension_view', $this->suspensions->viewFor($campaign))
+                ->unsetRelation('activeSuspension'));
     }
 
     /** @param  array<string, mixed>  $data  Data tervalidasi dari StoreCampaignRequest */
     public function create(User $owner, array $data, ?UploadedFile $cover, bool $submitForReview): Campaign
     {
+        $this->ensureCanAddCampaign($owner->id);
+
         $campaign = Campaign::create([
             'user_id' => $owner->id,
             'category_id' => $data['category_id'],
@@ -120,6 +130,12 @@ class CampaignService
     /** @param  array<string, mixed>  $data  Data tervalidasi dari UpdateCampaignRequest */
     public function update(Campaign $campaign, array $data, ?UploadedFile $cover): Campaign
     {
+        // Memperpanjang tenggat yang sudah lewat membuat kampanye kembali terhitung aktif
+        if (isset($data['deadline_at']) && $campaign->deadline_at->isPast()
+            && in_array($campaign->status, Campaign::QUOTA_STATUSES, true)) {
+            $this->ensureCanAddCampaign($campaign->user_id);
+        }
+
         if ($cover) {
             $data['cover_image'] = $this->storeCover($cover);
         }
@@ -140,6 +156,7 @@ class CampaignService
         if (!in_array($campaign->status, Campaign::SUBMITTABLE_STATUSES, true)) {
             throw new ApiException('Hanya kampanye draft atau ditolak yang dapat diajukan ulang.');
         }
+        $this->ensureCanAddCampaign($campaign->user_id);
 
         $campaign->update([
             'status' => Campaign::STATUS_PENDING_REVIEW,
@@ -169,6 +186,12 @@ class CampaignService
             'content' => $content,
             'image' => $image ? $this->files->storePublic($image, 'campaigns/updates') : null,
         ]);
+    }
+
+    private function ensureCanAddCampaign(int $userId): void
+    {
+        $this->quota->ensureSlot($userId, 'Batas ' . CampaignQuota::MAX_ACTIVE
+            . ' kampanye aktif per akun sudah tercapai. Tunggu salah satunya selesai terlebih dahulu.');
     }
 
     private function storeCover(UploadedFile $cover): string

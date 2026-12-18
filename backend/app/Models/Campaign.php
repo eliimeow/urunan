@@ -6,6 +6,7 @@ use App\Models\Concerns\OrdersByPriority;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Campaign extends Model
@@ -18,12 +19,22 @@ class Campaign extends Model
     public const STATUS_COMPLETED = 'completed';
     public const STATUS_CLOSED = 'closed';
     public const STATUS_REJECTED = 'rejected';
+    /** Ditangguhkan sementara oleh admin; pemilik dapat mengajukan banding. */
+    public const STATUS_SUSPENDED = 'suspended';
 
     /** Status yang tampil di halaman publik. */
     public const PUBLIC_STATUSES = [self::STATUS_ACTIVE, self::STATUS_COMPLETED];
 
-    /** Belum lolos peninjauan: hanya terlihat oleh pemilik dan admin. */
-    public const HIDDEN_STATUSES = [self::STATUS_DRAFT, self::STATUS_PENDING_REVIEW, self::STATUS_REJECTED];
+    /** Belum lolos peninjauan atau sedang disuspend: hanya terlihat oleh pemilik dan admin. */
+    public const HIDDEN_STATUSES = [
+        self::STATUS_DRAFT,
+        self::STATUS_PENDING_REVIEW,
+        self::STATUS_REJECTED,
+        self::STATUS_SUSPENDED,
+    ];
+
+    /** Status yang memakai jatah kampanye aktif (lihat CampaignQuota). */
+    public const QUOTA_STATUSES = [self::STATUS_ACTIVE, self::STATUS_SUSPENDED];
 
     /** Status yang boleh diajukan (ulang) untuk ditinjau admin. */
     public const SUBMITTABLE_STATUSES = [self::STATUS_DRAFT, self::STATUS_REJECTED];
@@ -110,6 +121,12 @@ class Campaign extends Model
     public function reports(): HasMany
     {
         return $this->hasMany(Report::class);
+    }
+
+    /** Suspend yang masih berlaku (belum dicabut), bila ada. */
+    public function activeSuspension(): HasOne
+    {
+        return $this->hasOne(CampaignSuspension::class)->whereNull('lifted_at');
     }
 
     public function isOwnedBy(User $user): bool

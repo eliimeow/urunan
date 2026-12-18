@@ -18,7 +18,7 @@ class DisbursementController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $disbursements = $this->disbursements->list($this->filter($request, 'status'));
+        $disbursements = $this->disbursements->list($this->statusFilter($request));
 
         return $this->paginated(
             'disbursements',

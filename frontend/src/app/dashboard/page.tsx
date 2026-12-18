@@ -25,7 +25,7 @@ const CAMPAIGN_ITEM: PanelItem<DashboardTab> = { value: "campaigns", label: "Kam
 export default function DashboardPage() {
   const router = useRouter();
   const { user, loading: authLoading, refreshUser } = useAuth();
-  const { profile, categories, campaigns, loading, error, reload } = useDashboardData(user);
+  const { profile, categories, campaigns, reachedLimit, loading, error, reload } = useDashboardData(user);
   const [tab, setTab] = useState<DashboardTab>("donations");
 
   useEffect(() => {
@@ -88,7 +88,7 @@ export default function DashboardPage() {
           {failed ? null : loading ? (
             <ListSkeleton rows={2} />
           ) : (
-            <MyCampaigns campaigns={campaigns} categories={categories} onChanged={reload} />
+            <MyCampaigns campaigns={campaigns} categories={categories} reachedLimit={reachedLimit} onChanged={reload} />
           )}
         </div>
       )}

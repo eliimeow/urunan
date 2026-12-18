@@ -1,0 +1,209 @@
+<?php
+
+namespace App\Services\Campaign;
+
+use App\Exceptions\ApiException;
+use App\Models\Campaign;
+use App\Models\CampaignAppeal;
+use App\Models\CampaignSuspension;
+use App\Models\SuspensionAppeal;
+use App\Models\User;
+use App\Services\Support\AppealRules;
+use App\Services\Support\AuditLogger;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
+
+/** Penangguhan sementara kampanye oleh admin, beserta banding dari pemiliknya. */
+class CampaignSuspensionService
+{
+    private const PER_PAGE = 15;
+    private const APPEAL_RELATIONS = [
+        'user:id,name,email,role',
+        'suspension.admin:id,name',
+        'suspension.campaign:id,title,slug,status',
+        'reviewer:id,name',
+    ];
+
+    public function __construct(private AuditLogger $audit, private AppealRules $rules)
+    {
+    }
+
+    public function suspend(Campaign $campaign, User $admin, string $tag, string $reason): CampaignSuspension
+    {
+        return DB::transaction(function () use ($campaign, $admin, $tag, $reason) {
+            $locked = Campaign::lockForUpdate()->findOrFail($campaign->id);
+            if ($locked->status !== Campaign::STATUS_ACTIVE) {
+                throw new ApiException('Hanya kampanye aktif yang dapat disuspend.', 409);
+            }
+
+            $suspension = CampaignSuspension::create([
+                'campaign_id' => $locked->id,
+                'suspended_by' => $admin->id,
+                'tag' => $tag,
+                'reason' => $reason,
+            ]);
+            $locked->update(['status' => Campaign::STATUS_SUSPENDED]);
+
+            $this->audit->record($admin, 'campaign.suspend', $locked, ['status' => Campaign::STATUS_ACTIVE], [
+                'status' => Campaign::STATUS_SUSPENDED,
+                'tag' => $tag,
+                'reason' => $reason,
+            ]);
+
+            return $suspension->load('admin:id,name');
+        });
+    }
+
+    /** Aktifkan kembali kampanye. Banding yang masih menunggu otomatis dianggap disetujui. */
+    public function lift(Campaign $campaign, User $admin, ?string $note = null): void
+    {
+        DB::transaction(function () use ($campaign, $admin, $note) {
+            $locked = Campaign::lockForUpdate()->findOrFail($campaign->id);
+            $suspension = $locked->activeSuspension()->first();
+            if ($locked->status !== Campaign::STATUS_SUSPENDED || !$suspension) {
+                throw new ApiException('Kampanye ini tidak sedang disuspend.', 409);
+            }
+
+            $suspension->update(['lifted_at' => now(), 'lifted_by' => $admin->id]);
+            $suspension->appeals()->where('status', SuspensionAppeal::STATUS_PENDING)->update([
+                'status' => SuspensionAppeal::STATUS_APPROVED,
+                'admin_response' => $note ?: 'Kampanye diaktifkan kembali oleh admin.',
+                'reviewed_by' => $admin->id,
+                'reviewed_at' => now(),
+            ]);
+            $locked->update(['status' => Campaign::STATUS_ACTIVE]);
+
+            $this->audit->record(
+                $admin,
+                'campaign.unsuspend',
+                $locked,
+                ['status' => Campaign::STATUS_SUSPENDED],
+                ['status' => Campaign::STATUS_ACTIVE]
+            );
+        });
+    }
+
+    /**
+     * Akhiri suspend karena kampanyenya ditutup permanen. Banding yang masih menunggu ikut ditolak,
+     * karena tidak ada lagi yang bisa diaktifkan. Dipanggil di dalam transaksi penutupan.
+     */
+    public function endOnClose(Campaign $campaign, User $admin): void
+    {
+        $suspension = $campaign->activeSuspension()->first();
+        if (!$suspension) {
+            return;
+        }
+
+        $suspension->update(['lifted_at' => now(), 'lifted_by' => $admin->id]);
+        $suspension->appeals()->where('status', SuspensionAppeal::STATUS_PENDING)->update([
+            'status' => SuspensionAppeal::STATUS_REJECTED,
+            'admin_response' => 'Kampanye ditutup oleh admin.',
+            'reviewed_by' => $admin->id,
+            'reviewed_at' => now(),
+        ]);
+    }
+
+    /**
+     * Yang dilihat pemilik: alasan, tag, admin pelaku, riwayat banding, dan boleh tidaknya banding sekarang.
+     *
+     * @return array<string, mixed>|null  Null bila kampanye tidak sedang disuspend
+     */
+    public function viewFor(Campaign $campaign): ?array
+    {
+        $campaign->loadMissing(['activeSuspension.admin:id,name', 'activeSuspension.appeals']);
+        $suspension = $campaign->activeSuspension;
+        if (!$suspension) {
+            return null;
+        }
+
+        return [
+            'suspension' => [
+                'tag' => $suspension->tag,
+                'reason' => $suspension->reason,
+                'is_permanent' => $suspension->is_permanent,
+                'suspended_at' => $suspension->created_at,
+                'suspended_by' => $suspension->admin?->name,
+            ],
+            'appeals' => $suspension->appeals
+                ->map(fn (CampaignAppeal $appeal) => $appeal->only(['id', 'message', 'status', 'admin_response', 'reviewed_at', 'created_at']))
+                ->values(),
+        ] + $this->rules->eligibility($suspension->is_permanent, $suspension->appeals);
+    }
+
+    public function submitAppeal(Campaign $campaign, User $owner, string $message): CampaignAppeal
+    {
+        return DB::transaction(function () use ($campaign, $owner, $message) {
+            $suspension = $campaign->activeSuspension()->lockForUpdate()->first();
+            if (!$suspension) {
+                throw new ApiException('Kampanye ini tidak sedang disuspend.', 409);
+            }
+            $this->rules->ensureCanAppeal($suspension->is_permanent, $suspension->appeals()->get());
+
+            return CampaignAppeal::create([
+                'suspension_id' => $suspension->id,
+                'user_id' => $owner->id,
+                'message' => $message,
+                'status' => SuspensionAppeal::STATUS_PENDING,
+            ]);
+        });
+    }
+
+    /** Tarik banding yang belum diproses. */
+    public function withdrawAppeal(Campaign $campaign): void
+    {
+        $deleted = $campaign->activeSuspension()->first()
+            ?->appeals()->where('status', SuspensionAppeal::STATUS_PENDING)->delete();
+
+        if (!$deleted) {
+            throw new ApiException('Banding tidak ditemukan atau sudah diproses.', 404);
+        }
+    }
+
+    /** @param  string[]|null  $statuses */
+    public function listAppeals(?array $statuses): LengthAwarePaginator
+    {
+        return CampaignAppeal::with(self::APPEAL_RELATIONS)
+            ->when($statuses !== null, fn ($query) => $query->whereIn('status', $statuses))
+            ->orderByPriority('status', [SuspensionAppeal::STATUS_PENDING])
+            ->orderByDesc('id')
+            ->paginate(self::PER_PAGE);
+    }
+
+    public function reviewAppeal(CampaignAppeal $appeal, User $admin, string $action, ?string $response): CampaignAppeal
+    {
+        return DB::transaction(function () use ($appeal, $admin, $action, $response) {
+            // Urutan kunci selalu kampanye lalu banding, sama dengan lift(), agar tidak deadlock
+            $campaign = Campaign::lockForUpdate()->findOrFail($appeal->suspension->campaign_id);
+            $locked = CampaignAppeal::lockForUpdate()->findOrFail($appeal->id);
+            if ($locked->status !== SuspensionAppeal::STATUS_PENDING) {
+                throw new ApiException('Banding ini sudah diproses.', 409);
+            }
+
+            if ($action === SuspensionAppeal::ACTION_APPROVE) {
+                $this->lift($campaign, $admin, $response);
+            } else {
+                $permanent = $action === SuspensionAppeal::ACTION_PERMANENT;
+                $locked->update([
+                    'status' => $permanent ? SuspensionAppeal::STATUS_PERMANENT : SuspensionAppeal::STATUS_REJECTED,
+                    'admin_response' => $response,
+                    'reviewed_by' => $admin->id,
+                    'reviewed_at' => now(),
+                ]);
+                if ($permanent) {
+                    $locked->suspension->update(['is_permanent' => true]);
+                }
+            }
+
+            $reviewed = $locked->fresh(self::APPEAL_RELATIONS);
+            $this->audit->record(
+                $admin,
+                "campaign_appeal.{$action}",
+                $reviewed,
+                ['status' => SuspensionAppeal::STATUS_PENDING],
+                ['status' => $reviewed->status, 'admin_response' => $reviewed->admin_response]
+            );
+
+            return $reviewed;
+        });
+    }
+}

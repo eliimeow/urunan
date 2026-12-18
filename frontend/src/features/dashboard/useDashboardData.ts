@@ -12,6 +12,8 @@ export function useDashboardData(user: User | null) {
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  /** Batas kampanye aktif per akun bila jatahnya sudah habis; null bila masih boleh membuat. */
+  const [reachedLimit, setReachedLimit] = useState<number | null>(null);
   /** Hanya true saat pertama kali dimuat, agar isian form tidak hilang saat memuat ulang. */
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +27,9 @@ export function useDashboardData(user: User | null) {
       setCategories(categoryList);
 
       if (canManageCampaigns(user)) {
-        setCampaigns(await getMyCampaigns());
+        const mine = await getMyCampaigns();
+        setCampaigns(mine.campaigns);
+        setReachedLimit(mine.active_count >= mine.active_limit ? mine.active_limit : null);
       }
     } catch (err) {
       // Data lama tetap ditampilkan
@@ -39,5 +43,5 @@ export function useDashboardData(user: User | null) {
     reload();
   }, [reload]);
 
-  return { profile, categories, campaigns, loading, error, reload };
+  return { profile, categories, campaigns, reachedLimit, loading, error, reload };
 }

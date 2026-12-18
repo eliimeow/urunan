@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Campaign\StoreCampaignRequest;
 use App\Http\Requests\Campaign\UpdateCampaignRequest;
 use App\Models\Campaign;
+use App\Services\Campaign\CampaignQuota;
 use App\Services\Campaign\CampaignService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,13 +14,17 @@ use Illuminate\Http\Request;
 /** Pengelolaan kampanye oleh penggalang dana. */
 class MyCampaignController extends Controller
 {
-    public function __construct(private CampaignService $campaigns)
+    public function __construct(private CampaignService $campaigns, private CampaignQuota $quota)
     {
     }
 
     public function index(Request $request): JsonResponse
     {
-        return response()->json(['campaigns' => $this->campaigns->ownedBy($request->user())]);
+        return response()->json([
+            'campaigns' => $this->campaigns->ownedBy($request->user()),
+            'active_count' => $this->quota->activeCount($request->user()->id),
+            'active_limit' => CampaignQuota::MAX_ACTIVE,
+        ]);
     }
 
     public function store(StoreCampaignRequest $request): JsonResponse

@@ -24,7 +24,7 @@ export function daysRemaining(deadlineAt: string): number {
   return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
 }
 
-export function formatDateTime(dateStr: string | null | undefined): string {
+export function formatDateTime(dateStr: string | null | undefined, withSeconds = false): string {
   if (!dateStr) return "-";
   return new Date(dateStr).toLocaleString("id-ID", {
     day: "numeric",
@@ -32,5 +32,6 @@ export function formatDateTime(dateStr: string | null | undefined): string {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    second: withSeconds ? "2-digit" : undefined,
   });
 }

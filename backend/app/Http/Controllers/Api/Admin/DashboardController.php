@@ -16,9 +16,4 @@ class DashboardController extends Controller
     {
         return response()->json($this->dashboard->stats());
     }
-
-    public function auditLogs(): JsonResponse
-    {
-        return $this->paginated('audit_logs', $this->dashboard->auditLogs());
-    }
 }

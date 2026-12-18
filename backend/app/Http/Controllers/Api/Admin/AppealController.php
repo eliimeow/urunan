@@ -23,9 +23,7 @@ class AppealController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $request->validate(['status' => ['nullable', 'in:pending,approved,rejected,permanent']]);
-
-        return $this->paginated('appeals', $this->appeals->list($this->filter($request, 'status')));
+        return $this->paginated('appeals', $this->appeals->list($this->statusFilter($request)));
     }
 
     public function review(ReviewAppealRequest $request, SuspensionAppeal $appeal): JsonResponse

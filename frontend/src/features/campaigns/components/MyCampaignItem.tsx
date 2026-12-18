@@ -3,9 +3,12 @@ import { Alert } from "@/components/common/Alert";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { AppealPanel } from "@/features/suspension/components/AppealPanel";
+import { SuspensionDetails } from "@/features/suspension/components/SuspensionDetails";
 import { useActionAlert } from "@/hooks/useActionAlert";
 import { formatRupiah } from "@/lib/format";
 import type { Campaign } from "@/types";
+import { submitCampaignAppeal, withdrawCampaignAppeal } from "../api";
 import { CampaignImagesForm } from "./CampaignImagesForm";
 import { CampaignUpdateForm } from "./CampaignUpdateForm";
 import { DisbursementForm } from "./DisbursementForm";
@@ -23,6 +26,20 @@ export function MyCampaignItem({ campaign, open, onToggle, onChanged }: MyCampai
   const [everOpened, setEverOpened] = useState(false);
   const { alert, run } = useActionAlert();
   const formProps = { campaignId: campaign.id, run, onSuccess: onChanged };
+
+  const suspended = campaign.suspension_view;
+
+  async function handleAppeal(text: string) {
+    const { message } = await submitCampaignAppeal(campaign.id, text);
+    await onChanged();
+    return message;
+  }
+
+  async function handleWithdraw() {
+    const { message } = await withdrawCampaignAppeal(campaign.id);
+    await onChanged();
+    return message;
+  }
 
   function handleToggle() {
     setEverOpened(true);
@@ -56,6 +73,16 @@ export function MyCampaignItem({ campaign, open, onToggle, onChanged }: MyCampai
           </Alert>
         )}
 
+        {suspended?.suspension && (
+          <>
+            <Alert tone="error" title="Kampanye disuspend">
+              Kampanye disembunyikan dari publik, serta tidak bisa menerima donasi atau mencairkan dana untuk sementara.
+            </Alert>
+            <SuspensionDetails suspension={suspended.suspension} />
+            <AppealPanel view={suspended} onSubmit={handleAppeal} onWithdraw={handleWithdraw} />
+          </>
+        )}
+
         {everOpened && (
           <div hidden={!open}>
             {alert}
@@ -63,7 +90,7 @@ export function MyCampaignItem({ campaign, open, onToggle, onChanged }: MyCampai
               <CampaignImagesForm {...formProps} images={campaign.images ?? []} />
               <DocumentUploadForm {...formProps} />
               <CampaignUpdateForm {...formProps} />
-              <DisbursementForm {...formProps} />
+              {!suspended && <DisbursementForm {...formProps} />}
             </div>
           </div>
         )}

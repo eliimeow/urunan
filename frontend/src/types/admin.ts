@@ -49,6 +49,13 @@ export interface AuditLogItem {
   user?: { id: number; name: string; email: string; role: string } | null;
 }
 
+/** Pilihan filter audit log, diambil dari log yang ada. */
+export interface AuditLogFilterOptions {
+  actions: string[];
+  types: string[];
+  users: { id: number; name: string; email: string }[];
+}
+
 export interface AdminStats {
   pending_students: number;
   pending_campaigns: number;
@@ -57,6 +64,13 @@ export interface AdminStats {
   open_reports: number;
   pending_appeals: number;
   total_donations_paid: number;
+}
+
+/** Kampanye dengan semua data yang dibutuhkan admin untuk meninjau. */
+export interface AdminCampaignDetail extends Omit<Campaign, "user"> {
+  reviewed_at: string | null;
+  reviewer?: { id: number; name: string } | null;
+  user?: NonNullable<Campaign["user"]> & { phone?: string | null };
 }
 
 export interface AdminAppeal {
@@ -72,6 +86,8 @@ export interface AdminAppeal {
     reason: string;
     is_permanent: boolean;
     admin?: { id: number; name: string } | null;
+    /** Hanya terisi untuk banding suspend kampanye. */
+    campaign?: Pick<Campaign, "id" | "title" | "slug" | "status">;
   };
   reviewer?: { id: number; name: string } | null;
 }

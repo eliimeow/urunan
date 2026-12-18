@@ -99,6 +99,9 @@ class AdminTest extends TestCase
             ->assertJsonPath('message', 'Status kampanye berhasil diperbarui.')
             ->assertJsonPath('campaign.status', 'rejected')
             ->assertJsonPath('campaign.rejection_reason', 'Kurang data');
+        // Yang sudah ditolak baru bisa disetujui setelah diajukan ulang
+        $review(['action' => 'approve'])->assertStatus(409);
+        $campaign->fresh()->update(['status' => 'pending_review']);
         $review(['action' => 'approve'])->assertOk()
             ->assertJsonPath('campaign.status', 'active')
             ->assertJsonPath('campaign.rejection_reason', null)

@@ -34,5 +34,5 @@ export function useAdminActions(enabled: boolean) {
     return succeeded;
   };
 
-  return { stats, perform };
+  return { stats, perform, reloadStats };
 }

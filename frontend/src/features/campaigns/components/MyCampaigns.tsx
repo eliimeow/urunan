@@ -1,5 +1,6 @@
 import { Megaphone, Plus } from "lucide-react";
 import { useState } from "react";
+import { Alert } from "@/components/common/Alert";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import type { Campaign, Category } from "@/types";
@@ -9,10 +10,12 @@ import { MyCampaignItem } from "./MyCampaignItem";
 interface MyCampaignsProps {
   campaigns: Campaign[];
   categories: Category[];
+  /** Terisi batasnya bila jatah kampanye aktif sudah habis. */
+  reachedLimit: number | null;
   onChanged: () => Promise<void>;
 }
 
-export function MyCampaigns({ campaigns, categories, onChanged }: MyCampaignsProps) {
+export function MyCampaigns({ campaigns, categories, reachedLimit, onChanged }: MyCampaignsProps) {
   const [openId, setOpenId] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
 
@@ -21,7 +24,11 @@ export function MyCampaigns({ campaigns, categories, onChanged }: MyCampaignsPro
 
   return (
     <div className="mt-6 space-y-6">
-      {showEmpty ? (
+      {reachedLimit !== null ? (
+        <Alert tone="warning" title={`Batas ${reachedLimit} kampanye aktif tercapai`} className="mt-0">
+          Anda bisa membuat kampanye baru setelah salah satunya selesai, ditutup, atau melewati batas waktu. Kampanye yang disuspend tetap dihitung.
+        </Alert>
+      ) : showEmpty ? (
         <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">

@@ -29,8 +29,9 @@ class AuditLog extends Model
         'created_at' => 'datetime',
     ];
 
+    /** Admin yang sudah dihapus tetap ditampilkan agar jejaknya tidak hilang. */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 }

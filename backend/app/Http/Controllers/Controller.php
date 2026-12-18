@@ -21,6 +21,17 @@ class Controller extends BaseController
     }
 
     /**
+     * Filter status yang boleh berisi beberapa nilai dipisah koma ("approved,rejected").
+     * Dipakai tab "Riwayat" di admin yang mencakup beberapa status sekaligus.
+     */
+    protected function statusFilter(Request $request, string $key = 'status'): ?array
+    {
+        $value = $this->filter($request, $key);
+
+        return $value === null ? null : array_values(array_filter(array_map('trim', explode(',', $value))));
+    }
+
+    /**
      * Respons daftar berhalaman: data di bawah `$key`, info halaman di bawah `meta`.
      *
      * @param  mixed  $items  Pengganti item mentah, misalnya koleksi Resource

@@ -31,6 +31,12 @@ class CampaignPolicy
         return $campaign->isOwnedBy($user) ? Response::allow() : Response::deny(self::DENIED);
     }
 
+    /** Banding atas suspend kampanye: hanya pemilik. */
+    public function appeal(User $user, Campaign $campaign): Response
+    {
+        return $campaign->isOwnedBy($user) ? Response::allow() : Response::deny(self::DENIED);
+    }
+
     /** Hanya pemilik yang profil mahasiswanya sudah terverifikasi. */
     public function requestDisbursement(User $user, Campaign $campaign): Response
     {
