@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { CampaignGridSkeleton, FormSkeleton, PanelSkeleton } from "@/components/common/skeletons";
 import { Alert } from "@/components/common/Alert";
+import { FriendsLifting } from "@/components/common/illustrations";
 import { PanelLayout } from "@/components/layout/PanelLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -58,6 +59,7 @@ function Dashboard() {
       value={tab}
       onChange={(value) => router.push(dashboardHref(value))}
       title={`Halo, ${user.name}`}
+      art={<FriendsLifting />}
       description={
         <p className="flex flex-wrap items-center gap-2">
           Peran: <Badge className="bg-warning uppercase">{user.role}</Badge>
@@ -65,7 +67,7 @@ function Dashboard() {
       }
     >
       {error && (
-        <Alert tone="error" title="Gagal memuat dashboard" className="mt-0 mb-6">
+        <Alert tone="error" title="Gagal memuat dashboard" className="mt-6">
           {error}
           <Button variant="neutral" size="xs" onClick={reload} className="mt-2">
             Coba lagi
@@ -78,7 +80,9 @@ function Dashboard() {
       </div>
       <div hidden={tab !== "kyc"}>
         {failed ? null : loading ? (
-          <FormSkeleton fields={5} />
+          <div className="mt-6">
+            <FormSkeleton fields={5} />
+          </div>
         ) : (
           <StudentVerificationForm
             profile={profile}
@@ -91,7 +95,9 @@ function Dashboard() {
       {isCampaigner && (
         <div hidden={tab !== "campaigns"}>
           {failed ? null : loading ? (
-            <CampaignGridSkeleton count={3} />
+            <div className="mt-6">
+              <CampaignGridSkeleton count={3} />
+            </div>
           ) : (
             <MyCampaigns campaigns={campaigns} categories={categories} reachedLimit={reachedLimit} onChanged={reload} />
           )}

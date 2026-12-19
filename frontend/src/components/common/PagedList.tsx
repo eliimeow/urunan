@@ -1,5 +1,6 @@
 import { isValidElement, useRef, type ReactNode } from "react";
 import { Alert } from "@/components/common/Alert";
+import { EmptyNote } from "@/components/common/EmptyNote";
 import { LoadingOverlay } from "@/components/common/Loading";
 import { LoadingButton } from "@/components/common/LoadingButton";
 import { Pagination } from "@/components/common/Pagination";
@@ -55,7 +56,7 @@ export function PagedList<T>({
       {meta && (
         <LoadingOverlay loading={loading}>
           {items.length === 0 ? (
-            <Reveal className="py-8 text-center">{emptyText}</Reveal>
+            <EmptyNote>{emptyText}</EmptyNote>
           ) : (
             <div className={className}>
               {items.map((item, i) => {

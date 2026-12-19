@@ -1,0 +1,314 @@
+import type { ReactNode, SVGProps } from "react";
+import { Starburst } from "@/components/common/Decor";
+import { cn } from "@/lib/utils";
+
+const HEART =
+  "M0 52C-20 34-62 8-62-20C-62-42-46-54-30-54C-15-54-5-46 0-36C5-46 15-54 30-54C46-54 62-42 62-20C62 8 20 34 0 52Z";
+
+/** Ilustrasi bergaris tepi hitam. Dekoratif, jadi tidak dibacakan pembaca layar. */
+function Art({ className, ...props }: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      stroke="var(--border)"
+      strokeWidth={4}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      className={cn("pointer-events-none block overflow-visible", className)}
+      {...props}
+    />
+  );
+}
+
+function GraduationCap({ transform }: { transform: string }) {
+  return (
+    <g transform={transform}>
+      <path d="M-29 4V25C-15 36 15 36 29 25V4Z" fill="var(--foreground)" />
+      <path d="M0-23L58 0L0 23L-58 0Z" fill="var(--accent)" />
+      <path d="M0 0L44 8V33" />
+      <circle cx="44" cy="37" r="6" fill="var(--warning)" />
+    </g>
+  );
+}
+
+function Coin({ cx, cy, r = 22 }: { cx: number; cy: number; r?: number }) {
+  return (
+    <g>
+      <circle cx={cx} cy={cy} r={r} fill="var(--warning)" />
+      <text
+        x={cx}
+        y={cy}
+        dy="0.35em"
+        textAnchor="middle"
+        fontSize={r * 0.85}
+        fontWeight={800}
+        fill="var(--foreground)"
+        stroke="none"
+      >
+        Rp
+      </text>
+    </g>
+  );
+}
+
+/** Lengan: garis tebal hitam ditimpa garis berwarna, dengan tangan di ujungnya. */
+function Arm({ d, hand, shirt, skin }: { d: string; hand: [number, number]; shirt: string; skin: string }) {
+  return (
+    <g>
+      <circle cx={hand[0]} cy={hand[1]} r={9} fill={skin} />
+      <path d={d} strokeWidth={22} strokeLinecap="butt" />
+      <path d={d} stroke={shirt} strokeWidth={14} strokeLinecap="butt" />
+    </g>
+  );
+}
+
+interface FriendProps {
+  x: number;
+  y: number;
+  shirt: string;
+  skin: string;
+  /** Rambut atau kerudung di belakang wajah. */
+  back?: ReactNode;
+  /** Rambut di depan wajah. */
+  front?: ReactNode;
+}
+
+/** Satu orang setengah badan; (x, y) adalah pusat wajah. */
+function Friend({ x, y, shirt, skin, back, front }: FriendProps) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <path d="M-36 110V62C-36 40-22 28 0 28S36 40 36 62V110" fill={shirt} />
+      {back}
+      <circle r="23" fill={skin} />
+      {front}
+      <g fill="var(--foreground)" stroke="none">
+        <circle cx="-8" cy="1" r="2.6" />
+        <circle cx="8" cy="1" r="2.6" />
+      </g>
+      <path d="M-7 9C-3 14 3 14 7 9" strokeWidth={3} />
+    </g>
+  );
+}
+
+/** Teman-teman bergotong royong mengangkat hati bertoga; berdiri di tepi atas elemen di bawahnya. */
+export function FriendsLifting({ className }: { className?: string }) {
+  return (
+    <div aria-hidden="true" className={cn("group/friends relative", className)}>
+      <Starburst className="absolute top-[-9%] left-[21%] w-[58%] decor-spin text-highlight" />
+      {/* Hati di lapisan sendiri supaya gerakannya tidak menggambar ulang seluruh ilustrasi */}
+      <div className="absolute inset-0 decor-float">
+        <Art
+          viewBox="0 0 440 260"
+          className="w-full transition-transform duration-500 group-hover/friends:-translate-y-1.5 motion-reduce:transition-none"
+        >
+          <path d={HEART} transform="translate(220 98)" fill="var(--danger)" />
+          <path d="M176 82C176 68 184 61 194 61" stroke="var(--secondary-background)" strokeWidth={6} />
+          <GraduationCap transform="translate(222 34) rotate(-7)" />
+        </Art>
+      </div>
+      {/* Kaki ilustrasi dipotong tepat di tepi bawah */}
+      <Art viewBox="0 0 440 260" className="relative w-full [clip-path:inset(-50%_-50%_0)]">
+        <Friend
+          x={70}
+          y={196}
+          shirt="var(--warning)"
+          skin="#f2b98a"
+          front={<path d="M-23 0C-27-18-14-29 2-28C18-28 27-16 23 0C18-8 10-12 2-10C-8-8-16-9-23 0Z" fill="var(--foreground)" />}
+        />
+        <Arm d="M46 248C14 232 12 196 27 166" hand={[30, 158]} shirt="var(--warning)" skin="#f2b98a" />
+        <Coin cx={34} cy={132} r={20} />
+
+        <Friend
+          x={370}
+          y={196}
+          shirt="var(--highlight)"
+          skin="#e3a06f"
+          back={<path d="M-28 34V-4C-28-22-16-31 0-31S28-22 28-4V34Z" fill="#5b3420" />}
+          front={<path d="M-23 0C-22-18-12-25 2-24C16-23 23-14 23 0C12-2 3-8-2-15C-6-7-13-2-23 0Z" fill="#5b3420" />}
+        />
+        <Arm d="M394 248C426 232 428 196 413 166" hand={[410, 158]} shirt="var(--highlight)" skin="#e3a06f" />
+        <g transform="translate(406 130) rotate(10)">
+          <rect x="-19" y="-24" width="38" height="46" rx="4" fill="var(--info)" />
+          <path d="M-10-24V22M0-10H10" />
+        </g>
+
+        <Friend
+          x={160}
+          y={180}
+          shirt="var(--secondary-background)"
+          skin="#d9925f"
+          back={<path d="M-34 46C-32 22-31 12-30-2C-29-20-17-31 0-31S29-20 30-2C31 12 32 22 34 46C16 58-16 58-34 46Z" fill="var(--accent)" />}
+        />
+        <Arm d="M134 226C100 198 112 146 162 120" hand={[168, 117]} shirt="var(--secondary-background)" skin="#d9925f" />
+        <Arm d="M188 230C204 208 206 184 202 154" hand={[201, 146]} shirt="var(--secondary-background)" skin="#d9925f" />
+
+        <Friend
+          x={280}
+          y={180}
+          shirt="var(--info)"
+          skin="#8d5a3a"
+          front={
+            <path
+              d="M-23 0C-32-4-32-16-23-19C-23-30-9-35-2-29C7-37 21-31 21-21C32-18 32-4 23 0C18-8 10-12 0-12S-18-8-23 0Z"
+              fill="var(--foreground)"
+            />
+          }
+        />
+        <Arm d="M306 226C340 198 328 146 278 120" hand={[272, 117]} shirt="var(--info)" skin="#8d5a3a" />
+        <Arm d="M252 230C236 208 234 184 238 154" hand={[239, 146]} shirt="var(--info)" skin="#8d5a3a" />
+      </Art>
+    </div>
+  );
+}
+
+const JAR_COINS: [number, number][] = [
+  [78, 272],
+  [114, 273],
+  [150, 272],
+  [186, 273],
+  [222, 272],
+  [96, 241],
+  [133, 243],
+  [169, 241],
+  [205, 243],
+  [116, 211],
+  [188, 212],
+];
+
+/** Toples urunan bertoga: koin-koin kecil yang terkumpul untuk kuliah. */
+export function DonationJar({ className }: { className?: string }) {
+  return (
+    <div aria-hidden="true" className={cn("relative", className)}>
+      <Starburst className="absolute top-[4%] left-[-12%] w-[124%] decor-spin text-warning" />
+      <Art viewBox="0 0 300 310" className="relative w-full">
+        {/* Bayangan keras */}
+        <path d="M78 104H238V122C252 128 258 140 258 156V272C258 294 244 308 222 308H94C72 308 58 294 58 272Z" fill="var(--foreground)" />
+        <rect x="50" y="112" width="200" height="188" rx="36" fill="var(--secondary-background)" />
+        {JAR_COINS.map(([cx, cy]) => (
+          <Coin key={`${cx}-${cy}`} cx={cx} cy={cy} />
+        ))}
+        <rect x="68" y="90" width="164" height="28" rx="8" fill="var(--main)" />
+        <path d="M74 150V190" stroke="var(--main)" strokeWidth={8} />
+        <path d={HEART} transform="translate(152 208) scale(0.72)" fill="var(--danger)" strokeWidth={5.5} />
+        <GraduationCap transform="translate(150 58) rotate(-6) scale(1.35)" />
+      </Art>
+      <Art viewBox="0 0 60 60" className="absolute top-[18%] right-[-10%] w-[20%] decor-float">
+        <Coin cx={30} cy={30} r={26} />
+      </Art>
+    </div>
+  );
+}
+
+/** Papan catatan dan perisai tercentang: pemeriksaan oleh admin. Berdiri di tepi bawah pembungkusnya. */
+export function ReviewArt({ className }: { className?: string }) {
+  return (
+    <Art viewBox="0 0 190 130" className={cn("[clip-path:inset(-50%_-50%_0)]", className)}>
+      <rect x="22" y="18" width="104" height="130" rx="8" fill="var(--warning)" />
+      <rect x="34" y="32" width="80" height="116" fill="var(--secondary-background)" />
+      <rect x="52" y="8" width="44" height="20" rx="5" fill="var(--highlight)" />
+      <path d="M46 52H100M46 70H86M46 88H78M46 106H74" />
+      <path d="M134 40C148 50 162 53 174 53V82C174 104 156 118 134 126C112 118 94 104 94 82V53C106 53 120 50 134 40Z" fill="var(--main)" />
+      <path d="M116 83L130 97L154 70" strokeWidth={9} />
+    </Art>
+  );
+}
+
+/** Mahkota untuk peringkat pertama. */
+export function Crown({ className }: { className?: string }) {
+  return (
+    <Art viewBox="0 0 64 46" className={className}>
+      <path d="M8 42L3 12L20 25L32 4L44 25L61 12L56 42Z" fill="var(--warning)" />
+      <circle cx="32" cy="32" r="4" fill="var(--danger)" strokeWidth={3} />
+    </Art>
+  );
+}
+
+/** Balon percakapan untuk bagian tanya jawab. */
+export function QuestionBubble({ className }: { className?: string }) {
+  const bubble = "M22 6H158C168 6 174 12 174 22V92C174 102 168 108 158 108H84L50 138V108H22C12 108 6 102 6 92V22C6 12 12 6 22 6Z";
+  return (
+    <Art viewBox="0 0 186 150" className={className}>
+      <path d={bubble} transform="translate(7 7)" fill="var(--foreground)" />
+      <path d={bubble} fill="var(--highlight)" />
+      <path d="M72 44C72 22 108 22 108 44C108 58 90 57 90 71" strokeWidth={11} />
+      <circle cx="90" cy="89" r="4" fill="var(--foreground)" />
+    </Art>
+  );
+}
+
+function StepArt({ children }: { children: ReactNode }) {
+  return (
+    <Art
+      viewBox="0 0 80 80"
+      strokeWidth={3.5}
+      className="size-20 transition-transform duration-300 group-hover:-rotate-6 motion-reduce:transition-none motion-reduce:group-hover:rotate-0"
+    >
+      {children}
+    </Art>
+  );
+}
+
+const SMALL_HEART = <path d={HEART} transform="scale(0.2)" strokeWidth={14} fill="var(--danger)" />;
+
+/** Gambar pendukung tiap langkah "Cara kerja". */
+export const STEP_ART = {
+  search: (
+    <StepArt>
+      <path d="M52 52L70 70" strokeWidth={14} />
+      <path d="M54 54L70 70" stroke="var(--highlight)" strokeWidth={7} />
+      <circle cx="35" cy="35" r="26" fill="var(--info)" />
+      <circle cx="35" cy="35" r="18" fill="var(--secondary-background)" />
+      <g transform="translate(35 36)">{SMALL_HEART}</g>
+    </StepArt>
+  ),
+  donate: (
+    <StepArt>
+      <path d="M10 44H70V68C70 72 68 74 64 74H16C12 74 10 72 10 68Z" fill="var(--highlight)" />
+      <rect x="6" y="34" width="68" height="14" rx="3" fill="var(--secondary-background)" />
+      <path d="M26 41H54" strokeWidth={6} />
+      <path d="M22 38V22C22 12 30 5 40 5S58 12 58 22V38Z" fill="var(--warning)" />
+      <text x="40" y="29" textAnchor="middle" fontSize="15" fontWeight={800} fill="var(--foreground)" stroke="none">
+        Rp
+      </text>
+      <g transform="translate(40 61)">{SMALL_HEART}</g>
+    </StepArt>
+  ),
+  news: (
+    <StepArt>
+      <rect x="6" y="20" width="62" height="46" rx="4" fill="var(--secondary-background)" />
+      <path d="M6 62L30 42M68 62L44 42" />
+      <path d="M6 24L37 48L68 24C68 21 67 20 64 20H10C7 20 6 21 6 24Z" fill="var(--accent)" />
+      <circle cx="64" cy="20" r="13" fill="var(--warning)" />
+      <path d="M58 20L62 24L70 16" />
+    </StepArt>
+  ),
+  verify: (
+    <StepArt>
+      <rect x="4" y="16" width="66" height="48" rx="5" fill="var(--info)" />
+      <rect x="12" y="26" width="22" height="28" rx="2" fill="var(--secondary-background)" />
+      <circle cx="23" cy="36" r="5" fill="var(--highlight)" />
+      <path d="M15 54C15 46 31 46 31 54" fill="var(--highlight)" />
+      <path d="M43 30H60M43 40H54" />
+      <circle cx="64" cy="60" r="13" fill="var(--main)" />
+      <path d="M58 60L62 64L70 56" />
+    </StepArt>
+  ),
+  propose: (
+    <StepArt>
+      <path d="M14 6H48L64 22V70C64 73 63 74 60 74H14C11 74 10 73 10 70V10C10 7 11 6 14 6Z" fill="var(--secondary-background)" />
+      <path d="M48 6V22H64Z" fill="var(--highlight)" />
+      <path d="M20 36H46M20 48H40M20 60H32" />
+      <path d="M44 66L46 54L68 32L77 41L55 63Z" fill="var(--warning)" />
+    </StepArt>
+  ),
+  withdraw: (
+    <StepArt>
+      <rect x="18" y="8" width="44" height="30" rx="3" fill="var(--main)" />
+      <circle cx="40" cy="20" r="6" fill="var(--secondary-background)" />
+      <path d="M6 28H66C70 28 72 30 72 34V68C72 72 70 74 66 74H12C8 74 6 72 6 68Z" fill="var(--accent)" />
+      <path d="M50 42H76V60H50C45 60 42 56 42 51S45 42 50 42Z" fill="var(--warning)" />
+      <circle cx="53" cy="51" r="2" fill="var(--foreground)" />
+    </StepArt>
+  ),
+};

@@ -329,6 +329,71 @@
   background-size: 48px 48px;
 }
 
+/* Kisi titik untuk hiasan (components/common/Decor) */
+@utility bg-dots {
+  background-image: radial-gradient(var(--border) 2.5px, transparent 3px);
+  background-size: 16px 16px;
+}
+
+/*
+ * Gerakan hiasan (components/common/Decor). Hanya transform, jadi tata letak tidak bergeser, dan
+ * semuanya diam bila pengguna meminta gerakan dikurangi.
+ */
+@keyframes decor-float {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes decor-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes decor-twinkle {
+  50% {
+    transform: scale(0.75) rotate(20deg);
+  }
+}
+
+@keyframes decor-parallax {
+  from {
+    transform: translateY(60px);
+  }
+  to {
+    transform: translateY(-60px);
+  }
+}
+
+@utility decor-float {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: decor-float 5s ease-in-out infinite;
+  }
+}
+
+@utility decor-spin {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: decor-spin 60s linear infinite;
+  }
+}
+
+@utility decor-twinkle {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: decor-twinkle 4s ease-in-out infinite;
+  }
+}
+
+/* Digerakkan posisi gulir tanpa JavaScript; browser yang belum mendukung menampilkannya diam */
+@utility decor-parallax {
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      animation: decor-parallax linear both;
+      animation-timeline: view();
+    }
+  }
+}
+
 /* Tautan di dalam teks */
 @utility text-link {
   @apply font-heading underline decoration-2 underline-offset-4 hover:bg-main;

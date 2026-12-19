@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { Alert } from "@/components/common/Alert";
+import { Blob, Underlined } from "@/components/common/Decor";
+import { EmptyNote } from "@/components/common/EmptyNote";
+import { PageBackdrop } from "@/components/common/PageBackdrop";
 import { TableSkeleton } from "@/components/common/skeletons";
 import { Pagination } from "@/components/common/Pagination";
 import { Reveal } from "@/components/common/Reveal";
@@ -9,6 +12,7 @@ import { Tabs, type TabItem } from "@/components/common/Tabs";
 import { Card } from "@/components/ui/card";
 import { getLeaderboard, type LeaderboardPeriod } from "@/features/donations/api";
 import { LeaderboardTable } from "@/features/donations/components/LeaderboardTable";
+import { Podium } from "@/features/donations/components/Podium";
 import { getErrorMessage } from "@/lib/errors";
 import type { LeaderboardEntry } from "@/types";
 
@@ -48,43 +52,54 @@ export default function LeaderboardPage() {
   }, [period]);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <Reveal as="h1" from="left" step={0} className="text-3xl">
-            Leaderboard Donatur
-          </Reveal>
-          <Reveal as="p" from="left" step={1} className="mt-1 text-sm">
-            Menghitung donasi berhasil (paid) yang tidak dicentang anonim.
-          </Reveal>
+    <div>
+      {/* overflow-clip, bukan hidden: hidden menjadi wadah gulir dan mematikan decor-parallax */}
+      <section className="relative overflow-clip border-b-4 border-border bg-main bg-grid">
+        <div className="absolute -bottom-28 -left-32 hidden decor-parallax min-[1400px]:block">
+          <Blob className="size-72 text-accent" />
         </div>
 
-        <Reveal from="right" step={2}>
-          <Tabs items={PERIODS} value={period} onChange={setPeriod} />
-        </Reveal>
-      </div>
+        <div className="relative mx-auto grid max-w-4xl items-end gap-x-8 px-4 pt-10 md:grid-cols-2">
+          <div className="pb-8 md:self-center">
+            <Reveal as="h1" from="left" step={0} className="text-4xl tracking-tight md:text-5xl">
+              Leaderboard <Underlined className="text-warning">Donatur</Underlined>
+            </Reveal>
+            <Reveal as="p" from="left" step={1} className="mt-8 text-sm">
+              Menghitung donasi berhasil (paid) yang tidak dicentang anonim.
+            </Reveal>
+            <Reveal from="left" step={2} className="mt-5">
+              <Tabs items={PERIODS} value={period} onChange={setPeriod} />
+            </Reveal>
+          </div>
 
-      {error && (
-        <Alert tone="error" title="Gagal memuat leaderboard">
-          {error}
-        </Alert>
-      )}
+          <Podium entries={entries} loading={loading} />
+        </div>
+      </section>
 
-      <Reveal from="below" step={3} className="mt-6">
-        <Card className="overflow-hidden py-0">
-          {loading ? (
-            <TableSkeleton />
-          ) : entries.length === 0 ? (
-            <div className="p-8 text-center text-sm">
-              {error ? "Data belum bisa ditampilkan." : "Belum ada data donatur untuk periode ini."}
-            </div>
-          ) : (
-            <LeaderboardTable entries={entries.slice((page - 1) * PER_PAGE, page * PER_PAGE)} />
+      <div className="relative isolate">
+        <PageBackdrop />
+        <div className="mx-auto max-w-4xl px-4 pt-10 pb-32">
+          {error && (
+            <Alert tone="error" title="Gagal memuat leaderboard">
+              {error}
+            </Alert>
           )}
-        </Card>
-      </Reveal>
 
-      {!loading && <Pagination meta={meta} onChange={setPage} />}
+          <Reveal from="below" step={3} className={error ? "mt-6" : undefined}>
+            <Card className="overflow-hidden py-0">
+              {loading ? (
+                <TableSkeleton />
+              ) : entries.length === 0 ? (
+                <EmptyNote>{error ? "Data belum bisa ditampilkan." : "Belum ada data donatur untuk periode ini."}</EmptyNote>
+              ) : (
+                <LeaderboardTable entries={entries.slice((page - 1) * PER_PAGE, page * PER_PAGE)} />
+              )}
+            </Card>
+          </Reveal>
+
+          {!loading && <Pagination meta={meta} onChange={setPage} />}
+        </div>
+      </div>
     </div>
   );
 }

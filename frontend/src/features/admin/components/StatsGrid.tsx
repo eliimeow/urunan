@@ -14,7 +14,8 @@ export function StatsGrid({ stats }: { stats: AdminStats }) {
   ];
 
   return (
-    <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
+    // Dua kartu terakhir selebar grid sampai layar lebar, karena total donasi tidak muat di setengahnya
+    <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-3 max-lg:[&>:nth-last-child(-n+2)]:col-span-2">
       {items.map((item) => (
         <StatCard key={item.label} {...item} />
       ))}

@@ -50,7 +50,7 @@ export function Navbar() {
           <div className="flex items-center gap-3">
             <Link href="/profile" aria-label={`Profil ${user.name}`} className="flex items-center gap-2 text-sm">
               <UserAvatar name={user.name} src={user.avatar} size="sm" />
-              <span className="hidden max-w-30 truncate font-heading sm:inline">{user.name}</span>
+              <span className="hidden max-w-30 truncate font-heading lg:inline">{user.name}</span>
               <Badge className="hidden uppercase lg:inline-flex">
                 {user.role === "student" ? "Mahasiswa" : user.role}
               </Badge>

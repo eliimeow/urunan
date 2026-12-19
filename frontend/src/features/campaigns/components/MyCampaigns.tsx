@@ -1,6 +1,7 @@
-import { Megaphone, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { Alert } from "@/components/common/Alert";
+import { STEP_ART } from "@/components/common/illustrations";
 import { columnFrom, Reveal } from "@/components/common/Reveal";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Button } from "@/components/ui/button";
@@ -56,11 +57,9 @@ export function MyCampaigns({ campaigns: allCampaigns, categories, reachedLimit,
 
       {campaigns.length === 0 && canCreate && !creating && (
         <Reveal from="scale">
-          <Empty>
+          <Empty className="group">
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Megaphone />
-              </EmptyMedia>
+              <EmptyMedia>{STEP_ART.propose}</EmptyMedia>
               <EmptyTitle>{hasHistory ? "Tidak ada kampanye berjalan" : "Belum ada kampanye"}</EmptyTitle>
               <EmptyDescription>
                 {hasHistory

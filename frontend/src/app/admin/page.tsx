@@ -3,6 +3,7 @@
 import { Banknote, Flag, GraduationCap, Megaphone, Scale, ScrollText, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ReviewArt } from "@/components/common/illustrations";
 import { PanelCard } from "@/components/common/PanelCard";
 import { PanelSkeleton } from "@/components/common/skeletons";
 import { PanelLayout, type PanelEntry } from "@/components/layout/PanelLayout";
@@ -64,6 +65,8 @@ export default function AdminPage() {
       onChange={setTab}
       title="Admin Panel Urunan"
       description="Kelola pengguna dan banding suspend, verifikasi mahasiswa, moderasi kampanye, pencairan dana, dan audit log."
+      art={<ReviewArt />}
+      headerClassName="bg-accent"
     >
       {stats && <StatsGrid stats={stats} />}
 

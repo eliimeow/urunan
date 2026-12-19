@@ -2,11 +2,14 @@ import { ChevronRight, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { Starburst } from "@/components/common/Decor";
 import { Hint } from "@/components/common/Hint";
+import { PageBackdrop } from "@/components/common/PageBackdrop";
 import { Reveal } from "@/components/common/Reveal";
 import { getNavLinks } from "@/components/layout/nav-links";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Card } from "@/components/ui/card";
 import {
   Sidebar,
   SidebarContent,
@@ -61,6 +64,10 @@ interface PanelSidebarProps<T extends string> {
 interface PanelLayoutProps<T extends string> extends PanelSidebarProps<T> {
   title: ReactNode;
   description: ReactNode;
+  /** Ilustrasi di ujung kanan kepala halaman, berdiri di tepi bawahnya; hanya tampil di layar lebar. */
+  art: ReactNode;
+  /** Warna latar kepala halaman. */
+  headerClassName?: string;
   children: ReactNode;
 }
 
@@ -73,27 +80,38 @@ const PANEL_STYLE = { "--navbar-height": "68px", "--sidebar-width-icon": "3.25re
 export function PanelLayout<T extends string>({
   title,
   description,
+  art,
+  headerClassName = "bg-main",
   children,
   ...sidebar
 }: PanelLayoutProps<T>) {
   return (
     <SidebarProvider style={PANEL_STYLE} className="min-h-[calc(100svh-var(--navbar-height))]">
       <PanelSidebar {...sidebar} />
-      <div className="min-w-0 flex-1">
-        <div className="mx-auto max-w-5xl px-4 py-8">
-          <div className="flex items-start gap-4">
+      <div className="relative isolate min-w-0 flex-1">
+        <PageBackdrop />
+        <div className="mx-auto max-w-5xl px-4 pt-8 pb-32">
+          <Card className={cn("relative isolate flex-row items-start gap-4 p-4 sm:p-5", headerClassName)}>
+            {/* Latar hias: starburst hanya di sudut yang tidak ditempati teks, jadi aman di semua lebar layar */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-clip rounded-base bg-grid">
+              <Starburst className="absolute -bottom-4 -left-4 size-12 text-warning lg:-bottom-6 lg:-left-6 lg:size-20" />
+            </div>
             <Hint label="Buka/tutup menu (Ctrl+B)" side="bottom">
-              <SidebarTrigger className="size-10 shrink-0" />
+              <SidebarTrigger className="size-10 shrink-0 bg-secondary-background" />
             </Hint>
-            <div className="min-w-0">
-              <Reveal as="h1" from="left" step={0} className="text-3xl">
+            <div className="min-w-0 flex-1 sm:py-3">
+              <Reveal as="h1" from="left" step={0} className="text-2xl break-words sm:text-3xl">
                 {title}
               </Reveal>
               <Reveal from="left" step={1} className="mt-1 text-sm">
                 {description}
               </Reveal>
             </div>
-          </div>
+            {/* Margin negatif: menempel ke tepi bawah kartu dan boleh menyembul di atasnya tanpa menambah tinggi */}
+            <Reveal from="right" step={2} className="-mt-12 -mb-5 hidden w-48 shrink-0 self-end lg:block">
+              {art}
+            </Reveal>
+          </Card>
           {children}
         </div>
       </div>

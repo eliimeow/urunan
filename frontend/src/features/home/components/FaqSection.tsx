@@ -1,5 +1,6 @@
 import { Reveal } from "@/components/common/Reveal";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { QuestionBubble } from "@/components/common/illustrations";
 
 const FAQS = [
   {
@@ -33,9 +34,14 @@ export function FaqSection() {
   return (
     <section className="border-t-4 border-border bg-secondary-background">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 lg:grid-cols-[1fr_2fr]">
-        <Reveal as="h2" from="left" className="text-3xl text-balance">
-          Pertanyaan yang sering diajukan
-        </Reveal>
+        <div>
+          <Reveal as="h2" from="left" className="text-3xl text-balance">
+            Pertanyaan yang sering diajukan
+          </Reveal>
+          <Reveal from="left" className="mt-8 hidden w-44 -rotate-3 lg:block">
+            <QuestionBubble />
+          </Reveal>
+        </div>
         <Accordion className="space-y-4">
           {FAQS.map((faq) => (
             <Reveal key={faq.question} from="right">

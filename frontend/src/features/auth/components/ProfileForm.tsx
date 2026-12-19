@@ -1,6 +1,5 @@
 import { Camera, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Alert } from "@/components/common/Alert";
 import { Field, TextField } from "@/components/common/form";
 import { LoadingButton } from "@/components/common/LoadingButton";
 import { UserAvatar } from "@/components/common/UserAvatar";

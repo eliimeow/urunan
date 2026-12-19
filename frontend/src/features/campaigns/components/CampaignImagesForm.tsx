@@ -47,14 +47,31 @@ export function CampaignImagesForm({ campaignId, images, run, onSuccess }: Campa
   }
 
   return (
-    <ManagePanelForm title="Foto Kampanye" submitLabel="Upload Foto" onSubmit={handleSubmit}>
-      {images.length > 0 && (
-        <div className="grid grid-cols-3 gap-2">
-          {images.map((image) => (
-            <div key={image.id} className="space-y-1">
+    <div className="space-y-6">
+      <ManagePanelForm title="Tambah Foto" submitLabel="Upload Foto" onSubmit={handleSubmit}>
+        {/* key: input file hanya bisa dikosongkan dengan membuatnya ulang */}
+        <Input
+          key={inputKey}
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          multiple
+          required
+          aria-label="Pilih foto kampanye"
+          onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
+          className="cursor-pointer file:mr-3 file:cursor-pointer"
+        />
+        <p className="text-xs">Maksimal 5 foto sekali unggah, 4 MB per foto, 10 foto per kampanye.</p>
+      </ManagePanelForm>
+
+      {images.length === 0 ? (
+        <p className="text-sm">Belum ada foto yang diunggah.</p>
+      ) : (
+        <ul className="grid grid-cols-3 gap-2">
+          {images.map((image, i) => (
+            <li key={image.id} className="space-y-1">
               <img
                 src={resolveAssetUrl(image.path) ?? ""}
-                alt=""
+                alt={`Foto kampanye ${i + 1}`}
                 className="h-20 w-full rounded-base border-2 border-border object-cover"
               />
               <Button
@@ -62,26 +79,15 @@ export function CampaignImagesForm({ campaignId, images, run, onSuccess }: Campa
                 size="xs"
                 disabled={deletingId !== null}
                 onClick={() => handleDelete(image.id)}
+                aria-label={`Hapus foto ${i + 1}`}
                 className="w-full bg-danger"
               >
                 Hapus
               </Button>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-      {/* key: input file hanya bisa dikosongkan dengan membuatnya ulang */}
-      <Input
-        key={inputKey}
-        type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
-        multiple
-        required
-        aria-label="Pilih foto kampanye"
-        onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
-        className="cursor-pointer file:mr-3 file:cursor-pointer"
-      />
-      <p className="text-xs">Maksimal 5 foto sekali unggah, 4 MB per foto, 10 foto per kampanye.</p>
-    </ManagePanelForm>
+    </div>
   );
 }

@@ -4,13 +4,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatDate, formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { LeaderboardEntry } from "@/types";
-
-/** Warna untuk peringkat 1 sampai 3. */
-const RANK_COLORS: Record<number, string> = { 1: "bg-warning", 2: "bg-info", 3: "bg-danger" };
+import { RANK_COLORS } from "../rank-colors";
 
 export function LeaderboardTable({ entries }: { entries: LeaderboardEntry[] }) {
   return (
-    <Table className="border-0 max-sm:[&_td]:px-2 max-sm:[&_th]:px-2">
+    <Table className="border-0 max-sm:text-xs max-sm:[&_td]:px-1.5 max-sm:[&_th]:px-1.5">
       <TableHeader>
         <TableRow className="bg-main">
           <TableHead>Peringkat</TableHead>

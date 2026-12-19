@@ -3,6 +3,7 @@
 import { ExternalLink } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { FriendsLifting } from "@/components/common/illustrations";
 import { LoadError } from "@/components/common/LoadError";
 import { PanelSkeleton } from "@/components/common/skeletons";
 import { StatusBadge } from "@/components/common/StatusBadge";
@@ -60,6 +61,7 @@ function ManageCampaign({ id, user }: { id: number; user: NonNullable<ReturnType
       value={inHistory ? "history" : `campaign-${campaign.id}`}
       onChange={(value) => router.push(dashboardHref(value))}
       title={campaign.title}
+      art={<FriendsLifting />}
       description={
         <span className="flex flex-wrap items-center gap-3">
           <StatusBadge status={campaign.suspension_view?.suspension?.is_permanent ? "permanent" : campaign.status} />
