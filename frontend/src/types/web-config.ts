@@ -63,6 +63,6 @@ export interface DonationMessage {
   message_hidden_at: string | null;
   amount: number;
   paid_at: string;
-  user?: { id: number; name: string; email: string } | null;
+  user?: { id: number; name: string; email: string; hide_name: boolean } | null;
   campaign?: { id: number; title: string; slug: string } | null;
 }

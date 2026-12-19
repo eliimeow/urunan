@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatDate, formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Donation } from "@/types";
+import { DonorVisibility } from "./DonorVisibility";
 
 const STATUS_ALERTS: Record<
   Donation["status"],
@@ -59,7 +60,7 @@ export function DonationStatusCard({ donation, refreshing, onRefresh }: Donation
             {donation.payment_type || "-"}
           </DetailRow>
           <DetailRow label="Tampilkan Nama">
-            {donation.is_anonymous ? "Anonim (Hamba Allah)" : "Tampil Publik"}
+            <DonorVisibility donation={donation} />
           </DetailRow>
           <DetailRow label="Waktu Dibayar">{formatDate(donation.paid_at)}</DetailRow>
         </div>

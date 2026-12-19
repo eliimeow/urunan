@@ -65,7 +65,7 @@ export default function LeaderboardPage() {
               Leaderboard <Underlined className="text-warning">Donatur</Underlined>
             </Reveal>
             <Reveal as="p" from="left" step={1} className="mt-8 text-sm">
-              Menghitung donasi berhasil (paid) yang tidak dicentang anonim.
+              Menghitung donasi berhasil (paid) yang tidak dicentang anonim. Atur tampil atau tidaknya Anda di Pengaturan dashboard.
             </Reveal>
             <Reveal from="left" step={2} className="mt-5">
               <Tabs items={PERIODS} value={period} onChange={setPeriod} />

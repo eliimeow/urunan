@@ -33,7 +33,7 @@ class DonationMessageService
             'ID' => fn (Donation $row) => $row->id,
             'Donatur' => fn (Donation $row) => $row->user?->name,
             'Email' => fn (Donation $row) => $row->user?->email,
-            'Anonim' => fn (Donation $row) => $row->is_anonymous ? 'Ya' : 'Tidak',
+            'Anonim' => fn (Donation $row) => $row->isNameHidden() ? 'Ya' : 'Tidak',
             'Kampanye' => fn (Donation $row) => $row->campaign?->title,
             'Pesan' => fn (Donation $row) => $row->message,
             'Dibayar' => fn (Donation $row) => $row->paid_at,
@@ -52,7 +52,7 @@ class DonationMessageService
     private function query(?bool $hidden, ?string $search): Builder
     {
         return Donation::select('id', 'campaign_id', 'user_id', 'is_anonymous', 'message', 'message_hidden_at', 'amount', 'paid_at')
-            ->with(['user:id,name,email', 'campaign:id,title,slug'])
+            ->with(['user:id,name,email,hide_name', 'campaign:id,title,slug'])
             ->where('status', Donation::STATUS_PAID)
             ->whereNotNull('message')
             ->when($hidden !== null, fn ($query) => $query->whereNull('message_hidden_at', not: $hidden))

@@ -17,6 +17,9 @@ class Donation extends Model
     /** Status yang menarik kembali dana dari donasi lunas. */
     public const REVERSED_STATUSES = [self::STATUS_CANCELLED, self::STATUS_REFUNDED];
 
+    /** Pengganti nama donatur yang disembunyikan. */
+    public const HIDDEN_NAME = 'Hamba Allah';
+
     protected $fillable = [
         'order_id',
         'campaign_id',
@@ -54,5 +57,11 @@ class Donation extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Anonim saat berdonasi, atau pemiliknya menyembunyikan nama di pengaturan. Relasi user harus memuat `hide_name`. */
+    public function isNameHidden(): bool
+    {
+        return $this->is_anonymous || $this->user?->hide_name;
     }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\UpdateProfileRequest;
+use App\Http\Requests\Auth\UpdateSettingsRequest;
 use App\Models\User;
 use App\Services\Auth\AuthService;
 use Illuminate\Http\JsonResponse;
@@ -46,6 +47,14 @@ class AuthController extends Controller
         );
 
         return response()->json(['message' => 'Profil berhasil diperbarui.', 'user' => $user]);
+    }
+
+    public function updateSettings(UpdateSettingsRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $user->update($request->validated());
+
+        return response()->json(['message' => 'Pengaturan disimpan.', 'user' => $user->load('studentProfile')]);
     }
 
     public function logout(Request $request): JsonResponse

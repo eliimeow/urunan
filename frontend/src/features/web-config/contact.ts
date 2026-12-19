@@ -1,10 +1,10 @@
-import { AtSign, Clock, Mail, MapPin, MessageCircle, type LucideIcon } from "lucide-react";
+import type { ContactArtName } from "@/components/common/illustrations";
 import type { Contact } from "@/types";
 
-interface ContactItem {
+export interface ContactItem {
   label: string;
   value: string;
-  icon: LucideIcon;
+  art: ContactArtName;
   /** Kosong untuk info yang tidak bisa diklik. */
   href?: string;
 }
@@ -12,15 +12,15 @@ interface ContactItem {
 /** Kontak yang terisi, siap ditampilkan di footer dan halaman Kontak. */
 export function contactItems({ email, whatsapp, instagram, address, hours }: Contact): ContactItem[] {
   const items: ContactItem[] = [];
-  if (email) items.push({ label: "Email", value: email, icon: Mail, href: `mailto:${email}` });
+  if (email) items.push({ label: "Email", value: email, art: "email", href: `mailto:${email}` });
   if (whatsapp) {
-    items.push({ label: "WhatsApp", value: `+${whatsapp}`, icon: MessageCircle, href: `https://wa.me/${whatsapp}` });
+    items.push({ label: "WhatsApp", value: `+${whatsapp}`, art: "whatsapp", href: `https://wa.me/${whatsapp}` });
   }
   if (instagram) {
-    items.push({ label: "Instagram", value: `@${instagram}`, icon: AtSign, href: `https://www.instagram.com/${instagram}` });
+    items.push({ label: "Instagram", value: `@${instagram}`, art: "instagram", href: `https://www.instagram.com/${instagram}` });
   }
-  if (address) items.push({ label: "Alamat", value: address, icon: MapPin });
-  if (hours) items.push({ label: "Jam layanan", value: hours, icon: Clock });
+  if (address) items.push({ label: "Alamat", value: address, art: "address" });
+  if (hours) items.push({ label: "Jam layanan", value: hours, art: "hours" });
   return items;
 }
 

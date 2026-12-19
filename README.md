@@ -9,6 +9,7 @@ Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Larav
 
 ## Fitur Utama
 - **Donatur**: login (email atau Google), donasi lewat Midtrans, leaderboard donatur.
+- **Pengaturan privasi** (`/dashboard?tab=settings`): setiap pengguna bisa menyembunyikan diri dari leaderboard, atau menyamarkan namanya menjadi "Hamba Allah" di semua donasinya (termasuk yang sudah lewat) dan di leaderboard. Admin tetap melihat nama aslinya.
 - **Mahasiswa**: pengajuan verifikasi (KTM + selfie), membuat kampanye, galeri, kabar terbaru, dokumen pendukung, dan permintaan pencairan dana.
   - **Kelola kampanye** (`/dashboard/campaigns/{id}`): grafik jumlah donasi dan donatur, donatur tertinggi, daftar donatur, tab **Kelola** (catatan, foto, dan bukti dalam satu halaman), pencairan, dan riwayat penarikan kampanye itu. Donasi anonim dihitung sebagai satu orang dan tidak masuk peringkat.
   - **Riwayat Penarikan** (`/dashboard?tab=withdrawals`): penarikan dari semua kampanye milik pengguna, dengan total dan filter per status.

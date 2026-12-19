@@ -1,30 +1,38 @@
 "use client";
 
+import { Hint } from "@/components/common/Hint";
+import { ContactArt } from "@/components/common/illustrations";
 import { useLoad } from "@/hooks/useLoad";
 import { getContact } from "../api";
 import { contactItems, contactLinkProps } from "../contact";
 
-/** Kontak ringkas di footer. Tidak tampil bila kosong atau gagal dimuat; halaman Kontak yang menjelaskannya. */
+/** Ikon kontak yang bisa diklik. Alamat dan jam layanan tidak punya tautan, jadi hanya ada di halaman Kontak. */
 export function FooterContact() {
   const { data } = useLoad(getContact);
   const items = data ? contactItems(data) : [];
-  if (items.length === 0) return null;
+  if (!items.some(({ href }) => href)) return null;
 
   return (
-    <ul aria-label="Kontak" className="mt-4 flex max-w-2xl flex-wrap justify-center gap-x-6 gap-y-2">
-      {items.map(({ label, value, icon: Icon, href }) => (
-        <li key={label} className="flex min-w-0 items-start gap-2 text-left">
-          <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <span className="sr-only">{label}:</span>
-          {href ? (
-            <a {...contactLinkProps(href)} className="min-w-0 break-words underline-offset-4 hover:underline">
-              {value}
-            </a>
-          ) : (
-            <span className="min-w-0 break-words whitespace-pre-line">{value}</span>
-          )}
-        </li>
-      ))}
+    <ul aria-label="Kontak" className="mt-4 flex flex-wrap justify-center gap-2">
+      {items.map(
+        ({ label, value, art, href }) =>
+          href && (
+            <li key={label}>
+              <Hint label={value}>
+                <a
+                  {...contactLinkProps(href)}
+                  aria-label={`${label}: ${value}`}
+                  className="group flex size-11 items-center justify-center rounded-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+                >
+                  <ContactArt
+                    name={art}
+                    className="size-8 transition-transform duration-300 group-hover:-rotate-6 motion-reduce:transition-none motion-reduce:group-hover:rotate-0"
+                  />
+                </a>
+              </Hint>
+            </li>
+          )
+      )}
     </ul>
   );
 }

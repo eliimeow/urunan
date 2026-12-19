@@ -28,7 +28,8 @@ export interface PublicDonation {
 
 export interface LeaderboardEntry {
   rank_no: number;
-  user_id: number;
+  /** Null bila donatur menyembunyikan namanya. */
+  user_id: number | null;
   donor_name: string;
   total_donated: number;
   donations_count: number;

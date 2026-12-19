@@ -16,7 +16,7 @@ const TABS: ListTab[] = [
   { value: "hidden", label: "Disembunyikan", statuses: "hidden", empty: "Tidak ada pesan yang disembunyikan." },
 ];
 
-const donorName = (item: DonationMessage) => `${item.user?.name ?? "Akun dihapus"}${item.is_anonymous ? " (anonim di publik)" : ""}`;
+const donorName = (item: DonationMessage) => `${item.user?.name ?? "Akun dihapus"}${item.is_anonymous || item.user?.hide_name ? " (anonim di publik)" : ""}`;
 const statusOf = (item: DonationMessage) => (item.message_hidden_at ? "inactive" : "active");
 
 /** Moderasi pesan donatur: yang disembunyikan hilang dari beranda dan halaman kampanye, donasinya tetap tercatat. */

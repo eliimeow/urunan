@@ -311,3 +311,58 @@ export const STEP_ART = {
     </StepArt>
   ),
 };
+
+const CONTACT_ART = {
+  email: (
+    <>
+      <rect x="5" y="16" width="70" height="52" rx="6" fill="var(--info)" />
+      <path d="M8 18H72L45 45C42 48 38 48 35 45Z" fill="var(--secondary-background)" />
+      <g transform="translate(40 47)">{SMALL_HEART}</g>
+    </>
+  ),
+  whatsapp: (
+    <>
+      <path d="M41 6C60 6 75 20 75 38S60 70 41 70C35 70 29 69 24 66L7 74L13 57C9 52 7 45 7 38C7 20 22 6 41 6Z" fill="var(--main)" />
+      <path
+        d="M30 21H35C37 21 38 22 38 24V30C38 32 37 33 34 35C36 40 39 43 44 45C46 42 47 41 49 41H55C57 41 58 42 58 44V49C58 53 55 55 51 55C36 54 25 43 24 28C24 24 26 21 30 21Z"
+        fill="var(--secondary-background)"
+      />
+    </>
+  ),
+  instagram: (
+    <>
+      <rect x="7" y="7" width="66" height="66" rx="16" fill="var(--highlight)" />
+      <circle cx="40" cy="42" r="18" fill="var(--secondary-background)" />
+      <circle cx="40" cy="42" r="8" fill="var(--accent)" />
+      <circle cx="60" cy="20" r="4" fill="var(--warning)" strokeWidth={3} />
+    </>
+  ),
+  address: (
+    <>
+      <path d="M16 50H64L75 74H5Z" fill="var(--main)" />
+      <path d="M40 66C28 50 18 41 18 27C18 14 27 5 40 5S62 14 62 27C62 41 52 50 40 66Z" fill="var(--danger)" />
+      <circle cx="40" cy="27" r="9" fill="var(--secondary-background)" />
+    </>
+  ),
+  hours: (
+    <>
+      <path d="M22 64L14 74M58 64L66 74" strokeWidth={7} />
+      <path d="M8 27C3 16 16 4 27 11Z" fill="var(--accent)" />
+      <path d="M72 27C77 16 64 4 53 11Z" fill="var(--accent)" />
+      <circle cx="40" cy="42" r="29" fill="var(--warning)" />
+      <circle cx="40" cy="42" r="19" fill="var(--secondary-background)" />
+      <path d="M40 31V42L48 47" />
+    </>
+  ),
+};
+
+export type ContactArtName = keyof typeof CONTACT_ART;
+
+/** Ikon tiap jenis kontak; garisnya agak tebal supaya tetap terbaca sekecil ikon footer. */
+export function ContactArt({ name, className }: { name: ContactArtName; className?: string }) {
+  return (
+    <Art viewBox="0 0 80 80" strokeWidth={4.5} className={cn("shrink-0", className)}>
+      {CONTACT_ART[name]}
+    </Art>
+  );
+}

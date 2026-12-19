@@ -29,7 +29,7 @@ export function Podium({ entries, loading }: { entries: LeaderboardEntry[]; load
   return (
     <ol aria-label="Tiga donatur teratas" className="flex h-64 items-end justify-center">
       {entries.slice(0, PLACES).map((donor, i) => (
-        <Reveal as="li" key={donor.user_id} from="below" step={i + 2} className={cn("w-1/3 max-w-44 min-w-0", ORDER[i])}>
+        <Reveal as="li" key={donor.rank_no} from="below" step={i + 2} className={cn("w-1/3 max-w-44 min-w-0", ORDER[i])}>
           <div className="relative flex flex-col items-center px-1 pb-2 text-center">
             <div className={cn("relative", donor.rank_no === 1 ? "mb-5" : "mb-1.5")}>
               {donor.rank_no === 1 && (

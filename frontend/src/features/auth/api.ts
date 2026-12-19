@@ -39,6 +39,11 @@ export const updateProfile = (input: UpdateProfileInput) =>
     })
   );
 
+export type PrivacySettings = Pick<User, "hide_name" | "hide_from_leaderboard">;
+
+export const updateSettings = (input: Partial<PrivacySettings>) =>
+  api.put<{ message: string; user: User }>("/api/auth/settings", input);
+
 export const logout = () => api.post("/api/auth/logout");
 
 /** Memakai token banding dari sessionStorage, bukan token login. */

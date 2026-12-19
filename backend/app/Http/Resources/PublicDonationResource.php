@@ -16,8 +16,8 @@ class PublicDonationResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'donor_name' => $this->is_anonymous ? 'Hamba Allah' : ($this->user->name ?? 'Donatur'),
-            'is_anonymous' => $this->is_anonymous,
+            'donor_name' => $this->isNameHidden() ? Donation::HIDDEN_NAME : ($this->user->name ?? 'Donatur'),
+            'is_anonymous' => $this->isNameHidden(),
             'amount' => $this->amount,
             'message' => $this->message_hidden_at ? null : $this->message,
             'paid_at' => $this->paid_at,

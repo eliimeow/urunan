@@ -29,6 +29,8 @@ class User extends Authenticatable
         'is_active',
         'google_id',
         'avatar',
+        'hide_name',
+        'hide_from_leaderboard',
     ];
 
     protected $hidden = [
@@ -39,6 +41,8 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'is_active' => 'boolean',
+        'hide_name' => 'boolean',
+        'hide_from_leaderboard' => 'boolean',
     ];
 
     public function studentProfile(): HasOne

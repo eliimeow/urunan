@@ -8,6 +8,7 @@ import { FriendsLifting } from "@/components/common/illustrations";
 import { PanelLayout } from "@/components/layout/PanelLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PrivacySettingsPanel } from "@/features/auth/components/PrivacySettingsPanel";
 import { useRequireAuth } from "@/features/auth/useRequireAuth";
 import { CampaignHistory } from "@/features/campaigns/components/CampaignHistory";
 import { MyCampaigns } from "@/features/campaigns/components/MyCampaigns";
@@ -86,6 +87,7 @@ function Dashboard() {
       </div>
       {tab === "history" && <CampaignHistory campaigns={loading || failed ? null : campaigns} />}
       {tab === "withdrawals" && <MyDisbursementHistory />}
+      {tab === "settings" && <PrivacySettingsPanel user={user} />}
       {isCampaigner && (
         <div hidden={tab !== "campaigns"}>
           {failed ? null : loading ? (

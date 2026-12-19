@@ -64,7 +64,7 @@ export function CommunitySection({ donations, topDonors }: CommunitySectionProps
             <Card className="gap-0 py-0">
               <ol className="divide-y-2 divide-border">
                 {topDonors.slice(0, MAX_DONORS).map((donor, i) => (
-                  <li key={donor.user_id} className="flex items-center gap-3 px-4 py-3">
+                  <li key={donor.rank_no} className="flex items-center gap-3 px-4 py-3">
                     <Badge variant="neutral" className={cn("font-heading", RANK_COLORS[i])}>
                       #{donor.rank_no}
                     </Badge>

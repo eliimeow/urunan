@@ -96,7 +96,7 @@ class DonationService
             'Jumlah' => fn (Donation $row) => $row->amount,
             'Status' => fn (Donation $row) => $row->status,
             'Metode Pembayaran' => fn (Donation $row) => $row->payment_type,
-            'Anonim' => fn (Donation $row) => $row->is_anonymous,
+            'Anonim' => fn (Donation $row) => $row->is_anonymous || $user->hide_name,
             'Pesan' => fn (Donation $row) => $row->message,
             'Dibuat' => fn (Donation $row) => $row->created_at,
             'Dibayar' => fn (Donation $row) => $row->paid_at,

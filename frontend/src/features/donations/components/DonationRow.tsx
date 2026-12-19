@@ -6,6 +6,7 @@ import { DetailDialog, Info, InfoGrid, Section, TextBlock } from "@/components/c
 import { buttonVariants } from "@/components/ui/button";
 import { formatDateTime, formatRupiah } from "@/lib/format";
 import type { Donation } from "@/types";
+import { DonorVisibility } from "./DonorVisibility";
 
 /** Satu donasi milik pengguna; klik untuk info lengkapnya. */
 export function DonationRow({ donation }: { donation: Donation }) {
@@ -64,7 +65,7 @@ export function DonationRow({ donation }: { donation: Donation }) {
                 {donation.order_id}
               </Info>
               <Info label="Metode pembayaran">{donation.payment_type?.replace(/_/g, " ").toUpperCase() || "-"}</Info>
-              <Info label="Nama ditampilkan">{donation.is_anonymous ? "Anonim (Hamba Allah)" : "Tampil publik"}</Info>
+              <Info label="Nama ditampilkan"><DonorVisibility donation={donation} /></Info>
               <Info label="Dibuat">{formatDateTime(donation.created_at)}</Info>
               <Info label="Dibayar">{donation.paid_at ? formatDateTime(donation.paid_at) : "Belum"}</Info>
             </InfoGrid>

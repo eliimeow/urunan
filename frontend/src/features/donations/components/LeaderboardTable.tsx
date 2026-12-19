@@ -22,7 +22,7 @@ export function LeaderboardTable({ entries }: { entries: LeaderboardEntry[] }) {
           // Dari kiri: gerakan ke kanan atau bawah memunculkan scrollbar di pembungkus tabel
           <Reveal
             as="tr"
-            key={row.user_id}
+            key={row.rank_no}
             from="left"
             className="group border-b-2 border-border bg-secondary-background"
           >

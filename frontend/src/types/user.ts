@@ -8,6 +8,9 @@ export interface User {
   role: UserRole;
   is_active: boolean;
   avatar: string | null;
+  /** Nama disamarkan di semua donasi, termasuk yang sudah lewat. */
+  hide_name: boolean;
+  hide_from_leaderboard: boolean;
   student_profile?: StudentProfile | null;
 }
 
