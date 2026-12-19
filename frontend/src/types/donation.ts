@@ -1,4 +1,5 @@
 import type { Campaign } from "./campaign";
+import type { Tier } from "./tier";
 
 export interface Donation {
   id: number;
@@ -34,11 +35,19 @@ export interface PublicDonation {
   paid_at: string;
 }
 
+/** Donasi di daftar donatur kampanye. */
+export interface CampaignDonation extends PublicDonation {
+  /** Null bila nama atau tier donatur disembunyikan. */
+  tier: Tier | null;
+}
+
 export interface LeaderboardEntry {
   rank_no: number;
   /** Null bila donatur menyembunyikan namanya. */
   user_id: number | null;
   donor_name: string;
+  /** Null bila nama atau tier donatur disembunyikan. */
+  tier: Tier | null;
   total_donated: number;
   donations_count: number;
   last_donated_at: string;

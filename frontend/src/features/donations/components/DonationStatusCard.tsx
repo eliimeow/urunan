@@ -10,7 +10,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatDate, formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Donation } from "@/types";
+import type { DonationDetail } from "../api";
 import { DonorVisibility } from "./DonorVisibility";
+import { TierUpNotice } from "./TierUpNotice";
 
 const STATUS_ALERTS: Record<
   Donation["status"],
@@ -25,7 +27,7 @@ const STATUS_ALERTS: Record<
 };
 
 interface DonationStatusCardProps {
-  donation: Donation;
+  donation: DonationDetail;
   refreshing: boolean;
   onRefresh: () => void;
 }
@@ -44,6 +46,7 @@ export function DonationStatusCard({ donation, refreshing, onRefresh }: Donation
         <Alert key={donation.status} tone={statusAlert.tone} title={statusAlert.title}>
           {statusAlert.message}
         </Alert>
+        {donation.tier_change && <TierUpNotice change={donation.tier_change} />}
 
         <Reveal as="h1" from="scale" className="mt-4 origin-left text-4xl">
           {formatRupiah(donation.amount)}

@@ -2,12 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { getErrorMessage } from "@/lib/errors";
-import type { Donation } from "@/types";
-import { getDonation } from "./api";
+import { getDonation, type DonationDetail } from "./api";
 
 export function useDonationStatus(orderId: string, refreshOnLoad: boolean) {
   const { token, loading: authLoading } = useAuth();
-  const [donation, setDonation] = useState<Donation | null>(null);
+  const [donation, setDonation] = useState<DonationDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 

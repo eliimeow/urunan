@@ -397,3 +397,98 @@ export function ImpactArt({ name, className }: { name: keyof typeof IMPACT_ART; 
     </Art>
   );
 }
+
+/** Gembok berwajah yang dibuka kunci; matanya terpejam (`shy`) selama password diketik. Berdiri di tepi bawah pembungkusnya. */
+export function LoginLock({ shy, className }: { shy: boolean; className?: string }) {
+  return (
+    <Art viewBox="0 0 420 316" className={className}>
+      {/* Balon password */}
+      <g transform="translate(-14 -10)">
+        <path d="M22 24H126C136 24 142 30 142 40V66C142 76 136 82 126 82H114L122 104L90 82H22C12 82 6 76 6 66V40C6 30 12 24 22 24Z" fill="var(--secondary-background)" />
+        <g fill="var(--foreground)" stroke="none">
+          {[32, 60, 88, 116].map((cx, i) => (
+            <circle
+              key={cx}
+              cx={cx}
+              cy="53"
+              r="8"
+              className="origin-center password-dot [transform-box:fill-box]"
+              style={{ animationDelay: `${i * 260}ms` }}
+            />
+          ))}
+        </g>
+      </g>
+
+      <g className="origin-[210px_310px] lock-hop">
+        {/* Kunci; batangnya tertutup badan gembok saat masuk */}
+        <g className="origin-[330px_232px] lock-key">
+          <path d="M262 232H342M296 232V252M314 232V246" strokeWidth={20} strokeLinecap="butt" />
+          <path d="M262 232H342M296 232V249M314 232V243" stroke="var(--highlight)" strokeWidth={12} strokeLinecap="butt" />
+          <path d="M368 204A28 28 0 1 1 367.9 204ZM372 222A10 10 0 1 0 372.1 222Z" fill="var(--highlight)" fillRule="evenodd" />
+        </g>
+
+        <g className="origin-[160px_160px] lock-shackle">
+          <path d="M160 196V112A50 50 0 0 1 260 112V158" strokeWidth={34} strokeLinecap="butt" />
+          <path d="M160 196V112A50 50 0 0 1 260 112V154" stroke="var(--silver)" strokeWidth={26} strokeLinecap="butt" />
+        </g>
+
+        {/* Bayangan keras */}
+        <rect x="130" y="160" width="172" height="154" rx="28" fill="var(--foreground)" />
+        <rect x="122" y="152" width="172" height="154" rx="28" fill="var(--warning)" />
+        <path d="M140 194V180C140 174 144 170 150 170H164" stroke="var(--secondary-background)" strokeWidth={7} />
+
+        {shy ? (
+          <path d="M164 224C170 232 182 232 188 224M228 224C234 232 246 232 252 224" strokeWidth={6} />
+        ) : (
+          <g fill="var(--foreground)" stroke="none">
+            <circle cx="176" cy="222" r="9" />
+            <circle cx="240" cy="222" r="9" />
+            <g fill="var(--secondary-background)">
+              <circle cx="179" cy="219" r="3" />
+              <circle cx="243" cy="219" r="3" />
+            </g>
+          </g>
+        )}
+        <g fill="var(--danger)" stroke="none">
+          <ellipse cx="156" cy="246" rx="11" ry="7" />
+          <ellipse cx="260" cy="246" rx="11" ry="7" />
+        </g>
+        {/* Mulutnya lubang kunci */}
+        <path d="M208 240A12 12 0 0 1 216 261L220 280H196L200 261A12 12 0 0 1 208 240Z" fill="var(--foreground)" />
+      </g>
+    </Art>
+  );
+}
+
+/** Kartu mahasiswa bertali; digantung di tepi atas section. */
+export function StudentCard({ className }: { className?: string }) {
+  return (
+    <Art viewBox="0 0 130 290" className={cn("origin-top decor-swing", className)}>
+      <path d="M65-40V118" strokeWidth={16} strokeLinecap="butt" />
+      <path d="M65-40V118" stroke="var(--danger)" strokeWidth={9} strokeLinecap="butt" />
+      <rect x="14" y="130" width="110" height="154" rx="10" fill="var(--foreground)" />
+      <rect x="8" y="124" width="110" height="154" rx="10" fill="var(--secondary-background)" />
+      <path d="M8 156V134C8 128 12 124 18 124H108C114 124 118 128 118 134V156Z" fill="var(--info)" />
+      <rect x="52" y="110" width="26" height="24" rx="5" fill="var(--silver)" />
+      <rect x="36" y="168" width="54" height="54" rx="6" fill="var(--highlight)" />
+      <path d="M42 222C42 206 50 202 63 202S84 206 84 222" fill="var(--accent)" />
+      <circle cx="63" cy="190" r="12" fill="var(--warning)" />
+      <path d="M30 240H96M42 256H84" strokeWidth={6} />
+    </Art>
+  );
+}
+
+/** Pemindai sidik jari dengan garis yang naik turun. */
+export function FingerprintPad({ className }: { className?: string }) {
+  return (
+    <Art viewBox="0 0 120 120" className={className}>
+      <rect x="14" y="14" width="104" height="104" rx="20" fill="var(--foreground)" />
+      <rect x="6" y="6" width="104" height="104" rx="20" fill="var(--accent)" />
+      <path
+        d="M30 74V54A28 28 0 0 1 86 54V70M41 84V55A17 17 0 0 1 75 55V78M52 90V56A6 6 0 0 1 64 56V90M75 90V89"
+        strokeWidth={5}
+      />
+      <path d="M18 58H98" stroke="var(--warning)" strokeWidth={6} className="scan-line" />
+    </Art>
+  );
+}

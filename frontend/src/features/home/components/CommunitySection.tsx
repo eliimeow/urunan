@@ -3,13 +3,13 @@ import { Reveal } from "@/components/common/Reveal";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { RANK_COLORS } from "@/features/donations/rank-colors";
 import { formatRupiah, formatTimeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { LeaderboardEntry, RecentDonation } from "@/types";
 
 const MAX_MESSAGES = 4;
 const MAX_DONORS = 5;
-const RANK_COLORS = ["bg-warning", "bg-info", "bg-danger"];
 
 interface CommunitySectionProps {
   donations: RecentDonation[];
@@ -63,9 +63,9 @@ export function CommunitySection({ donations, topDonors }: CommunitySectionProps
           <Reveal from="right" className="mt-6">
             <Card className="gap-0 py-0">
               <ol className="divide-y-2 divide-border">
-                {topDonors.slice(0, MAX_DONORS).map((donor, i) => (
+                {topDonors.slice(0, MAX_DONORS).map((donor) => (
                   <li key={donor.rank_no} className="flex items-center gap-3 px-4 py-3">
-                    <Badge variant="neutral" className={cn("font-heading", RANK_COLORS[i])}>
+                    <Badge variant="neutral" className={cn("font-heading", RANK_COLORS[donor.rank_no])}>
                       #{donor.rank_no}
                     </Badge>
                     <span className="min-w-0 flex-1 truncate">{donor.donor_name}</span>

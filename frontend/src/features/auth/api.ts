@@ -39,7 +39,7 @@ export const updateProfile = (input: UpdateProfileInput) =>
     })
   );
 
-export type PrivacySettings = Pick<User, "hide_name" | "hide_from_leaderboard">;
+export type PrivacySettings = Pick<User, "hide_name" | "hide_from_leaderboard" | "hide_tier">;
 
 export const updateSettings = (input: Partial<PrivacySettings>) =>
   api.put<{ message: string; user: User }>("/api/auth/settings", input);

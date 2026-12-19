@@ -1,12 +1,16 @@
 import { Activity, IdCard, Plus, UserRound } from "lucide-react";
 import { useCallback, useState } from "react";
 import { confirmAction } from "@/components/common/ConfirmDialog";
+import { FilterSelect } from "@/components/common/FilterSelect";
 import { PagedList } from "@/components/common/PagedList";
+import { TierBadge } from "@/components/common/TierBadge";
 import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { getTierOptions } from "@/features/donations/api";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useFilterOptions } from "@/hooks/useFilterOptions";
 import { usePagedList } from "@/hooks/usePagedList";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatRupiah } from "@/lib/format";
 import { tagLabel } from "@/lib/suspension";
 import type { AdminUser } from "@/types";
 import { deleteUser, exportUsers, getUsers, suspendUser, unsuspendUser, type UserFilters } from "../api";
@@ -29,6 +33,8 @@ export function UserManagementList({ perform, currentUserId }: UserManagementLis
   const query = useDebouncedValue(search.trim());
   const [role, setRole] = useState<UserFilters["role"]>("");
   const [status, setStatus] = useState<UserFilters["status"]>("");
+  const [tier, setTier] = useState("");
+  const tierOptions = useFilterOptions(getTierOptions);
   const [formUser, setFormUser] = useState<AdminUser | null | undefined>(undefined);
   const [suspendTarget, setSuspendTarget] = useState<AdminUser | null>(null);
   const [version, setVersion] = useState(0);
@@ -50,15 +56,16 @@ export function UserManagementList({ perform, currentUserId }: UserManagementLis
           <NativeSelectOption value="active">Aktif</NativeSelectOption>
           <NativeSelectOption value="inactive">Disuspend</NativeSelectOption>
         </NativeSelect>
-        <ExportButton onExport={() => exportUsers({ q: query, role, status })} />
+        <FilterSelect label="Filter tier" allLabel="Semua tier" options={tierOptions} value={tier} onChange={setTier} />
+        <ExportButton onExport={() => exportUsers({ q: query, role, status, tier })} />
         <Button onClick={() => setFormUser(null)}>
           <Plus /> Tambah
         </Button>
       </div>
 
       <UserRows
-        key={`${query}|${role}|${status}|${version}`}
-        filters={{ q: query, role, status }}
+        key={`${query}|${role}|${status}|${tier}|${version}`}
+        filters={{ q: query, role, status, tier }}
         perform={perform}
         currentUserId={currentUserId}
         onEdit={setFormUser}
@@ -106,8 +113,8 @@ interface UserRowsProps {
 }
 
 function UserRows({ filters, perform, currentUserId, onEdit, onSuspend }: UserRowsProps) {
-  const { q, role, status } = filters;
-  const fetchPage = useCallback((page: number) => getUsers({ q, role, status }, page), [q, role, status]);
+  const { q, role, status, tier } = filters;
+  const fetchPage = useCallback((page: number) => getUsers({ q, role, status, tier }, page), [q, role, status, tier]);
   const list = usePagedList(fetchPage);
   const [detail, setDetail] = useState<AdminUser | null>(null);
 
@@ -148,7 +155,15 @@ function UserRows({ filters, perform, currentUserId, onEdit, onSuspend }: UserRo
           return (
             <DataRow
               key={user.id}
-              title={`${user.name}${isSelf ? " (Anda)" : ""}`}
+              title={
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="min-w-0 break-words">
+                    {user.name}
+                    {isSelf && " (Anda)"}
+                  </span>
+                  <TierBadge tier={user.tier} size="sm" />
+                </span>
+              }
               meta={
                 <>
                   {user.email} • {ROLE_LABELS[user.role]} • {user.campaigns_count} kampanye • {user.donations_count} donasi
@@ -212,6 +227,10 @@ function UserRows({ filters, perform, currentUserId, onEdit, onSuspend }: UserRo
             <InfoGrid>
               <Info label="Kampanye">{detail.campaigns_count} kampanye</Info>
               <Info label="Donasi">{detail.donations_count} donasi</Info>
+              <Info label="Tier">
+                <TierBadge tier={detail.tier} />
+              </Info>
+              <Info label="Total donasi berhasil">{formatRupiah(detail.total_donated)}</Info>
             </InfoGrid>
           </Section>
         </DetailDialog>

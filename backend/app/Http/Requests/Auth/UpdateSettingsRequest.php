@@ -10,8 +10,9 @@ class UpdateSettingsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'hide_name' => ['required_without:hide_from_leaderboard', 'boolean'],
-            'hide_from_leaderboard' => ['required_without:hide_name', 'boolean'],
+            'hide_name' => ['required_without_all:hide_from_leaderboard,hide_tier', 'boolean'],
+            'hide_from_leaderboard' => ['boolean'],
+            'hide_tier' => ['boolean'],
         ];
     }
 }

@@ -4,6 +4,7 @@ namespace App\Services\Admin;
 
 use App\Exceptions\ApiException;
 use App\Models\User;
+use App\Services\Donation\TierService;
 use App\Services\Support\AuditLogger;
 use App\Services\Support\CsvExporter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -19,21 +20,30 @@ class UserManagementService
     /** Kolom yang boleh diubah admin; password ditangani terpisah dan tidak pernah masuk audit log. */
     private const AUDITED = ['name', 'email', 'phone', 'role'];
 
-    public function __construct(private AuditLogger $audit, private AdminLockoutGuard $guard, private CsvExporter $csv)
-    {
+    public function __construct(
+        private AuditLogger $audit,
+        private AdminLockoutGuard $guard,
+        private CsvExporter $csv,
+        private TierService $tiers,
+    ) {
     }
 
-    public function list(?string $search, ?string $role, ?string $status): LengthAwarePaginator
+    /** Admin selalu melihat tier, termasuk yang disembunyikan pemiliknya dari publik. */
+    public function list(?string $search, ?string $role, ?string $status, ?string $tier): LengthAwarePaginator
     {
-        return $this->query($search, $role, $status)
+        return $this->query($search, $role, $status, $tier)
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->paginate(self::PER_PAGE);
+            ->paginate(self::PER_PAGE)
+            ->through(fn (User $user) => $user->forceFill([
+                'total_donated' => (int) $user->total_donated,
+                'tier' => $this->tiers->forTotal((int) $user->total_donated),
+            ]));
     }
 
-    public function export(?string $search, ?string $role, ?string $status): StreamedResponse
+    public function export(?string $search, ?string $role, ?string $status, ?string $tier): StreamedResponse
     {
-        return $this->csv->download('pengguna', $this->query($search, $role, $status), [
+        return $this->csv->download('pengguna', $this->query($search, $role, $status, $tier), [
             'ID' => fn (User $user) => $user->id,
             'Nama' => fn (User $user) => $user->name,
             'Email' => fn (User $user) => $user->email,
@@ -42,17 +52,18 @@ class UserManagementService
             'Status' => fn (User $user) => $user->is_active ? 'active' : 'suspended',
             'Jumlah Kampanye' => fn (User $user) => $user->campaigns_count,
             'Jumlah Donasi' => fn (User $user) => $user->donations_count,
+            'Total Donasi Berhasil' => fn (User $user) => (int) $user->total_donated,
+            'Tier' => fn (User $user) => $this->tiers->forTotal((int) $user->total_donated)['name'],
             'Tag Suspend' => fn (User $user) => $user->activeSuspension?->tag,
             'Alasan Suspend' => fn (User $user) => $user->activeSuspension?->reason,
             'Terdaftar' => fn (User $user) => $user->created_at,
         ]);
     }
 
-    private function query(?string $search, ?string $role, ?string $status): Builder
+    private function query(?string $search, ?string $role, ?string $status, ?string $tier): Builder
     {
-        return User::query()
+        return $this->tiers->applyTo(User::query()->withCount(['campaigns', 'donations']), $tier)
             ->with('activeSuspension.admin:id,name')
-            ->withCount(['campaigns', 'donations'])
             ->when($search !== null, function ($query) use ($search) {
                 $like = '%' . addcslashes(mb_strtolower($search), '\\%_') . '%';
                 $query->where(fn ($q) => $q

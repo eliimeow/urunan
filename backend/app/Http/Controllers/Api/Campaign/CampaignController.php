@@ -8,6 +8,7 @@ use App\Models\Campaign;
 use App\Models\Donation;
 use App\Services\Campaign\CampaignEngagementService;
 use App\Services\Campaign\CampaignService;
+use App\Services\Donation\TierService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -41,13 +42,16 @@ class CampaignController extends Controller
         ]);
     }
 
-    public function donations(Request $request, Campaign $campaign): JsonResponse
+    public function donations(Request $request, Campaign $campaign, TierService $tiers): JsonResponse
     {
         $this->campaigns->ensureVisible($campaign, $request->user('sanctum'));
 
-        return response()->json(
-            $this->campaigns->paidDonations($campaign, $request->query('sort') === 'largest')
-                ->through(fn (Donation $donation) => (new PublicDonationResource($donation))->resolve($request))
-        );
+        $page = $this->campaigns->paidDonations($campaign, $request->query('sort') === 'largest');
+        $donorTiers = $tiers->publicFor($page->pluck('user_id'));
+
+        // Tier tidak ditaruh di PublicDonationResource, karena marquee memakainya juga dan tidak menampilkan tier
+        return response()->json($page->through(fn (Donation $donation) => (new PublicDonationResource($donation))->resolve($request) + [
+            'tier' => $donation->isNameHidden() ? null : $donorTiers->get($donation->user_id),
+        ]));
     }
 }

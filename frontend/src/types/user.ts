@@ -11,6 +11,8 @@ export interface User {
   /** Nama disamarkan di semua donasi, termasuk yang sudah lewat. */
   hide_name: boolean;
   hide_from_leaderboard: boolean;
+  /** Hanya berlaku di tampilan publik. */
+  hide_tier: boolean;
   student_profile?: StudentProfile | null;
 }
 

@@ -5,6 +5,7 @@ namespace App\Services\Campaign;
 use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\User;
+use App\Services\Donation\TierService;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -16,6 +17,10 @@ class CampaignStatsService
     public const RANGES = [7 => 1, 30 => 5, 91 => 7];
 
     private const TOP_DONORS = 5;
+
+    public function __construct(private TierService $tiers)
+    {
+    }
 
     /** @return array<string, mixed> */
     public function summary(Campaign $campaign, int $days): array
@@ -111,11 +116,13 @@ class CampaignStatsService
             ->toBase()
             ->get();
         $users = User::withTrashed()->whereIn('id', $totals->pluck('user_id'))->get(['id', 'name', 'avatar'])->keyBy('id');
+        $tiers = $this->tiers->publicFor($totals->pluck('user_id'));
 
         return $totals->map(fn ($row) => [
             'user_id' => (int) $row->user_id,
             'name' => $users->get($row->user_id)?->name ?? 'Donatur',
             'avatar' => $users->get($row->user_id)?->avatar,
+            'tier' => $tiers->get($row->user_id),
             'total' => (int) $row->total,
             'donations' => (int) $row->donations,
         ]);

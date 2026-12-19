@@ -1,9 +1,11 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useState, type ReactNode } from "react";
 import { Alert } from "@/components/common/Alert";
+import { Asterisk, Underlined } from "@/components/common/Decor";
 import { TextField } from "@/components/common/form";
+import { FingerprintPad, LoginLock, StudentCard } from "@/components/common/illustrations";
 import { LoadingButton } from "@/components/common/LoadingButton";
 import { Reveal } from "@/components/common/Reveal";
 import { Tabs } from "@/components/common/Tabs";
@@ -15,7 +17,6 @@ import { safeNext, setGoogleNext } from "@/lib/login-redirect";
 import { setAppealToken } from "@/lib/token-storage";
 import { useAuth } from "../AuthProvider";
 import { GOOGLE_LOGIN_URL, login, register } from "../api";
-import { DemoAccounts } from "./DemoAccounts";
 
 type Mode = "login" | "register";
 
@@ -24,14 +25,14 @@ const MODES: { value: Mode; label: string }[] = [
   { value: "register", label: "Daftar Akun" },
 ];
 
-const COPY: Record<Mode, { title: string; subtitle: string; submit: string }> = {
+const COPY: Record<Mode, { title: ReactNode; subtitle: string; submit: string }> = {
   login: {
-    title: "Selamat datang kembali",
+    title: <>Selamat datang <Underlined className="text-warning">kembali</Underlined></>,
     subtitle: "Masuk untuk berdonasi atau mengelola kampanye mahasiswa.",
     submit: "Masuk",
   },
   register: {
-    title: "Buat akun Urunan",
+    title: <>Buat akun <Underlined className="text-warning">Urunan</Underlined></>,
     subtitle: "Daftar sebagai donatur atau ajukan verifikasi mahasiswa setelah masuk.",
     submit: "Daftar Sekarang",
   },
@@ -52,6 +53,7 @@ export function LoginForm() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [typingPassword, setTypingPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(
     REDIRECT_ERRORS[searchParams.get("error") ?? ""] ?? null
@@ -97,93 +99,107 @@ export function LoginForm() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-160px)] max-w-md items-center px-4 py-10">
-      <Reveal from="scale" step={0} className="w-full">
-        <Card className="w-full">
-          <CardContent>
-            <div className="mb-6">
+    <section className="relative isolate overflow-hidden bg-main bg-grid">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 hidden min-[1400px]:block">
+        <StudentCard className="absolute -top-2 right-8 w-28" />
+        <FingerprintPad className="absolute bottom-12 left-8 w-28 -rotate-12" />
+      </div>
+
+      <div className="mx-auto grid min-h-[calc(100vh-68px)] max-w-6xl content-center items-center gap-x-16 px-4 pt-8 pb-14 lg:grid-cols-2 lg:py-14">
+        <div className="text-center lg:text-left">
+          {/* key: judul masuk dari arah tab yang baru dipilih */}
+          <Reveal key={mode} from={mode === "login" ? "left" : "right"} step={0}>
+            <h1 className="text-3xl tracking-tight sm:text-4xl lg:text-5xl">{copy.title}</h1>
+            <p className="mx-auto mt-6 max-w-md text-sm lg:mx-0 lg:mt-8 lg:text-base">{copy.subtitle}</p>
+          </Reveal>
+          <Reveal from="below" step={2} className="mt-10 hidden lg:block">
+            <LoginLock shy={typingPassword} className="w-full max-w-md" />
+          </Reveal>
+        </div>
+
+        <Reveal from="scale" step={1} className="relative mx-auto mt-4 w-full max-w-md lg:mt-0">
+          <LoginLock shy={typingPassword} className="mx-auto w-44 lg:hidden" />
+          <Asterisk className="absolute -top-9 -right-7 hidden size-20 decor-dial text-highlight lg:block" />
+          <Asterisk className="absolute -bottom-8 -left-8 hidden size-16 decor-dial text-info [animation-delay:-3.5s] lg:block" />
+          <Card className="relative w-full">
+            <CardContent>
               <Tabs items={MODES} value={mode} onChange={handleModeChange} fullWidth />
-            </div>
 
-            {/* key: judul masuk dari arah tab yang baru dipilih */}
-            <Reveal key={mode} from={mode === "login" ? "left" : "right"} step={1}>
-              <h1 className="text-2xl">{copy.title}</h1>
-              <p className="mt-1 text-sm">{copy.subtitle}</p>
-            </Reveal>
-
-            {error && (
-              <Alert tone="error" onDismiss={() => setError(null)}>
-                {error}
-              </Alert>
-            )}
-
-            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-              {mode === "register" && (
-                <Reveal from="below" step={0} className="space-y-4">
-                  <TextField
-                    label="Nama Lengkap"
-                    type="text"
-                    required
-                    value={name}
-                    onChange={setName}
-                    placeholder="Contoh: Siti Aminah"
-                  />
-                  <TextField
-                    label="No. HP / WhatsApp (opsional)"
-                    type="tel"
-                    value={phone}
-                    onChange={setPhone}
-                    placeholder="0812xxxxxxxx"
-                  />
-                </Reveal>
+              {error && (
+                <Alert tone="error" onDismiss={() => setError(null)}>
+                  {error}
+                </Alert>
               )}
-              <TextField
-                label="Email"
-                type="email"
-                required
-                value={email}
-                onChange={setEmail}
-                placeholder="nama@email.com"
-              />
-              <TextField
-                label="Password"
-                type="password"
-                required
-                minLength={8}
-                value={password}
-                onChange={setPassword}
-                placeholder="Minimal 8 karakter"
-              />
 
-              <LoadingButton type="submit" loading={loading} className="w-full">
-                {loading ? "Memproses..." : copy.submit}
-              </LoadingButton>
-            </form>
+              <form
+                onSubmit={handleSubmit}
+                onFocus={(e) => setTypingPassword(e.target instanceof HTMLInputElement && e.target.type === "password")}
+                onBlur={() => setTypingPassword(false)}
+                className="mt-5 space-y-4"
+              >
+                {mode === "register" && (
+                  <Reveal from="below" step={0} className="space-y-4">
+                    <TextField
+                      label="Nama Lengkap"
+                      type="text"
+                      required
+                      value={name}
+                      onChange={setName}
+                      placeholder="Contoh: Siti Aminah"
+                    />
+                    <TextField
+                      label="No. HP / WhatsApp (opsional)"
+                      type="tel"
+                      value={phone}
+                      onChange={setPhone}
+                      placeholder="0812xxxxxxxx"
+                    />
+                  </Reveal>
+                )}
+                <TextField
+                  label="Email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={setEmail}
+                  placeholder="nama@email.com"
+                />
+                <TextField
+                  label="Password"
+                  type="password"
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={setPassword}
+                  placeholder="Minimal 8 karakter"
+                />
 
-            <div className="my-5 flex items-center gap-3">
-              <div className="h-0.5 flex-1 bg-border" />
-              <span className="text-sm">atau</span>
-              <div className="h-0.5 flex-1 bg-border" />
-            </div>
+                <LoadingButton type="submit" loading={loading} className="w-full">
+                  {loading ? "Memproses..." : copy.submit}
+                </LoadingButton>
+              </form>
 
-            <Button
-              variant="neutral"
-              onClick={() => {
-                setGoogleNext(next);
-                window.location.href = GOOGLE_LOGIN_URL;
-              }}
-              className="w-full"
-            >
-              <img src="/images/google-logo.svg" alt="Google" className="h-5 w-5" />
-              Masuk dengan Google
-            </Button>
+              <div className="my-5 flex items-center gap-3">
+                <div className="h-0.5 flex-1 bg-border" />
+                <span className="text-sm">atau</span>
+                <div className="h-0.5 flex-1 bg-border" />
+              </div>
 
-            <Reveal>
-              <DemoAccounts />
-            </Reveal>
-          </CardContent>
-        </Card>
-      </Reveal>
-    </div>
+              <Button
+                variant="neutral"
+                onClick={() => {
+                  setGoogleNext(next);
+                  window.location.href = GOOGLE_LOGIN_URL;
+                }}
+                className="w-full"
+              >
+                <img src="/images/google-logo.svg" alt="Google" className="h-5 w-5" />
+                Masuk dengan Google
+              </Button>
+            </CardContent>
+          </Card>
+        </Reveal>
+      </div>
+    </section>
   );
 }

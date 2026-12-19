@@ -10,18 +10,21 @@ class LeaderboardService
 {
     private const LIMIT = 20;
 
+    public function __construct(private TierService $tiers)
+    {
+    }
+
     public function allTime(): Collection
     {
-        return DB::table('v_donor_leaderboard')
+        return $this->publicRows(DB::table('v_donor_leaderboard')
             ->where('rank_no', '<=', self::LIMIT)
             ->orderBy('rank_no')
-            ->get()
-            ->map(fn ($row) => $this->publicRow($row));
+            ->get());
     }
 
     public function currentMonth(): Collection
     {
-        return DB::table('donations as d')
+        $rows = DB::table('donations as d')
             ->join('users as u', 'u.id', '=', 'd.user_id')
             ->where('d.status', Donation::STATUS_PAID)
             ->where('d.is_anonymous', false)
@@ -37,19 +40,29 @@ class LeaderboardService
             ->map(function ($row, $index) {
                 $row->rank_no = $index + 1;
 
-                return $this->publicRow($row);
+                return $row;
             });
+
+        return $this->publicRows($rows);
     }
 
-    /** Nama yang disembunyikan disamarkan; ID-nya juga, karena bisa dicocokkan dengan pemilik kampanye. */
-    private function publicRow(object $row): object
+    /**
+     * Tier dihitung dari seluruh donasi, bukan hanya yang masuk peringkat periode ini. Nama yang
+     * disembunyikan disamarkan; ID-nya juga, karena bisa dicocokkan dengan pemilik kampanye.
+     */
+    private function publicRows(Collection $rows): Collection
     {
-        if ($row->hide_name) {
-            $row->user_id = null;
-            $row->donor_name = Donation::HIDDEN_NAME;
-        }
-        unset($row->hide_name);
+        $tiers = $this->tiers->publicFor($rows->pluck('user_id'));
 
-        return $row;
+        return $rows->map(function ($row) use ($tiers) {
+            $row->tier = $tiers->get($row->user_id);
+            if ($row->hide_name) {
+                $row->user_id = null;
+                $row->donor_name = Donation::HIDDEN_NAME;
+            }
+            unset($row->hide_name);
+
+            return $row;
+        });
     }
 }

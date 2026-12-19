@@ -40,7 +40,7 @@ function getObserver(): IntersectionObserver {
 }
 
 interface RevealProps extends ComponentPropsWithoutRef<"div"> {
-  as?: "div" | "li" | "span" | "section" | "h1" | "h2" | "p" | "tr";
+  as?: "div" | "li" | "span" | "section" | "h1" | "h2" | "p";
   from?: RevealFrom;
   /** Untuk bagian paling atas: langsung muncul pada urutan ini tanpa menunggu JavaScript atau gulir. */
   step?: number;

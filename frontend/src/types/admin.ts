@@ -1,4 +1,5 @@
 import type { Campaign } from "./campaign";
+import type { Tier } from "./tier";
 import type { AppealStatus, SuspensionTag, User } from "./user";
 
 /** Pengguna di daftar admin, lengkap dengan jumlah aktivitasnya. */
@@ -15,6 +16,9 @@ export interface AdminUser extends Omit<User, "student_profile"> {
   } | null;
   campaigns_count: number;
   donations_count: number;
+  /** Hanya donasi lunas. */
+  total_donated: number;
+  tier: Tier;
 }
 
 export interface UserInput {

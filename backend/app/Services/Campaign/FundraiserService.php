@@ -5,10 +5,15 @@ namespace App\Services\Campaign;
 use App\Exceptions\ApiException;
 use App\Models\Campaign;
 use App\Models\User;
+use App\Services\Donation\TierService;
 
 /** Profil publik penggalang dana. */
 class FundraiserService
 {
+    public function __construct(private TierService $tiers)
+    {
+    }
+
     /**
      * Hanya pengguna yang pernah menerbitkan kampanye yang punya profil publik, sehingga
      * identitas donatur tidak bisa dicari lewat ID. Kontak dan NIM tidak disertakan.
@@ -34,6 +39,7 @@ class FundraiserService
                 'id' => $user->id,
                 'name' => $user->name,
                 'avatar' => $user->avatar,
+                'tier' => $this->tiers->publicFor(collect([$user->id]))->get($user->id),
                 'joined_at' => $user->created_at,
                 'student_profile' => $user->studentProfile?->only([
                     'university', 'faculty', 'major', 'verification_status',

@@ -23,11 +23,12 @@ Semua token ada di `frontend/src/app/globals.css`. Jangan menulis hex, `bg-red-5
 | `danger` (merah) | Gagal, ditolak, aksi yang sulit dibatalkan |
 | `info` (biru) | Informasi, sedang diproses |
 | `accent` (ungu), `highlight` (pink) | Pembeda visual dan dekorasi, bukan status |
+| `silver`, `bronze` | Peringkat 2 dan 3, lewat `rank-colors.ts` |
 | `background`, `secondary-background` | Latar halaman (mint) dan latar kartu (putih) |
 
 - Border `border-2 border-border` untuk komponen dan `border-4` untuk batas section. Bayangan `shadow-shadow`, sudut `rounded-base`.
 - Judul dan angka penting memakai `font-heading`. Teks di atas warna selalu hitam, kecuali di atas `danger-strong` dan `foreground` (putih).
-- Warna status hanya lewat `StatusBadge`; warna peringkat hanya lewat `features/donations/rank-colors.ts`.
+- Warna status hanya lewat `StatusBadge`; warna peringkat hanya lewat `features/donations/rank-colors.ts`; ikon dan warna tier hanya lewat `common/TierBadge`.
 
 ### Komponen yang wajib dipakai
 

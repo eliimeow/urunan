@@ -4,6 +4,7 @@ import { Reveal } from "@/components/common/Reveal";
 import { FormSkeleton } from "@/components/common/skeletons";
 import { ProfileForm } from "@/features/auth/components/ProfileForm";
 import { useRequireAuth } from "@/features/auth/useRequireAuth";
+import { TierCard } from "@/features/donations/components/TierCard";
 
 export default function ProfilePage() {
   const { user, loading } = useRequireAuth();
@@ -16,9 +17,14 @@ export default function ProfilePage() {
       {loading || !user ? (
         <FormSkeleton fields={2} />
       ) : (
-        <Reveal>
-          <ProfileForm user={user} />
-        </Reveal>
+        <div className="space-y-6">
+          <Reveal>
+            <TierCard hidden={user.hide_tier} />
+          </Reveal>
+          <Reveal>
+            <ProfileForm user={user} />
+          </Reveal>
+        </div>
       )}
     </div>
   );

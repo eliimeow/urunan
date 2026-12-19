@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { PagedList } from "@/components/common/PagedList";
 import { Tabs, type TabItem } from "@/components/common/Tabs";
+import { TierBadge } from "@/components/common/TierBadge";
 import { usePagedList } from "@/hooks/usePagedList";
 import { formatDate, formatNumber, formatRupiah } from "@/lib/format";
 import type { Campaign } from "@/types";
@@ -49,8 +50,11 @@ function DonationPages({ campaignId, sort, emptyText }: { campaignId: number; so
           key={donation.id}
           className="flex items-start justify-between gap-3 rounded-base border-2 border-border bg-background p-4"
         >
-          <div>
-            <p className="font-heading">{donation.donor_name}</p>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="min-w-0 font-heading break-words">{donation.donor_name}</p>
+              {donation.tier && <TierBadge tier={donation.tier} size="sm" />}
+            </div>
             {donation.message && <p className="mt-1 text-sm">&ldquo;{donation.message}&rdquo;</p>}
             <p className="mt-1 text-xs">{formatDate(donation.paid_at)}</p>
           </div>

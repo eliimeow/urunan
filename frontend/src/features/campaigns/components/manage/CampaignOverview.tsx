@@ -5,11 +5,13 @@ import { LoadingState } from "@/components/common/Loading";
 import { ProgressBar } from "@/components/common/ProgressBar";
 import { Reveal } from "@/components/common/Reveal";
 import { StatCard } from "@/components/common/StatCard";
+import { TierBadge } from "@/components/common/TierBadge";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
+import { RANK_COLORS } from "@/features/donations/rank-colors";
 import { getErrorMessage } from "@/lib/errors";
 import { formatNumber, formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -109,8 +111,6 @@ export function CampaignOverview({ campaign }: { campaign: ManagedCampaign }) {
   );
 }
 
-const RANK_COLORS = ["bg-warning", "bg-secondary-background", "bg-accent"];
-
 function TopDonors({ donors }: { donors: TopDonor[] }) {
   return (
     <Card>
@@ -127,14 +127,17 @@ function TopDonors({ donors }: { donors: TopDonor[] }) {
                 <span
                   className={cn(
                     "flex size-8 shrink-0 items-center justify-center rounded-base border-2 border-border font-heading",
-                    RANK_COLORS[index] ?? "bg-background"
+                    RANK_COLORS[index + 1] ?? "bg-background"
                   )}
                 >
                   {index + 1}
                 </span>
                 <UserAvatar name={donor.name} src={donor.avatar} size="sm" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-heading">{donor.name}</span>
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="truncate font-heading">{donor.name}</span>
+                    {donor.tier && <TierBadge tier={donor.tier} size="sm" />}
+                  </span>
                   <span className="block text-xs">{formatNumber(donor.donations)} kali donasi</span>
                 </span>
                 <span className="font-heading whitespace-nowrap">{formatRupiah(donor.total)}</span>

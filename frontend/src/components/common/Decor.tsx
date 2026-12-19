@@ -116,6 +116,17 @@ export function Spiral(props: ShapeProps) {
   );
 }
 
+/** Tanda bintang seperti huruf password yang disamarkan. */
+export function Asterisk(props: ShapeProps) {
+  const arms = "M50 14V86M19 32L81 68M19 68L81 32";
+  return (
+    <Shape {...props}>
+      <path d={arms} strokeWidth={26} />
+      <path d={arms} stroke="currentColor" strokeWidth={19} />
+    </Shape>
+  );
+}
+
 /** Busur berlapis untuk pojok kanan bawah; pembungkusnya harus memotong bagian yang keluar. */
 export function CornerArcs(props: ShapeProps) {
   return (

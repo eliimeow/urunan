@@ -88,15 +88,23 @@ export function ListSkeleton({ rows = 4 }: { rows?: number }) {
   );
 }
 
-export function TableSkeleton({ rows = 6 }: { rows?: number }) {
+export function LeaderboardSkeleton({ rows = 6 }: { rows?: number }) {
   return (
-    <Busy label="Memuat data" className="divide-y-2 divide-border">
+    <Busy label="Memuat peringkat" className="space-y-4">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex items-center gap-4 p-4">
-          <Skeleton className="size-8 shrink-0" />
-          <Skeleton className="h-5 flex-1" />
-          <Skeleton className="h-5 w-24" />
-        </div>
+        <Card key={i} className="flex-row gap-0 overflow-hidden py-0">
+          <Skeleton className="w-14 shrink-0 rounded-none border-0 border-r-2 sm:w-20" />
+          <div className="min-w-0 flex-1 space-y-3 p-3 sm:px-5 sm:py-4">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="w-full space-y-2 sm:w-1/2">
+                <Skeleton className="h-6 w-3/4" />
+                <Skeleton className="h-4 w-full" />
+              </div>
+              <Skeleton className="h-7 w-32" />
+            </div>
+            <Skeleton className="h-4 w-full" />
+          </div>
+        </Card>
       ))}
     </Busy>
   );
@@ -233,8 +241,16 @@ export function PanelSkeleton() {
 
 export function AuthFormSkeleton() {
   return (
-    <div className="mx-auto max-w-md px-4 py-12">
-      <FormSkeleton fields={2} />
+    <div className="bg-main bg-grid">
+      <div className="mx-auto grid min-h-[calc(100vh-68px)] max-w-6xl content-center items-center gap-x-16 gap-y-8 px-4 py-14 lg:grid-cols-2">
+        <div className="space-y-4">
+          <Skeleton className="mx-auto h-12 w-3/4 lg:mx-0" />
+          <Skeleton className="mx-auto h-5 w-1/2 lg:mx-0" />
+        </div>
+        <div className="mx-auto w-full max-w-md">
+          <FormSkeleton fields={2} />
+        </div>
+      </div>
     </div>
   );
 }

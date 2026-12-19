@@ -1,4 +1,5 @@
 import type { Disbursement } from "./disbursement";
+import type { Tier } from "./tier";
 import type { StudentProfile, SuspensionTag, SuspensionView } from "./user";
 
 export interface Category {
@@ -38,6 +39,8 @@ export interface Fundraiser {
   name: string;
   avatar: string | null;
   joined_at: string;
+  /** Null bila disembunyikan. */
+  tier: Tier | null;
   student_profile: Pick<
     StudentProfile,
     "university" | "faculty" | "major" | "verification_status"
@@ -125,6 +128,8 @@ export interface TopDonor {
   user_id: number;
   name: string;
   avatar: string | null;
+  /** Null bila disembunyikan. */
+  tier: Tier | null;
   total: number;
   donations: number;
 }

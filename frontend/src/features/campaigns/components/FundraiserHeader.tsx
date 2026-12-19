@@ -1,4 +1,5 @@
 import { Reveal } from "@/components/common/Reveal";
+import { TierBadge } from "@/components/common/TierBadge";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,7 +20,10 @@ export function FundraiserHeader({ fundraiser }: { fundraiser: Fundraiser }) {
         <div className="flex flex-wrap items-center gap-5">
           <UserAvatar name={fundraiser.name} src={fundraiser.avatar} className="size-20" />
           <div>
-            <h1 className="text-2xl md:text-3xl">{fundraiser.name}</h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="text-2xl md:text-3xl">{fundraiser.name}</h1>
+              {fundraiser.tier && <TierBadge tier={fundraiser.tier} />}
+            </div>
             {student && (
               <p className="mt-1 text-sm">
                 {[student.major, student.faculty, student.university].filter(Boolean).join(" • ")}

@@ -1,7 +1,7 @@
 import { api } from "@/lib/api-client";
 import { filteredList } from "@/lib/filtered-list";
 import { fromPaginator } from "@/lib/pagination";
-import type { Donation, DonationImpact, LeaderboardEntry, PageMeta } from "@/types";
+import type { Donation, DonationImpact, LeaderboardEntry, MyTier, PageMeta, Tier, TierChange } from "@/types";
 
 export type LeaderboardPeriod = "all" | "month";
 
@@ -31,11 +31,19 @@ export const myDonations = filteredList<Donation, { data: Donation[] } & PageMet
 export const getMyImpact = () =>
   api.get<{ impact: DonationImpact }>("/api/my/donations/impact").then((res) => res.impact);
 
+export const getMyTier = () => api.get<MyTier>("/api/my/tier");
+
+export const getTierOptions = () =>
+  api.get<{ tiers: Tier[] }>("/api/tiers").then((res) => res.tiers.map(({ key, name }) => ({ value: key, label: name })));
+
+/** `tier_change` terisi bila donasi ini menaikkan tier donaturnya. */
+export type DonationDetail = Donation & { tier_change: TierChange | null };
+
 /** `refresh` meminta backend menanyakan status terbaru ke Midtrans. */
 export const getDonation = (orderId: string, refresh = false) =>
   api
-    .get<{ donation: Donation }>(`/api/donations/${orderId}${refresh ? "?refresh=1" : ""}`)
-    .then((res) => res.donation);
+    .get<{ donation: Donation; tier_change: TierChange | null }>(`/api/donations/${orderId}${refresh ? "?refresh=1" : ""}`)
+    .then(({ donation, tier_change }): DonationDetail => ({ ...donation, tier_change }));
 
 export const getLeaderboard = (period: LeaderboardPeriod) =>
   api

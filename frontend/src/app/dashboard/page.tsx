@@ -17,6 +17,7 @@ import { useDashboardData } from "@/features/dashboard/useDashboardData";
 import { MyDisbursementHistory } from "@/features/disbursements/components/MyDisbursementHistory";
 import { DonationHistory } from "@/features/donations/components/DonationHistory";
 import { MyImpact } from "@/features/donations/components/MyImpact";
+import { MyTierBadge } from "@/features/donations/components/MyTierBadge";
 import { StudentVerificationForm } from "@/features/students/components/StudentVerificationForm";
 
 export default function DashboardPage() {
@@ -57,9 +58,10 @@ function Dashboard() {
       title={`Halo, ${user.name}`}
       art={<FriendsLifting />}
       description={
-        <p className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           Peran: <Badge className="bg-warning uppercase">{user.role}</Badge>
-        </p>
+          <MyTierBadge />
+        </div>
       }
     >
       {error && (

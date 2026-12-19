@@ -31,6 +31,7 @@ class User extends Authenticatable
         'avatar',
         'hide_name',
         'hide_from_leaderboard',
+        'hide_tier',
     ];
 
     protected $hidden = [
@@ -43,6 +44,7 @@ class User extends Authenticatable
         'is_active' => 'boolean',
         'hide_name' => 'boolean',
         'hide_from_leaderboard' => 'boolean',
+        'hide_tier' => 'boolean',
     ];
 
     public function studentProfile(): HasOne

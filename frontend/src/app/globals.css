@@ -35,6 +35,9 @@
   --warning: #facc00;
   --accent: #7a83ff;
   --highlight: #ff8fd0;
+  /* Hanya untuk peringkat 2 dan 3 */
+  --silver: #c3ccd6;
+  --bronze: #dc8f52;
 
   --cursor-default: auto;
   --cursor-pointer: pointer;
@@ -75,6 +78,8 @@
   --color-warning: var(--warning);
   --color-accent: var(--accent);
   --color-highlight: var(--highlight);
+  --color-silver: var(--silver);
+  --color-bronze: var(--bronze);
 
   --spacing-boxShadowX: var(--box-shadow-x);
   --spacing-boxShadowY: var(--box-shadow-y);
@@ -429,6 +434,169 @@
       animation: decor-parallax linear both;
       animation-timeline: view();
     }
+  }
+}
+
+/* Berputar per takik seperti putaran brankas */
+@keyframes decor-dial {
+  0%,
+  12% {
+    transform: none;
+  }
+  25%,
+  45% {
+    transform: rotate(120deg);
+  }
+  58%,
+  75% {
+    transform: rotate(60deg);
+  }
+  92%,
+  to {
+    transform: rotate(180deg);
+  }
+}
+
+@utility decor-dial {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: decor-dial 7s cubic-bezier(0.34, 1.4, 0.64, 1) infinite;
+  }
+}
+
+/* Digantung; titik putarnya di ujung atas tali */
+@keyframes decor-swing {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}
+
+@utility decor-swing {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: decor-swing 2.6s ease-in-out infinite alternate;
+  }
+}
+
+/*
+ * Adegan gembok di halaman login (LoginLock). Ketiganya satu cerita dengan durasi yang sama:
+ * kunci masuk dan berputar, gembok meloncat terbuka, lalu mengunci lagi.
+ */
+@keyframes lock-key {
+  0%,
+  8% {
+    transform: translateX(64px);
+  }
+  20%,
+  26% {
+    transform: none;
+  }
+  34%,
+  70% {
+    transform: scaleY(-1);
+  }
+  78%,
+  84% {
+    transform: none;
+  }
+  96%,
+  to {
+    transform: translateX(64px);
+  }
+}
+
+@keyframes lock-shackle {
+  0%,
+  34% {
+    transform: none;
+  }
+  40%,
+  70% {
+    transform: translateY(-26px) rotate(-12deg);
+  }
+  76%,
+  to {
+    transform: none;
+  }
+}
+
+@keyframes lock-hop {
+  0%,
+  34% {
+    transform: none;
+  }
+  40% {
+    transform: translateY(-14px) rotate(-3deg);
+  }
+  46% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-5px) rotate(2deg);
+  }
+  54%,
+  to {
+    transform: none;
+  }
+}
+
+@utility lock-key {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: lock-key 7s ease-in-out infinite;
+  }
+}
+
+@utility lock-shackle {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: lock-shackle 7s ease-in-out infinite;
+  }
+}
+
+@utility lock-hop {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: lock-hop 7s ease-in-out infinite;
+  }
+}
+
+/* Titik password yang diketik satu per satu lalu dihapus; jedanya diatur per titik */
+@keyframes password-dot {
+  0%,
+  5% {
+    transform: scale(0);
+  }
+  11% {
+    transform: scale(1.3);
+  }
+  15%,
+  80% {
+    transform: none;
+  }
+  86%,
+  to {
+    transform: scale(0);
+  }
+}
+
+@utility password-dot {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: password-dot 4.5s ease-out infinite backwards;
+  }
+}
+
+/* Garis pemindai sidik jari */
+@keyframes scan-line {
+  from {
+    transform: translateY(-34px);
+  }
+  to {
+    transform: translateY(34px);
+  }
+}
+
+@utility scan-line {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: scan-line 1.8s ease-in-out infinite alternate;
   }
 }
 

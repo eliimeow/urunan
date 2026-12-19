@@ -18,6 +18,11 @@ const SETTINGS: { key: keyof PrivacySettings; label: string; description: string
     description:
       "Nama Anda tampil sebagai Hamba Allah di semua donasi, termasuk yang sudah lewat, dan di leaderboard. Admin tetap bisa melihatnya.",
   },
+  {
+    key: "hide_tier",
+    label: "Sembunyikan Tier",
+    description: "Sembunyikan badge tier donatur dari tampilan publik.",
+  },
 ];
 
 /** Tiap sakelar langsung tersimpan saat diubah. */

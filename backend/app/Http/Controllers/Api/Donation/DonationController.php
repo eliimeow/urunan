@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Donation\StoreDonationRequest;
 use App\Models\Campaign;
 use App\Services\Donation\DonationService;
+use App\Services\Donation\TierService;
 use App\Services\Midtrans\MidtransClient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -43,7 +44,7 @@ class DonationController extends Controller
         ] + $this->midtrans->browserConfig(), 201);
     }
 
-    public function show(Request $request, string $orderId): JsonResponse
+    public function show(Request $request, TierService $tiers, string $orderId): JsonResponse
     {
         $donation = $this->donations->findByOrderId($orderId);
         $this->authorize('view', $donation);
@@ -52,6 +53,10 @@ class DonationController extends Controller
             $donation = $this->donations->refreshStatus($donation);
         }
 
-        return response()->json(['donation' => $donation] + $this->midtrans->browserConfig());
+        return response()->json([
+            'donation' => $donation,
+            // Ucapan naik tier hanya untuk donaturnya, bukan admin yang membuka donasi itu
+            'tier_change' => $donation->user_id === $request->user()->id ? $tiers->changeFrom($donation) : null,
+        ] + $this->midtrans->browserConfig());
     }
 }

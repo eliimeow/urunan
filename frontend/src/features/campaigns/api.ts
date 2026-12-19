@@ -12,7 +12,7 @@ import type {
   ManagedCampaign,
   Page,
   PageMeta,
-  PublicDonation,
+  CampaignDonation,
   ReactionType,
   ReportItem,
 } from "@/types";
@@ -66,9 +66,9 @@ export const getCampaignDonations = (
   campaignId: number,
   sort: DonationSort,
   page: number
-): Promise<Page<PublicDonation>> =>
+): Promise<Page<CampaignDonation>> =>
   api
-    .get<{ data: PublicDonation[] } & PageMeta>(
+    .get<{ data: CampaignDonation[] } & PageMeta>(
       `/api/campaigns/${campaignId}/donations?sort=${sort}&page=${page}`
     )
     .then(fromPaginator);

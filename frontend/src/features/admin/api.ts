@@ -103,6 +103,8 @@ export interface UserFilters {
   q: string;
   role: User["role"] | "";
   status: "active" | "inactive" | "";
+  /** Kunci tier dari getTierOptions. */
+  tier: string;
 }
 
 export async function getUsers(filters: UserFilters, page: number): Promise<Page<AdminUser>> {

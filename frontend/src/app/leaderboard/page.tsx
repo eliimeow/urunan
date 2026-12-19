@@ -5,13 +5,13 @@ import { Alert } from "@/components/common/Alert";
 import { Blob, Underlined } from "@/components/common/Decor";
 import { EmptyNote } from "@/components/common/EmptyNote";
 import { PageBackdrop } from "@/components/common/PageBackdrop";
-import { TableSkeleton } from "@/components/common/skeletons";
+import { LeaderboardSkeleton } from "@/components/common/skeletons";
 import { Pagination } from "@/components/common/Pagination";
 import { Reveal } from "@/components/common/Reveal";
 import { Tabs, type TabItem } from "@/components/common/Tabs";
 import { Card } from "@/components/ui/card";
 import { getLeaderboard, type LeaderboardPeriod } from "@/features/donations/api";
-import { LeaderboardTable } from "@/features/donations/components/LeaderboardTable";
+import { LeaderboardList } from "@/features/donations/components/LeaderboardList";
 import { Podium } from "@/features/donations/components/Podium";
 import { getErrorMessage } from "@/lib/errors";
 import type { LeaderboardEntry } from "@/types";
@@ -85,17 +85,20 @@ export default function LeaderboardPage() {
             </Alert>
           )}
 
-          <Reveal from="below" step={3} className={error ? "mt-6" : undefined}>
-            <Card className="overflow-hidden py-0">
-              {loading ? (
-                <TableSkeleton />
-              ) : entries.length === 0 ? (
+          <div className={error ? "mt-6" : undefined}>
+            {loading ? (
+              <LeaderboardSkeleton />
+            ) : entries.length === 0 ? (
+              <Card className="overflow-hidden py-0">
                 <EmptyNote>{error ? "Data belum bisa ditampilkan." : "Belum ada data donatur untuk periode ini."}</EmptyNote>
-              ) : (
-                <LeaderboardTable entries={entries.slice((page - 1) * PER_PAGE, page * PER_PAGE)} />
-              )}
-            </Card>
-          </Reveal>
+              </Card>
+            ) : (
+              <LeaderboardList
+                entries={entries.slice((page - 1) * PER_PAGE, page * PER_PAGE)}
+                topTotal={entries[0].total_donated}
+              />
+            )}
+          </div>
 
           {!loading && <Pagination meta={meta} onChange={setPage} />}
         </div>

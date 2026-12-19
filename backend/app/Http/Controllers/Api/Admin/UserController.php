@@ -7,13 +7,14 @@ use App\Http\Requests\Admin\StoreUserRequest;
 use App\Http\Requests\Admin\UpdateUserRequest;
 use App\Models\User;
 use App\Services\Admin\UserManagementService;
+use App\Services\Donation\TierService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class UserController extends Controller
 {
-    public function __construct(private UserManagementService $users)
+    public function __construct(private UserManagementService $users, private TierService $tiers)
     {
     }
 
@@ -27,15 +28,21 @@ class UserController extends Controller
         return $this->users->export(...$this->filters($request));
     }
 
-    /** @return array<int, string|null>  Pencarian, peran, dan status */
+    /** @return array<int, string|null>  Pencarian, peran, status, dan tier */
     private function filters(Request $request): array
     {
         $request->validate([
             'role' => ['nullable', 'in:' . implode(',', User::ROLES)],
             'status' => ['nullable', 'in:active,inactive'],
+            'tier' => ['nullable', 'in:' . $this->tiers->all()->implode('key', ',')],
         ]);
 
-        return [$this->filter($request, 'q'), $this->filter($request, 'role'), $this->filter($request, 'status')];
+        return [
+            $this->filter($request, 'q'),
+            $this->filter($request, 'role'),
+            $this->filter($request, 'status'),
+            $this->filter($request, 'tier'),
+        ];
     }
 
     public function store(StoreUserRequest $request): JsonResponse
