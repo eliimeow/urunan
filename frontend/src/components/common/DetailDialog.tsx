@@ -35,14 +35,17 @@ interface DetailDialogProps {
 
 /** Kerangka dialog info yang dibuka dengan mengklik baris daftar (DataRow). */
 export function DetailDialog({ title, description, icon: Icon, tone, status, onClose, actions, children }: DetailDialogProps) {
+  // Induk melepas dialog ini di onClose, jadi panggil setelah animasi tutup selesai
+  const [open, setOpen] = useState(true);
+
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={open} onOpenChange={setOpen} onOpenChangeComplete={(isOpen) => !isOpen && onClose()}>
       <DialogContent
         showCloseButton={false}
-        className="max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 motion-safe:data-open:animate-[dialog-pop_530ms_cubic-bezier(0.34,1.45,0.64,1)]! sm:max-w-3xl"
+        className="max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 motion-safe:data-open:animate-[dialog-pop_750ms]! motion-safe:data-closed:animate-[dialog-drop_600ms_forwards]! sm:max-w-3xl"
       >
         <div className={cn("flex items-start gap-3 border-b-2 border-border p-4 sm:gap-4 sm:p-5", tone)}>
-          <span className="hidden size-14 shrink-0 items-center justify-center rounded-base border-2 border-border bg-secondary-background shadow-shadow motion-safe:animate-[icon-pop_630ms_cubic-bezier(0.34,1.56,0.64,1)_220ms_backwards] sm:flex">
+          <span className="hidden size-14 shrink-0 items-center justify-center rounded-base border-2 border-border bg-secondary-background shadow-shadow motion-safe:animate-[icon-pop_630ms_cubic-bezier(0.34,1.56,0.64,1)_340ms_backwards] sm:flex">
             <Icon className="size-7" aria-hidden="true" />
           </span>
           <DialogHeader className="min-w-0 flex-1 text-left">

@@ -250,13 +250,43 @@
 }
 
 /*
- * Dialog info (DetailDialog): kotaknya memantul dari bawah, ikonnya menyusul, lalu panel isinya masuk berurutan.
+ * Dialog info (DetailDialog): kotaknya jatuh miring dari atas lalu bergoyang sampai diam, ikonnya menyusul, lalu panel isinya masuk berurutan.
  * Panel datang dari kiri karena gerakan dari bawah memunculkan scrollbar sesaat.
  */
 @keyframes dialog-pop {
-  from {
-    opacity: 0;
-    transform: translateY(48px) scale(0.92);
+  0% {
+    transform: translateY(-110vh) rotate(-14deg);
+    animation-timing-function: cubic-bezier(0.3, 0.2, 0.7, 1);
+  }
+  45% {
+    transform: translateY(20px) rotate(3deg) scale(1.02, 0.97);
+    animation-timing-function: ease-in-out;
+  }
+  65% {
+    transform: translateY(-10px) rotate(-1.8deg);
+    animation-timing-function: ease-in-out;
+  }
+  83% {
+    transform: translateY(3px) rotate(0.8deg);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* Saat ditutup: meloncat sedikit, lalu jatuh miring keluar layar seperti papan yang copot */
+@keyframes dialog-drop {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  35% {
+    transform: translateY(-28px) rotate(-3deg) scale(1.02);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.5);
+  }
+  100% {
+    transform: translateY(110vh) rotate(16deg);
   }
 }
 
