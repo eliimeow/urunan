@@ -45,7 +45,7 @@ function AccordionTrigger({
         {...props}
       >
         {children}
-        <ChevronDown className="pointer-events-none size-5 shrink-0 transition-transform duration-200" />
+        <ChevronDown className="pointer-events-none size-5 shrink-0 transition-transform duration-300" />
       </AccordionPrimitive.Trigger>
     </AccordionPrimitive.Header>
   )
@@ -59,7 +59,7 @@ function AccordionContent({
   return (
     <AccordionPrimitive.Panel
       data-slot="accordion-content"
-      className="h-(--accordion-panel-height) overflow-hidden rounded-b-base bg-secondary-background text-sm font-base transition-[height] duration-200 ease-out data-starting-style:h-0 data-ending-style:h-0"
+      className="h-(--accordion-panel-height) overflow-hidden rounded-b-base bg-secondary-background text-sm font-base transition-[height] duration-300 ease-out data-starting-style:h-0 data-ending-style:h-0"
       {...props}
     >
       <div className={cn("p-4", className)}>{children}</div>

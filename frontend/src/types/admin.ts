@@ -45,6 +45,8 @@ export interface AuditLogItem {
   auditable_id: number;
   old_values: Record<string, unknown> | null;
   new_values: Record<string, unknown> | null;
+  ip_address: string | null;
+  user_agent: string | null;
   created_at: string;
   user?: { id: number; name: string; email: string; role: string } | null;
 }
@@ -87,6 +89,7 @@ export interface AdminAppeal {
     tag: SuspensionTag;
     reason: string;
     is_permanent: boolean;
+    created_at: string;
     admin?: { id: number; name: string } | null;
     /** Hanya terisi untuk banding suspend kampanye. */
     campaign?: Pick<Campaign, "id" | "title" | "slug" | "status">;

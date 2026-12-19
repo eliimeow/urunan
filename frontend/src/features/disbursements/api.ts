@@ -1,15 +1,14 @@
 import { api } from "@/lib/api-client";
+import { filteredList } from "@/lib/filtered-list";
 import { fromPaginator } from "@/lib/pagination";
-import type { DisbursementSummary, MyDisbursement, Page, PageMeta } from "@/types";
-import type { DisbursementFilter } from "./utils";
+import type { DisbursementSummary, MyDisbursement, PageMeta } from "@/types";
 
 /** Penarikan dari semua kampanye milik sendiri. */
-export function getMyDisbursements(filter: DisbursementFilter, page: number): Promise<Page<MyDisbursement>> {
-  const params = new URLSearchParams({ page: String(page) });
-  if (filter !== "all") params.set("status", filter);
-
-  return api.get<{ data: MyDisbursement[] } & PageMeta>(`/api/my/disbursements?${params}`).then(fromPaginator);
-}
+export const myDisbursements = filteredList<MyDisbursement, { data: MyDisbursement[] } & PageMeta>(
+  "/api/my/disbursements",
+  "riwayat-penarikan",
+  fromPaginator
+);
 
 export const getMyDisbursementSummary = () =>
   api.get<{ summary: DisbursementSummary }>("/api/my/disbursements/summary").then((res) => res.summary);

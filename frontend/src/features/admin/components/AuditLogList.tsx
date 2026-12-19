@@ -1,15 +1,20 @@
+import { ArrowRightLeft, ScrollText, UserRound } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Combobox } from "@/components/common/Combobox";
 import { PagedList } from "@/components/common/PagedList";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { usePagedList } from "@/hooks/usePagedList";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
-import type { AuditLogFilterOptions } from "@/types";
+import { cn } from "@/lib/utils";
+import type { AuditLogFilterOptions, AuditLogItem } from "@/types";
 import { exportAuditLogs, getAuditLogFilters, getAuditLogs, type AuditLogFilters } from "../api";
-import { ExportButton } from "./ExportButton";
-import { SearchInput } from "./SearchInput";
+import { ClickableRow, RowTitle } from "@/components/common/DataRow";
+import { DetailDialog, Info, InfoGrid, Section, TextBlock } from "@/components/common/DetailDialog";
+import { ExportButton } from "@/components/common/ExportButton";
+import { SearchInput } from "@/components/common/SearchInput";
 
 /** "App\Models\Campaign" menjadi "Campaign". */
 const typeLabel = (type: string): string => type.split("\\").pop() ?? type;
@@ -79,27 +84,100 @@ function AuditLogRows({ filters }: { filters: AuditLogFilters }) {
   const { q, action, type, user_id } = filters;
   const fetchPage = useCallback((page: number) => getAuditLogs({ q, action, type, user_id }, page), [q, action, type, user_id]);
   const list = usePagedList(fetchPage);
+  const [detail, setDetail] = useState<AuditLogItem | null>(null);
   const filtered = Boolean(q || action || type || user_id);
 
   return (
-    <PagedList
-      list={list}
-      emptyText={filtered ? "Tidak ada audit log yang cocok." : "Belum ada audit log."}
-      className="space-y-2 text-sm"
-      renderItem={(log) => (
-        <div
-          key={log.id}
-          className="flex flex-wrap justify-between gap-x-4 rounded-base border-2 border-border bg-background px-3 py-2"
+    <>
+      <PagedList
+        list={list}
+        emptyText={filtered ? "Tidak ada audit log yang cocok." : "Belum ada audit log."}
+        className="space-y-2 text-sm"
+        renderItem={(log) => (
+          <ClickableRow key={log.id} className="flex-wrap gap-x-4 px-3 py-2">
+            <div>
+              <RowTitle onOpen={() => setDetail(log)}>{log.action}</RowTitle>{" "}
+              <span>
+                oleh {log.user?.name || "System"} ({typeLabel(log.auditable_type)} #{log.auditable_id})
+              </span>
+            </div>
+            <time dateTime={log.created_at}>{formatDateTime(log.created_at, true)}</time>
+          </ClickableRow>
+        )}
+      />
+
+      {detail && (
+        <DetailDialog
+          title={detail.action}
+          description={`Detail audit log #${detail.id}`}
+          icon={ScrollText}
+          tone="bg-accent"
+          onClose={() => setDetail(null)}
         >
-          <div>
-            <span className="font-heading">{log.action}</span>{" "}
-            <span>
-              oleh {log.user?.name || "System"} ({typeLabel(log.auditable_type)} #{log.auditable_id})
-            </span>
-          </div>
-          <time dateTime={log.created_at}>{formatDateTime(log.created_at, true)}</time>
-        </div>
+          <Section title="Perubahan data" icon={ArrowRightLeft}>
+            <AuditChanges log={detail} />
+          </Section>
+          <Section title="Pelaku & waktu" icon={UserRound} tone="bg-warning">
+            <InfoGrid>
+              <Info label="Admin">{detail.user?.name ?? "System"}</Info>
+              <Info label="Email">{detail.user?.email ?? "-"}</Info>
+              <Info label="Objek">
+                {typeLabel(detail.auditable_type)} #{detail.auditable_id}
+              </Info>
+              <Info label="Waktu">{formatDateTime(detail.created_at, true)}</Info>
+              <Info label="Alamat IP" wide>
+                {detail.ip_address ?? "-"}
+              </Info>
+              <Info label="Perangkat" wide>
+                {detail.user_agent ?? "-"}
+              </Info>
+            </InfoGrid>
+          </Section>
+        </DetailDialog>
       )}
-    />
+    </>
+  );
+}
+
+const VALUE_BOX = "inline-block rounded-base border-2 border-border px-2 py-0.5 font-heading break-words";
+
+const formatValue = (value: unknown): string => {
+  if (value === null || value === undefined || value === "") return "-";
+  return typeof value === "string" ? value : JSON.stringify(value);
+};
+
+/** Nilai lama dan baru per kolom; yang berubah diberi warna merah dan hijau. */
+function AuditChanges({ log }: { log: AuditLogItem }) {
+  const fields = Array.from(new Set([...Object.keys(log.old_values ?? {}), ...Object.keys(log.new_values ?? {})]));
+  if (fields.length === 0) return <TextBlock>Tidak ada perubahan data yang dicatat.</TextBlock>;
+
+  return (
+    <Table className="border-0">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Kolom</TableHead>
+          <TableHead>Sebelum</TableHead>
+          <TableHead>Sesudah</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {fields.map((field) => {
+          const before = formatValue(log.old_values?.[field]);
+          const after = formatValue(log.new_values?.[field]);
+          const changed = before !== after;
+          return (
+            <TableRow key={field} className="bg-secondary-background">
+              <TableCell className="font-heading">{field}</TableCell>
+              <TableCell>
+                <span className={cn(changed && VALUE_BOX, changed && "bg-danger")}>{before}</span>
+              </TableCell>
+              <TableCell>
+                <span className={cn(changed && VALUE_BOX, changed && "bg-main")}>{after}</span>
+              </TableCell>
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
   );
 }

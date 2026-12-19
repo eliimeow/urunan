@@ -4,15 +4,17 @@ namespace Tests\Feature;
 
 use App\Models\Campaign;
 use App\Models\CampaignAppeal;
+use App\Models\CampaignSuspension;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\CreatesDomainData;
+use Tests\Concerns\ReadsCsv;
 use Tests\TestCase;
 
 class CampaignSuspensionTest extends TestCase
 {
-    use CreatesDomainData, RefreshDatabase;
+    use CreatesDomainData, ReadsCsv, RefreshDatabase;
 
     private const SUSPEND = ['tag' => 'scam', 'reason' => 'Dokumen medis diduga palsu'];
     private const APPEAL = ['message' => 'Dokumen asli, mohon ditinjau ulang.'];
@@ -54,6 +56,47 @@ class CampaignSuspensionTest extends TestCase
         $this->actingAsUser($this->owner);
 
         return $this->getJson("/api/my/campaigns/{$this->campaign->id}")->assertOk()->json('campaign');
+    }
+
+    public function test_owner_history_filters_match_export(): void
+    {
+        $suspended = function (string $title, bool $permanent): Campaign {
+            $campaign = $this->makeCampaign($this->owner, ['title' => $title, 'status' => 'suspended']);
+            CampaignSuspension::create(['campaign_id' => $campaign->id, 'suspended_by' => $this->admin->id, 'is_permanent' => $permanent] + self::SUSPEND);
+
+            return $campaign;
+        };
+        $temporary = $suspended('Obat Sementara', false)->id;
+        $permanent = $suspended('Laptop Permanen', true)->id;
+        $completed = $this->makeCampaign($this->owner, ['title' => 'Obat Selesai', 'status' => 'completed'])->id;
+        $closed = $this->makeCampaign($this->owner, ['title' => 'Kos Ditutup', 'status' => 'closed'])->id;
+        $this->makeCampaign($this->owner, ['title' => 'Obat Ditolak', 'status' => 'rejected']);
+        $this->makeCampaign($this->verifiedStudent(), ['title' => 'Obat Orang Lain', 'status' => 'completed']);
+
+        $this->getJson('/api/my/campaigns/history')->assertUnauthorized();
+        $this->actingAsUser($this->owner);
+        $cases = [
+            '' => [$closed, $completed, $permanent, $temporary],
+            'status=suspended' => [$temporary],
+            'status=permanent' => [$permanent],
+            'status=completed' => [$completed],
+            'status=suspended,closed' => [$closed, $temporary],
+            // Status di luar riwayat tidak membocorkan kampanye yang masih berjalan
+            'status=active' => [],
+            'q=obat' => [$completed, $temporary],
+            'q=obat&status=completed' => [$completed],
+        ];
+        foreach ($cases as $query => $ids) {
+            $this->assertSame($ids, array_column($this->getJson("/api/my/campaigns/history?{$query}")->assertOk()->json('data'), 'id'), $query);
+            $this->assertSame($ids, array_map('intval', array_column($this->readCsv("/api/my/campaigns/history/export?{$query}"), 'ID')), $query);
+        }
+        $row = $this->readCsv('/api/my/campaigns/history/export?status=permanent')[0];
+        $this->assertSame(['scam', 'Ya'], [$row['Tag Suspend'], $row['Suspend Permanen']]);
+        $this->assertArrayNotHasKey('Email Pemilik', $row);
+
+        $this->actingAsRole('donor');
+        $this->getJson('/api/my/campaigns/history')->assertForbidden();
+        $this->getJson('/api/my/campaigns/history/export')->assertForbidden();
     }
 
     public function test_suspend_hides_campaign_and_stops_money(): void

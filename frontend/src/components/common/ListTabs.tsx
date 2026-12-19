@@ -3,10 +3,10 @@ import { Tabs } from "@/components/common/Tabs";
 import { toast } from "@/components/ui/toast";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { getErrorMessage } from "@/lib/errors";
-import type { QueueFilters } from "../api";
-import { ExportButton } from "./ExportButton";
-import { FilterSelect, type FilterOption } from "./FilterSelect";
-import { SearchInput } from "./SearchInput";
+import type { ListFilters } from "@/lib/filtered-list";
+import { ExportButton } from "@/components/common/ExportButton";
+import { FilterSelect, type FilterOption } from "@/components/common/FilterSelect";
+import { SearchInput } from "@/components/common/SearchInput";
 
 interface FilterControl {
   /** String kosong berarti semua. */
@@ -15,24 +15,27 @@ interface FilterControl {
 }
 
 /** Satu filter; `param` adalah nama query di backend. Bawaannya select native, atau komponen sendiri lewat `render`. */
-export type QueueFilter = { param: string } & (
+export type ListFilter = { param: string } & (
   | { label: string; allLabel: string; options: FilterOption[] }
   | { render: (control: FilterControl) => ReactNode }
 );
 
-export interface QueueTab {
+export interface ListTab {
   value: string;
   label: string;
-  /** Status yang ditampilkan di tab ini, dipisah koma, sesuai filter `status` di backend. */
+  /** Status yang ditampilkan di tab ini, dipisah koma, sesuai filter `status` di backend. Kosong berarti semua. */
   statuses: string;
   /** Teks saat tab ini kosong. */
   empty: string;
   /** Pengganti filter bawaan daftar di tab ini. */
-  filters?: QueueFilter[];
+  filters?: ListFilter[];
 }
 
 /** Nama status di pilihan filter. */
 const STATUS_LABELS: Record<string, string> = {
+  expired: "Kedaluwarsa",
+  cancelled: "Dibatalkan",
+  refunded: "Dikembalikan",
   open: "Baru",
   investigating: "Diselidiki",
   resolved: "Selesai",
@@ -47,24 +50,23 @@ const STATUS_LABELS: Record<string, string> = {
   draft: "Draf",
 };
 
-interface QueueTabsProps {
-  tabs: QueueTab[];
+interface ListTabsProps {
+  tabs: ListTab[];
   /** Yang bisa dicari di daftar ini, misalnya "judul atau pemilik". */
   searchable: string;
   /** Filter khusus daftar ini, misalnya kategori atau universitas. */
-  filters: QueueFilter[];
+  filters?: ListFilter[];
   /** Bila diisi, pilihan status hanya yang benar-benar ada datanya. Harus stabil. */
   fetchStatuses?: () => Promise<string[]>;
-  exportCsv: (filters: QueueFilters) => Promise<void>;
-  children: (view: { filters: QueueFilters; empty: string }) => ReactNode;
+  exportCsv: (filters: ListFilters) => Promise<void>;
+  children: (view: { filters: ListFilters; empty: string }) => ReactNode;
 }
 
 /**
- * Tab "Menunggu" dan "Riwayat" untuk daftar admin, beserta pencarian, filter, dan export CSV. Item yang sudah
- * diproses pindah ke Riwayat alih-alih menumpuk di antrean. Daftar dipasang ulang saat tab atau
- * filter berganti, jadi kembali ke halaman 1.
+ * Tab per status untuk daftar di panel admin dan riwayat pengguna, beserta pencarian, filter, dan
+ * export CSV. Daftar dipasang ulang saat tab atau filter berganti, jadi kembali ke halaman 1.
  */
-export function QueueTabs({ tabs, searchable, filters: defaultFilters, fetchStatuses, exportCsv, children }: QueueTabsProps) {
+export function ListTabs({ tabs, searchable, filters: defaultFilters = [], fetchStatuses, exportCsv, children }: ListTabsProps) {
   const [value, setValue] = useState(tabs[0].value);
   const [search, setSearch] = useState("");
   const query = useDebouncedValue(search.trim());
@@ -79,7 +81,7 @@ export function QueueTabs({ tabs, searchable, filters: defaultFilters, fetchStat
   const selected = selects.map(({ param }) => [param, values[param] ?? ""]);
   const filtered = Boolean(query || status || selected.some(([, item]) => item));
   const key = JSON.stringify({ q: query, status: status || active.statuses, ...Object.fromEntries(selected) });
-  const filters = useMemo<QueueFilters>(() => JSON.parse(key), [key]);
+  const filters = useMemo<ListFilters>(() => JSON.parse(key), [key]);
 
   // Dimuat ulang tiap ganti tab, karena aksi di tab lain bisa memunculkan status baru
   useEffect(() => {
@@ -108,26 +110,28 @@ export function QueueTabs({ tabs, searchable, filters: defaultFilters, fetchStat
           />
           <ExportButton onExport={() => exportCsv(filters)} />
         </div>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          {tabStatuses.length > 1 && (
-            <FilterSelect
-              label="Filter status"
-              allLabel="Semua status"
-              options={statusOptions.map((item) => ({ value: item, label: STATUS_LABELS[item] ?? item }))}
-              value={status}
-              onChange={setStatus}
-            />
-          )}
-          {selects.map((item) => {
-            const control: FilterControl = {
-              value: values[item.param] ?? "",
-              onChange: (next) => setValues((current) => ({ ...current, [item.param]: next })),
-            };
-            if ("render" in item) return <Fragment key={item.param}>{item.render(control)}</Fragment>;
+        {(tabStatuses.length > 1 || selects.length > 0) && (
+          <div className="flex flex-col gap-3 sm:flex-row">
+            {tabStatuses.length > 1 && (
+              <FilterSelect
+                label="Filter status"
+                allLabel="Semua status"
+                options={statusOptions.map((item) => ({ value: item, label: STATUS_LABELS[item] ?? item }))}
+                value={status}
+                onChange={setStatus}
+              />
+            )}
+            {selects.map((item) => {
+              const control: FilterControl = {
+                value: values[item.param] ?? "",
+                onChange: (next) => setValues((current) => ({ ...current, [item.param]: next })),
+              };
+              if ("render" in item) return <Fragment key={item.param}>{item.render(control)}</Fragment>;
 
-            return <FilterSelect key={item.param} label={item.label} allLabel={item.allLabel} options={item.options} {...control} />;
-          })}
-        </div>
+              return <FilterSelect key={item.param} label={item.label} allLabel={item.allLabel} options={item.options} {...control} />;
+            })}
+          </div>
+        )}
       </div>
       <Fragment key={key}>
         {children({ filters, empty: filtered ? "Tidak ada data yang cocok." : active.empty })}

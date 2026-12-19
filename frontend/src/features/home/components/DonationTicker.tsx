@@ -1,47 +1,44 @@
 import { Heart } from "lucide-react";
-import Link from "next/link";
 import { Reveal } from "@/components/common/Reveal";
+import { Marquee } from "@/components/ui/marquee";
 import { formatRupiah, formatTimeAgo } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { RecentDonation } from "@/types";
 
-const MIN_ITEMS = 8;
+const ICON_COLORS = ["bg-highlight", "bg-main", "bg-info", "bg-accent"];
 
-/** Pita berjalan berisi donasi terbaru; berhenti saat disorot atau difokus. */
+/** Pita berjalan berisi kartu donasi terbaru. */
 export function DonationTicker({ donations }: { donations: RecentDonation[] }) {
   if (donations.length === 0) return null;
 
-  // Ulangi daftar pendek agar satu putaran tetap memenuhi layar lebar
-  const repeat = Math.ceil(MIN_ITEMS / donations.length);
-  const track = Array.from({ length: repeat * 2 }, () => donations).flat();
-
   return (
-    <Reveal
-      as="section"
-      from="above"
-      step={0}
-      aria-label="Donasi terbaru"
-      className="overflow-hidden border-b-4 border-border bg-foreground py-3 text-sm text-secondary-background motion-reduce:overflow-x-auto"
-    >
-      <ul className="flex w-max animate-marquee hover:[animation-play-state:paused] has-focus-visible:[animation-play-state:paused] motion-reduce:animate-none">
-        {track.map((donation, i) => {
-          const isCopy = i >= donations.length;
-          return (
-            <li key={i} aria-hidden={isCopy} className={isCopy ? "motion-reduce:hidden" : undefined}>
-              <Link
-                href={`/campaigns/${donation.campaign.slug}`}
-                tabIndex={isCopy ? -1 : undefined}
-                className="flex items-center gap-2 px-5 whitespace-nowrap hover:underline focus-visible:underline focus-visible:outline-none"
-              >
-                <Heart className="size-4 fill-danger text-danger" aria-hidden="true" />
-                <span className="font-heading">{donation.donor_name}</span>
-                berdonasi
-                <span className="font-heading text-main">{formatRupiah(donation.amount)}</span>
-                <span className="opacity-70">{formatTimeAgo(donation.paid_at)}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+    <Reveal as="section" from="above" step={0} aria-label="Donasi terbaru">
+      <Marquee
+        items={donations}
+        className="border-t-0 bg-warning"
+        renderItem={(donation, i) => (
+          <div
+            className="flex items-stretch overflow-hidden rounded-base border-2 border-border bg-secondary-background text-sm whitespace-nowrap shadow-shadow"
+          >
+            <span
+              className={cn(
+                "flex items-center border-r-2 border-border px-3",
+                ICON_COLORS[i % ICON_COLORS.length]
+              )}
+            >
+              <Heart className="size-5 fill-secondary-background" aria-hidden="true" />
+            </span>
+            <span className="flex items-center gap-2 px-3 py-2">
+              <span className="font-heading">{donation.donor_name}</span>
+              berdonasi
+              <span className="rounded-base border-2 border-border bg-main px-2 font-heading">
+                {formatRupiah(donation.amount)}
+              </span>
+              <span className="text-xs">{formatTimeAgo(donation.paid_at)}</span>
+            </span>
+          </div>
+        )}
+      />
     </Reveal>
   );
 }

@@ -28,7 +28,7 @@ export function Tabs<T extends string>({ items, value, onChange, fullWidth = fal
         {/* Kotak tab terpilih; bergeser ke tab baru, jadi latar bawaan tabnya dimatikan */}
         <TabsPrimitive.Indicator
           renderBeforeHydration
-          className="absolute top-0 left-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) translate-y-(--active-tab-top) rounded-base border-2 border-border bg-main transition-[translate,width,height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+          className="absolute top-0 left-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) translate-y-(--active-tab-top) rounded-base border-2 border-border bg-main transition-[translate,width,height] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
         />
         {items.map((item) => (
           <TabsTrigger

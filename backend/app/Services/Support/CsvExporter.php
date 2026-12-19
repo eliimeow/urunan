@@ -6,7 +6,7 @@ use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Unduhan CSV untuk daftar di panel admin. */
+/** Unduhan CSV untuk daftar di panel admin dan riwayat pengguna. */
 class CsvExporter
 {
     private const CHUNK = 500;

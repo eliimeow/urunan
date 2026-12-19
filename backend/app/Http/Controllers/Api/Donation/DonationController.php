@@ -9,6 +9,7 @@ use App\Services\Donation\DonationService;
 use App\Services\Midtrans\MidtransClient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DonationController extends Controller
 {
@@ -18,7 +19,12 @@ class DonationController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        return response()->json($this->donations->historyOf($request->user()));
+        return response()->json($this->donations->historyOf($request->user(), $this->statusFilter($request), $this->searchFilter($request)));
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        return $this->donations->exportOf($request->user(), $this->statusFilter($request), $this->searchFilter($request));
     }
 
     public function store(StoreDonationRequest $request, Campaign $campaign): JsonResponse

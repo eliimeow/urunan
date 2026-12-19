@@ -1,5 +1,5 @@
-import { format } from "date-fns";
-import { api, downloadPrivateFile } from "@/lib/api-client";
+import { api, openPrivateFile } from "@/lib/api-client";
+import { exportCsv, filteredList, toParams } from "@/lib/filtered-list";
 import type {
   AdminAppeal,
   AdminCampaignDetail,
@@ -25,37 +25,12 @@ export type ReportResult = "investigating" | "resolved" | "dismissed";
 
 export const getStats = () => api.get<AdminStats>("/api/admin/stats");
 
-/** Buang filter yang kosong. */
-const toParams = (filters: object) =>
-  new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== "") as [string, string][]);
-
-/** Unduh semua data yang cocok dengan filter, bukan hanya halaman yang sedang tampil. */
-const exportCsv = (path: string, filters: object, name: string) =>
-  downloadPrivateFile(`/api/admin/${path}/export?${toParams(filters)}`, `${name}-${format(new Date(), "yyyy-MM-dd")}.csv`);
-
-/** Filter daftar antrean admin. String kosong berarti tidak dipakai. */
-export interface QueueFilters {
-  q: string;
-  /** Boleh beberapa status dipisah koma, misalnya "approved,rejected". */
-  status: string;
-  /** Filter khusus tiap daftar, dengan nama query di backend sebagai kunci, misalnya `university` atau `tag`. */
-  [param: string]: string;
-}
-
-/**
- * Daftar dan export satu antrean admin. `key` adalah nama properti data di respons backend,
- * dan `name` awal nama file CSV.
- */
-function queue<T>(path: string, key: string, name: string) {
-  return {
-    list: async (filters: QueueFilters, page: number): Promise<Page<T>> => {
-      const params = toParams({ ...filters, page: String(page) });
-      const res = await api.get<{ meta: PageMeta } & Record<string, unknown>>(`/api/admin/${path}?${params}`);
-      return { items: res[key] as T[], meta: res.meta };
-    },
-    exportCsv: (filters: QueueFilters) => exportCsv(path, filters, name),
-  };
-}
+/** Satu antrean admin. `key` adalah nama properti data di respons backend, dan `name` awal nama file CSV. */
+const queue = <T>(path: string, key: string, name: string) =>
+  filteredList<T, { meta: PageMeta } & Record<string, unknown>>(`/api/admin/${path}`, name, (res) => ({
+    items: res[key] as T[],
+    meta: res.meta,
+  }));
 
 export const studentQueue = queue<StudentProfile>("students", "student_profiles", "verifikasi-mahasiswa");
 export const campaignQueue = queue<Campaign>("campaigns", "campaigns", "kampanye");
@@ -92,12 +67,15 @@ export async function getAuditLogs(filters: AuditLogFilters, page: number): Prom
 
 export const getAuditLogFilters = () => api.get<AuditLogFilterOptions>("/api/admin/audit-logs/filters");
 
-export const exportAuditLogs = (filters: AuditLogFilters) => exportCsv("audit-logs", filters, "audit-log");
+export const exportAuditLogs = (filters: AuditLogFilters) => exportCsv("/api/admin/audit-logs", filters, "audit-log");
 
 export const reviewStudent = (
   id: number,
   input: { action: StudentReviewAction; rejection_reason: string | null }
 ) => api.post(`/api/admin/students/${id}/review`, input);
+
+export const openStudentDocument = (id: number, type: "ktm" | "selfie") =>
+  openPrivateFile(`/api/admin/students/${id}/documents/${type}`);
 
 export const reviewCampaign = (
   id: number,
@@ -133,7 +111,7 @@ export async function getUsers(filters: UserFilters, page: number): Promise<Page
   return { items: res.users, meta: res.meta };
 }
 
-export const exportUsers = (filters: UserFilters) => exportCsv("users", filters, "pengguna");
+export const exportUsers = (filters: UserFilters) => exportCsv("/api/admin/users", filters, "pengguna");
 
 export const createUser = (input: UserInput) =>
   api.post<{ message: string }>("/api/admin/users", input);

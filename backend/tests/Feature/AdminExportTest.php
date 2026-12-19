@@ -10,30 +10,19 @@ use App\Models\SuspensionAppeal;
 use App\Models\UserSuspension;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesDomainData;
+use Tests\Concerns\ReadsCsv;
 use Tests\TestCase;
 
 /** Filter tambahan dan export CSV di daftar admin; export selalu mengikuti filter daftarnya. */
 class AdminExportTest extends TestCase
 {
-    use CreatesDomainData, RefreshDatabase;
+    use CreatesDomainData, ReadsCsv, RefreshDatabase;
 
     private const PATHS = ['users', 'students', 'campaigns', 'disbursements', 'reports', 'appeals', 'campaign-appeals'];
 
-    /** @return array<int, array<string, string>>  Baris CSV dengan judul kolom sebagai kunci */
     private function export(string $path, array $query = []): array
     {
-        $content = $this->get("/api/admin/{$path}/export?" . http_build_query($query))->assertOk()->streamedContent();
-        $this->assertStringStartsWith("\xEF\xBB\xBF", $content);
-        $stream = fopen('php://memory', 'w+');
-        fwrite($stream, substr($content, 3));
-        rewind($stream);
-        $header = fgetcsv($stream, 0, ',', '"', '');
-        $rows = [];
-        while ($row = fgetcsv($stream, 0, ',', '"', '')) {
-            $rows[] = array_combine($header, $row);
-        }
-
-        return $rows;
+        return $this->readCsv("/api/admin/{$path}/export?" . http_build_query($query));
     }
 
     /** Daftar dan export harus memuat ID yang sama. */

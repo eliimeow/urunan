@@ -5,7 +5,7 @@ namespace App\Services\Support;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
-/** Pencarian teks untuk daftar di panel admin. */
+/** Pencarian teks untuk daftar di panel admin dan riwayat pengguna. */
 class TextSearch
 {
     /**

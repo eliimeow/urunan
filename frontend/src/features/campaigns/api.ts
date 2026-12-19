@@ -1,4 +1,5 @@
 import { api, openPrivateFile } from "@/lib/api-client";
+import { filteredList } from "@/lib/filtered-list";
 import { toFormData } from "@/lib/form-data";
 import { fromPaginator } from "@/lib/pagination";
 import type {
@@ -91,6 +92,13 @@ export interface MyCampaignsData {
 }
 
 export const getMyCampaigns = () => api.get<MyCampaignsData>("/api/my/campaigns");
+
+/** Kampanye milik sendiri yang sudah tidak berjalan; statusnya memakai HistoryStatus. */
+export const myCampaignHistory = filteredList<Campaign, { data: Campaign[] } & PageMeta>(
+  "/api/my/campaigns/history",
+  "riwayat-kampanye",
+  fromPaginator
+);
 
 export const getManagedCampaign = (id: number) =>
   api.get<{ campaign: ManagedCampaign }>(`/api/my/campaigns/${id}`).then((res) => res.campaign);

@@ -8,11 +8,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\CreatesDomainData;
+use Tests\Concerns\ReadsCsv;
 use Tests\TestCase;
 
 class DonationTest extends TestCase
 {
-    use CreatesDomainData, RefreshDatabase;
+    use CreatesDomainData, ReadsCsv, RefreshDatabase;
 
     public function test_donation_below_minimum_is_rejected(): void
     {
@@ -105,6 +106,36 @@ class DonationTest extends TestCase
         $this->getJson("/api/donations/{$donation->order_id}")->assertStatus(403)->assertJsonPath('message', 'Akses ditolak.');
         $this->actingAsRole('admin');
         $this->getJson("/api/donations/{$donation->order_id}")->assertOk();
+    }
+
+    public function test_history_filters_match_export(): void
+    {
+        $owner = $this->verifiedStudent();
+        $obat = $this->makeCampaign($owner, ['title' => 'Biaya Obat']);
+        $kos = $this->makeCampaign($owner, ['title' => 'Sewa Kos']);
+        $donor = $this->makeUser();
+        $paid = $this->makeDonation($obat, $donor, ['status' => 'paid', 'message' => '=SUM(1)']);
+        $failed = $this->makeDonation($kos, $donor, ['status' => 'failed']);
+        $expired = $this->makeDonation($obat, $donor, ['status' => 'expired']);
+        $this->makeDonation($obat, $this->makeUser(), ['status' => 'paid']);
+
+        $this->getJson('/api/my/donations/export')->assertUnauthorized();
+        $this->actingAsUser($donor);
+        $cases = [
+            '' => [$expired->id, $failed->id, $paid->id],
+            'status=paid' => [$paid->id],
+            'status=failed,expired' => [$expired->id, $failed->id],
+            'q=obat' => [$expired->id, $paid->id],
+            'q=obat&status=paid' => [$paid->id],
+            'q=' . $failed->order_id => [$failed->id],
+            'q=%23' . $failed->id => [$failed->id],
+        ];
+        foreach ($cases as $query => $ids) {
+            $this->assertSame($ids, array_column($this->getJson("/api/my/donations?{$query}")->assertOk()->json('data'), 'id'), $query);
+            $this->assertSame($ids, array_map('intval', array_column($this->readCsv("/api/my/donations/export?{$query}"), 'ID')), $query);
+        }
+        $row = $this->readCsv('/api/my/donations/export?status=paid')[0];
+        $this->assertSame(['Biaya Obat', '50000', 'Tidak', "'=SUM(1)"], [$row['Kampanye'], $row['Jumlah'], $row['Anonim'], $row['Pesan']]);
     }
 
     public function test_refresh_syncs_status_from_midtrans(): void

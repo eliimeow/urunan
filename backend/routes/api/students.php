@@ -11,6 +11,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::middleware('role:student,admin')->group(function () {
         Route::get('/my/disbursements', [DisbursementController::class, 'index']);
+        Route::get('/my/disbursements/export', [DisbursementController::class, 'export']);
         Route::get('/my/disbursements/summary', [DisbursementController::class, 'summary']);
         Route::post('/campaigns/{campaign}/disbursements', [DisbursementController::class, 'store']);
     });

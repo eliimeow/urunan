@@ -10,7 +10,7 @@ const COLUMN_FROM: RevealFrom[] = ["left", "below", "right"];
 /** Arah untuk grid tiga kolom: kiri dari kiri, tengah dari bawah, kanan dari kanan. */
 export const columnFrom = (index: number): RevealFrom => COLUMN_FROM[index % COLUMN_FROM.length];
 
-const STAGGER_MS = 70;
+const STAGGER_MS = 95;
 /** Elemen setelah ini muncul bersamaan, agar yang terakhir tidak lama ditunggu. */
 const MAX_STEPS = 8;
 

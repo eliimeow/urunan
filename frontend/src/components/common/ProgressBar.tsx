@@ -27,7 +27,7 @@ export function ProgressBar({ percent, className }: { percent: number; className
           <Progress
             value={visible ? percent : 0}
             aria-label="Dana terkumpul"
-            className="**:data-[slot=progress-indicator]:duration-1000 **:data-[slot=progress-indicator]:ease-out motion-reduce:**:data-[slot=progress-indicator]:transition-none"
+            className="**:data-[slot=progress-indicator]:duration-1400 **:data-[slot=progress-indicator]:ease-out motion-reduce:**:data-[slot=progress-indicator]:transition-none"
           />
         </div>
       </Hint>

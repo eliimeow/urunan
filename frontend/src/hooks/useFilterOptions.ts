@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/errors";
-import type { FilterOption } from "./components/FilterSelect";
+import type { FilterOption } from "@/components/common/FilterSelect";
 
 /** Pilihan filter dari backend. `fetchOptions` harus stabil, misalnya fungsi dari api.ts. */
 export function useFilterOptions(fetchOptions: () => Promise<FilterOption[]>): FilterOption[] {

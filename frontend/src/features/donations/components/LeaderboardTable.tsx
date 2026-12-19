@@ -26,10 +26,16 @@ export function LeaderboardTable({ entries }: { entries: LeaderboardEntry[] }) {
             as="tr"
             key={row.user_id}
             from="left"
-            className="border-b-2 border-border bg-secondary-background transition-colors hover:bg-background"
+            className="group border-b-2 border-border bg-secondary-background"
           >
             <TableCell>
-              <Badge variant="neutral" className={cn("text-sm font-heading", RANK_COLORS[row.rank_no])}>
+              <Badge
+                variant="neutral"
+                className={cn(
+                  "text-sm font-heading duration-400 motion-safe:transition-transform motion-safe:group-hover:scale-110 motion-safe:group-hover:-rotate-6",
+                  RANK_COLORS[row.rank_no]
+                )}
+              >
                 #{row.rank_no}
               </Badge>
             </TableCell>

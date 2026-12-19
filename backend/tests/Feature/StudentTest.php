@@ -7,11 +7,12 @@ use App\Models\StudentProfile;
 use App\Services\Disbursement\DisbursementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesDomainData;
+use Tests\Concerns\ReadsCsv;
 use Tests\TestCase;
 
 class StudentTest extends TestCase
 {
-    use CreatesDomainData, RefreshDatabase;
+    use CreatesDomainData, ReadsCsv, RefreshDatabase;
 
     private const PROFILE = [
         'nim' => '123', 'university' => 'UTM', 'major' => 'TI',
@@ -118,11 +119,22 @@ class StudentTest extends TestCase
             'failed' => ['count' => 0, 'amount' => 0],
         ]]);
 
+        $exported = fn (string $query = '') => array_column($this->readCsv("/api/my/disbursements/export{$query}"), 'Kampanye');
+        foreach (['' => ['UKT', 'Kos', 'Obat'], '?status=processed' => ['UKT', 'Obat'], '?q=kos' => ['Kos'], '?q=kos&status=processed' => []] as $query => $expected) {
+            $this->assertSame($expected, $titles($query), $query);
+            $this->assertSame($expected, $exported($query), $query);
+        }
+        $row = $this->readCsv('/api/my/disbursements/export')[0];
+        $this->assertArrayNotHasKey('Nomor Rekening', $row);
+        $this->assertArrayNotHasKey('Email Pemilik', $row);
+
         // Admin pun hanya melihat miliknya sendiri di sini
         $this->actingAsRole('admin');
         $this->assertSame([], $titles());
+        $this->assertSame([], $exported());
         $this->actingAsRole('donor');
         $this->getJson('/api/my/disbursements')->assertForbidden();
+        $this->getJson('/api/my/disbursements/export')->assertForbidden();
     }
 
     public function test_request_disbursement_guards(): void

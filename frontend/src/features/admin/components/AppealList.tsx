@@ -1,8 +1,10 @@
-import { useCallback } from "react";
+import { Ban, Gavel, MessageSquareText, Scale } from "lucide-react";
+import { useState } from "react";
 import { confirmAction } from "@/components/common/ConfirmDialog";
 import { PagedList } from "@/components/common/PagedList";
+import { StatusBadge } from "@/components/common/StatusBadge";
 import { toast } from "@/components/ui/toast";
-import { usePagedList } from "@/hooks/usePagedList";
+import { useFilteredList } from "@/hooks/useFilteredList";
 import { formatDateTime } from "@/lib/format";
 import { SUSPENSION_TAGS, tagLabel } from "@/lib/suspension";
 import type { AdminAppeal } from "@/types";
@@ -12,11 +14,12 @@ import {
   reviewAppeal,
   reviewCampaignAppeal,
   type AppealAction,
-  type QueueFilters,
 } from "../api";
+import type { ListFilters } from "@/lib/filtered-list";
 import type { PerformAction } from "../useAdminActions";
-import { ActionButton, AdminRow } from "./AdminRow";
-import { QueueTabs, type QueueTab } from "./QueueTabs";
+import { ActionButton, DataRow } from "@/components/common/DataRow";
+import { DetailDialog, Info, InfoGrid, Section, TextBlock } from "@/components/common/DetailDialog";
+import { ListTabs, type ListTab } from "@/components/common/ListTabs";
 
 type AppealKind = "account" | "campaign";
 
@@ -52,14 +55,14 @@ const KINDS: Record<AppealKind, KindConfig> = {
   },
 };
 
-const TABS: QueueTab[] = [
+const TABS: ListTab[] = [
   { value: "pending", label: "Menunggu", statuses: "pending", empty: "Tidak ada banding yang menunggu." },
   { value: "history", label: "Riwayat", statuses: "approved,rejected,permanent", empty: "Belum ada banding yang diputuskan." },
 ];
 
 export function AppealList({ kind, perform }: { kind: AppealKind; perform: PerformAction }) {
   return (
-    <QueueTabs
+    <ListTabs
       key={kind}
       tabs={TABS}
       searchable={KINDS[kind].searchable}
@@ -67,21 +70,24 @@ export function AppealList({ kind, perform }: { kind: AppealKind; perform: Perfo
       exportCsv={KINDS[kind].queue.exportCsv}
     >
       {(view) => <AppealRows kind={kind} perform={perform} {...view} />}
-    </QueueTabs>
+    </ListTabs>
   );
 }
+
+const appealTitle = (appeal: AdminAppeal): string =>
+  appeal.suspension?.campaign?.title ?? `${appeal.user?.name} (${appeal.user?.email})`;
 
 interface AppealRowsProps {
   kind: AppealKind;
   perform: PerformAction;
-  filters: QueueFilters;
+  filters: ListFilters;
   empty: string;
 }
 
 function AppealRows({ kind, perform, filters, empty }: AppealRowsProps) {
   const config = KINDS[kind];
-  const fetchPage = useCallback((page: number) => KINDS[kind].queue.list(filters, page), [kind, filters]);
-  const list = usePagedList(fetchPage);
+  const list = useFilteredList(KINDS[kind].queue, filters);
+  const [detail, setDetail] = useState<AdminAppeal | null>(null);
 
   async function review(appeal: AdminAppeal, action: AppealAction) {
     let response: string | null = null;
@@ -124,54 +130,113 @@ function AppealRows({ kind, perform, filters, empty }: AppealRowsProps) {
   }
 
   return (
-    <PagedList
-      list={list}
-      emptyText={empty}
-      renderItem={(appeal) => (
-        <AdminRow
-          key={appeal.id}
-          title={appeal.suspension?.campaign?.title ?? `${appeal.user?.name} (${appeal.user?.email})`}
-          meta={
-            <>
-              {appeal.suspension?.campaign && (
+    <>
+      <PagedList
+        list={list}
+        emptyText={empty}
+        renderItem={(appeal) => (
+          <DataRow
+            key={appeal.id}
+            title={appealTitle(appeal)}
+            meta={
+              <>
+                {appeal.suspension?.campaign && (
+                  <span className="block">
+                    Pemilik: {appeal.user?.name} ({appeal.user?.email})
+                  </span>
+                )}
                 <span className="block">
-                  Pemilik: {appeal.user?.name} ({appeal.user?.email})
+                  <strong>{appeal.suspension ? tagLabel(appeal.suspension.tag) : "Suspend"}</strong>
+                  {appeal.suspension?.is_permanent && " (permanen)"}
+                  {appeal.suspension?.admin && ` — oleh ${appeal.suspension.admin.name}`}
                 </span>
-              )}
-              <span className="block">
-                <strong>{appeal.suspension ? tagLabel(appeal.suspension.tag) : "Suspend"}</strong>
-                {appeal.suspension?.is_permanent && " (permanen)"}
-                {appeal.suspension?.admin && ` — oleh ${appeal.suspension.admin.name}`}
-              </span>
-              <span className="mt-1 block">Alasan suspend: {appeal.suspension?.reason}</span>
-              <span className="mt-1 block">
-                Banding ({formatDateTime(appeal.created_at)}): “{appeal.message}”
-              </span>
-              {appeal.status !== "pending" && (
+                <span className="mt-1 block">Alasan suspend: {appeal.suspension?.reason}</span>
                 <span className="mt-1 block">
-                  Keputusan {appeal.reviewer ? `oleh ${appeal.reviewer.name} ` : ""}({formatDateTime(appeal.reviewed_at)})
-                  {appeal.admin_response && `: “${appeal.admin_response}”`}
+                  Banding ({formatDateTime(appeal.created_at)}): “{appeal.message}”
                 </span>
-              )}
-            </>
-          }
-          status={appeal.status}
+                {appeal.status !== "pending" && (
+                  <span className="mt-1 block">
+                    Keputusan {appeal.reviewer ? `oleh ${appeal.reviewer.name} ` : ""}({formatDateTime(appeal.reviewed_at)})
+                    {appeal.admin_response && `: “${appeal.admin_response}”`}
+                  </span>
+                )}
+              </>
+            }
+            status={appeal.status}
+            onOpen={() => setDetail(appeal)}
+          >
+            {appeal.status === "pending" && (
+              <>
+                <ActionButton tone="success" hint={config.approveHint} onClick={() => review(appeal, "approve")}>
+                  Approve
+                </ActionButton>
+                <ActionButton tone="warning" hint="Tolak; pengguna bisa banding lagi setelah 1 minggu" onClick={() => review(appeal, "reject")}>
+                  Reject
+                </ActionButton>
+                <ActionButton tone="danger" hint="Tolak dan tutup kemungkinan banding selamanya" onClick={() => review(appeal, "permanent")}>
+                  Suspend Permanen
+                </ActionButton>
+              </>
+            )}
+          </DataRow>
+        )}
+      />
+
+      {detail && (
+        <DetailDialog
+          title={appealTitle(detail)}
+          description={`Detail banding #${detail.id}`}
+          icon={Scale}
+          tone="bg-highlight"
+          status={detail.status}
+          onClose={() => setDetail(null)}
         >
-          {appeal.status === "pending" && (
-            <>
-              <ActionButton tone="success" hint={config.approveHint} onClick={() => review(appeal, "approve")}>
-                Approve
-              </ActionButton>
-              <ActionButton tone="warning" hint="Tolak; pengguna bisa banding lagi setelah 1 minggu" onClick={() => review(appeal, "reject")}>
-                Reject
-              </ActionButton>
-              <ActionButton tone="danger" hint="Tolak dan tutup kemungkinan banding selamanya" onClick={() => review(appeal, "permanent")}>
-                Suspend Permanen
-              </ActionButton>
-            </>
+          <Section title="Isi banding" icon={MessageSquareText} tone="bg-warning">
+            <TextBlock>{detail.message}</TextBlock>
+            <div className="border-t-2 border-border">
+              <InfoGrid>
+                <Info label={kind === "campaign" ? "Pemilik" : "Pengguna"}>{detail.user?.name ?? "-"}</Info>
+                <Info label="Email">{detail.user?.email ?? "-"}</Info>
+                <Info label="Diajukan" wide={!detail.suspension?.campaign}>
+                  {formatDateTime(detail.created_at)}
+                </Info>
+                {detail.suspension?.campaign && (
+                  <Info label="Status kampanye">
+                    <StatusBadge status={detail.suspension.campaign.status} />
+                  </Info>
+                )}
+              </InfoGrid>
+            </div>
+          </Section>
+          {detail.suspension && (
+            <Section title="Suspend" icon={Ban} tone="bg-danger">
+              <InfoGrid>
+                <Info label="Tag">
+                  {tagLabel(detail.suspension.tag)}
+                  {detail.suspension.is_permanent && " (permanen)"}
+                </Info>
+                <Info label="Disuspend oleh">
+                  {detail.suspension.admin?.name ?? "admin"}, {formatDateTime(detail.suspension.created_at)}
+                </Info>
+                <Info label="Alasan" wide>
+                  {detail.suspension.reason}
+                </Info>
+              </InfoGrid>
+            </Section>
           )}
-        </AdminRow>
+          {detail.status !== "pending" && (
+            <Section title="Keputusan" icon={Gavel}>
+              <InfoGrid>
+                <Info label="Diputuskan oleh">{detail.reviewer?.name ?? "admin"}</Info>
+                <Info label="Waktu">{formatDateTime(detail.reviewed_at)}</Info>
+                <Info label="Catatan" wide>
+                  {detail.admin_response || "Tanpa catatan."}
+                </Info>
+              </InfoGrid>
+            </Section>
+          )}
+        </DetailDialog>
       )}
-    />
+    </>
   );
 }

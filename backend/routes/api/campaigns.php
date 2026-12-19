@@ -30,6 +30,9 @@ Route::middleware(['auth:sanctum', 'role'])
 // Mahasiswa (penggalang dana) & admin
 Route::middleware(['auth:sanctum', 'role:student,admin'])->group(function () {
     Route::get('/my/campaigns', [MyCampaignController::class, 'index']);
+    // Sebelum {campaign} agar "history" tidak dibaca sebagai ID
+    Route::get('/my/campaigns/history', [MyCampaignController::class, 'history']);
+    Route::get('/my/campaigns/history/export', [MyCampaignController::class, 'exportHistory']);
     Route::get('/my/campaigns/{campaign}', [MyCampaignController::class, 'show']);
     Route::get('/my/campaigns/{campaign}/stats', [MyCampaignController::class, 'stats']);
     Route::post('/campaigns', [MyCampaignController::class, 'store']);

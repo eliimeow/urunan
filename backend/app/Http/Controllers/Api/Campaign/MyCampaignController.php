@@ -12,6 +12,7 @@ use App\Services\Campaign\CampaignStatsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Pengelolaan kampanye oleh penggalang dana. */
 class MyCampaignController extends Controller
@@ -27,6 +28,17 @@ class MyCampaignController extends Controller
             'active_count' => $this->quota->activeCount($request->user()->id),
             'active_limit' => CampaignQuota::MAX_ACTIVE,
         ]);
+    }
+
+    /** Kampanye yang sudah tidak berjalan; `status` memakai nilai CampaignService::HISTORY_STATUSES. */
+    public function history(Request $request): JsonResponse
+    {
+        return response()->json($this->campaigns->historyOf($request->user(), $this->statusFilter($request), $this->searchFilter($request)));
+    }
+
+    public function exportHistory(Request $request): StreamedResponse
+    {
+        return $this->campaigns->exportHistoryOf($request->user(), $this->statusFilter($request), $this->searchFilter($request));
     }
 
     public function show(Campaign $campaign): JsonResponse

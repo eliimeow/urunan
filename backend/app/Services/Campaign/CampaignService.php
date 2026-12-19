@@ -8,14 +8,27 @@ use App\Models\CampaignDocument;
 use App\Models\CampaignUpdate;
 use App\Models\Donation;
 use App\Models\User;
+use App\Services\Support\CsvExporter;
 use App\Services\Support\FileStorage;
+use App\Services\Support\TextSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CampaignService
 {
+    /** Suspend permanen dipisah dari yang sementara, karena tidak bisa diajukan banding lagi. */
+    public const HISTORY_PERMANENT = 'permanent';
+    public const HISTORY_STATUSES = [
+        Campaign::STATUS_SUSPENDED,
+        self::HISTORY_PERMANENT,
+        Campaign::STATUS_COMPLETED,
+        Campaign::STATUS_CLOSED,
+    ];
+
     private const PER_PAGE = 12;
     private const DONATIONS_PER_PAGE = 10;
 
@@ -23,6 +36,7 @@ class CampaignService
         private FileStorage $files,
         private CampaignQuota $quota,
         private CampaignSuspensionService $suspensions,
+        private CsvExporter $csv,
     ) {
     }
 
@@ -103,6 +117,43 @@ class CampaignService
             ->where('user_id', $user->id)
             ->orderByDesc('created_at')
             ->get();
+    }
+
+    /** @param  string[]|null  $statuses  Dari HISTORY_STATUSES; null berarti semua */
+    public function historyOf(User $user, ?array $statuses, ?string $search): LengthAwarePaginator
+    {
+        return $this->history($user, $statuses, $search)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(self::PER_PAGE);
+    }
+
+    /** @param  string[]|null  $statuses */
+    public function exportHistoryOf(User $user, ?array $statuses, ?string $search): StreamedResponse
+    {
+        return $this->csv->download('riwayat-kampanye', $this->history($user, $statuses, $search), CampaignCsvColumns::forOwner());
+    }
+
+    /** @param  string[]|null  $statuses */
+    private function history(User $user, ?array $statuses, ?string $search): Builder
+    {
+        $statuses = array_intersect($statuses ?? self::HISTORY_STATUSES, self::HISTORY_STATUSES);
+        $permanent = fn ($query) => $query->where('is_permanent', true);
+
+        return Campaign::with([
+            'category:id,name,slug',
+            'activeSuspension:id,campaign_id,tag,reason,is_permanent,created_at',
+        ])
+            ->where('user_id', $user->id)
+            ->where(fn ($query) => $query
+                ->whereIn('status', array_diff($statuses, [Campaign::STATUS_SUSPENDED, self::HISTORY_PERMANENT]))
+                ->when(in_array(Campaign::STATUS_SUSPENDED, $statuses, true), fn ($query) => $query->orWhere(fn ($query) => $query
+                    ->where('status', Campaign::STATUS_SUSPENDED)
+                    ->whereDoesntHave('activeSuspension', $permanent)))
+                ->when(in_array(self::HISTORY_PERMANENT, $statuses, true), fn ($query) => $query->orWhere(fn ($query) => $query
+                    ->where('status', Campaign::STATUS_SUSPENDED)
+                    ->whereHas('activeSuspension', $permanent))))
+            ->when($search !== null, fn ($query) => TextSearch::apply($query, $search, ['title', 'category.name']));
     }
 
     /** Semua yang dibutuhkan halaman kelola satu kampanye. */

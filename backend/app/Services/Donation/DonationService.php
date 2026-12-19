@@ -7,9 +7,13 @@ use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\User;
 use App\Services\Midtrans\MidtransClient;
+use App\Services\Support\CsvExporter;
+use App\Services\Support\TextSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class DonationService
@@ -20,6 +24,7 @@ class DonationService
     public function __construct(
         private MidtransClient $midtrans,
         private PaymentStatusService $payments,
+        private CsvExporter $csv,
     ) {
     }
 
@@ -72,12 +77,39 @@ class DonationService
         return $donation->fresh();
     }
 
-    public function historyOf(User $user): LengthAwarePaginator
+    /** @param  string[]|null  $statuses */
+    public function historyOf(User $user, ?array $statuses = null, ?string $search = null): LengthAwarePaginator
+    {
+        return $this->ownedBy($user, $statuses, $search)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(self::PER_PAGE);
+    }
+
+    /** @param  string[]|null  $statuses */
+    public function exportOf(User $user, ?array $statuses = null, ?string $search = null): StreamedResponse
+    {
+        return $this->csv->download('riwayat-donasi', $this->ownedBy($user, $statuses, $search), [
+            'ID' => fn (Donation $row) => $row->id,
+            'Order ID' => fn (Donation $row) => $row->order_id,
+            'Kampanye' => fn (Donation $row) => $row->campaign?->title,
+            'Jumlah' => fn (Donation $row) => $row->amount,
+            'Status' => fn (Donation $row) => $row->status,
+            'Metode Pembayaran' => fn (Donation $row) => $row->payment_type,
+            'Anonim' => fn (Donation $row) => $row->is_anonymous,
+            'Pesan' => fn (Donation $row) => $row->message,
+            'Dibuat' => fn (Donation $row) => $row->created_at,
+            'Dibayar' => fn (Donation $row) => $row->paid_at,
+        ]);
+    }
+
+    /** @param  string[]|null  $statuses */
+    private function ownedBy(User $user, ?array $statuses, ?string $search): Builder
     {
         return Donation::with(['campaign:id,title,slug,cover_image,status'])
             ->where('user_id', $user->id)
-            ->orderByDesc('created_at')
-            ->paginate(self::PER_PAGE);
+            ->when($statuses !== null, fn ($query) => $query->whereIn('status', $statuses))
+            ->when($search !== null, fn ($query) => TextSearch::apply($query, $search, ['order_id', 'message', 'campaign.title']));
     }
 
     public function findByOrderId(string $orderId): Donation

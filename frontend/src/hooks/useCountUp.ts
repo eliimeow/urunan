@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-const DURATION_MS = 1400;
+const DURATION_MS = 1900;
 
 /** Angka naik dari 0 ke `target` saat elemennya pertama kali terlihat. */
 export function useCountUp<T extends HTMLElement>(target: number) {

@@ -43,7 +43,7 @@ export function SpotlightCarousel({ campaigns }: { campaigns: Campaign[] }) {
       {/* key: kartu baru masuk dengan animasi dan bar dananya terisi ulang */}
       <Card
         key={campaign.id}
-        className="group gap-0 overflow-hidden py-0 animate-in duration-500 fade-in slide-in-from-right-6 motion-reduce:animate-none"
+        className="group gap-0 overflow-hidden py-0 animate-in duration-700 fade-in slide-in-from-right-6 motion-reduce:animate-none"
       >
         <div className="relative">
           <CampaignCover campaign={campaign} className="h-40" />

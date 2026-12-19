@@ -31,7 +31,7 @@ export function NavLinks({ user }: { user: User | null }) {
         <span
           aria-hidden="true"
           data-slot="nav-marker"
-          className="absolute inset-y-0 left-0 rounded-base border-2 border-border bg-main transition-[translate,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+          className="absolute inset-y-0 left-0 rounded-base border-2 border-border bg-main transition-[translate,width] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
           style={{ width: marker.width, translate: `${marker.left}px` }}
         />
       )}

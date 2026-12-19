@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Activity, IdCard, Plus, UserRound } from "lucide-react";
 import { useCallback, useState } from "react";
 import { confirmAction } from "@/components/common/ConfirmDialog";
 import { PagedList } from "@/components/common/PagedList";
@@ -6,13 +6,15 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { usePagedList } from "@/hooks/usePagedList";
+import { formatDateTime } from "@/lib/format";
 import { tagLabel } from "@/lib/suspension";
 import type { AdminUser } from "@/types";
 import { deleteUser, exportUsers, getUsers, suspendUser, unsuspendUser, type UserFilters } from "../api";
 import type { PerformAction } from "../useAdminActions";
-import { ActionButton, AdminRow } from "./AdminRow";
-import { ExportButton } from "./ExportButton";
-import { SearchInput } from "./SearchInput";
+import { ActionButton, DataRow } from "@/components/common/DataRow";
+import { DetailDialog, Info, InfoGrid, Section, SuspensionAlert } from "@/components/common/DetailDialog";
+import { ExportButton } from "@/components/common/ExportButton";
+import { SearchInput } from "@/components/common/SearchInput";
 import { SuspendDialog } from "./SuspendDialog";
 import { ROLE_LABELS, UserFormDialog } from "./UserFormDialog";
 
@@ -107,6 +109,7 @@ function UserRows({ filters, perform, currentUserId, onEdit, onSuspend }: UserRo
   const { q, role, status } = filters;
   const fetchPage = useCallback((page: number) => getUsers({ q, role, status }, page), [q, role, status]);
   const list = usePagedList(fetchPage);
+  const [detail, setDetail] = useState<AdminUser | null>(null);
 
   async function unsuspend(user: AdminUser) {
     const confirmed = await confirmAction({
@@ -134,55 +137,85 @@ function UserRows({ filters, perform, currentUserId, onEdit, onSuspend }: UserRo
   }
 
   return (
-    <PagedList
-      list={list}
-      emptyText="Tidak ada pengguna yang cocok."
-      renderItem={(user) => {
-        const isSelf = user.id === currentUserId;
-        const hasActivity = user.campaigns_count + user.donations_count > 0;
+    <>
+      <PagedList
+        list={list}
+        emptyText="Tidak ada pengguna yang cocok."
+        renderItem={(user) => {
+          const isSelf = user.id === currentUserId;
+          const hasActivity = user.campaigns_count + user.donations_count > 0;
 
-        return (
-          <AdminRow
-            key={user.id}
-            title={`${user.name}${isSelf ? " (Anda)" : ""}`}
-            meta={
-              <>
-                {user.email} • {ROLE_LABELS[user.role]} • {user.campaigns_count} kampanye • {user.donations_count} donasi
-                {user.active_suspension && (
-                  <span className="mt-1 block">
-                    <strong>
-                      {tagLabel(user.active_suspension.tag)}
-                      {user.active_suspension.is_permanent && " (permanen)"}
-                    </strong>
-                    : {user.active_suspension.reason}
-                    {user.active_suspension.admin && ` — oleh ${user.active_suspension.admin.name}`}
-                  </span>
-                )}
-              </>
-            }
-            status={user.is_active ? "active" : "suspended"}
-          >
-            <ActionButton tone="neutral" hint="Ubah data, peran, atau password" onClick={async () => onEdit(user)}>
-              Edit
-            </ActionButton>
-            {!isSelf && user.is_active && (
-              <ActionButton tone="warning" hint="Cabut akses masuk dan kirim pesan alasan ke pengguna" onClick={async () => onSuspend(user)}>
-                Suspend
+          return (
+            <DataRow
+              key={user.id}
+              title={`${user.name}${isSelf ? " (Anda)" : ""}`}
+              meta={
+                <>
+                  {user.email} • {ROLE_LABELS[user.role]} • {user.campaigns_count} kampanye • {user.donations_count} donasi
+                  {user.active_suspension && (
+                    <span className="mt-1 block">
+                      <strong>
+                        {tagLabel(user.active_suspension.tag)}
+                        {user.active_suspension.is_permanent && " (permanen)"}
+                      </strong>
+                      : {user.active_suspension.reason}
+                      {user.active_suspension.admin && ` — oleh ${user.active_suspension.admin.name}`}
+                    </span>
+                  )}
+                </>
+              }
+              status={user.is_active ? "active" : "suspended"}
+              onOpen={() => setDetail(user)}
+            >
+              <ActionButton tone="neutral" hint="Ubah data, peran, atau password" onClick={async () => onEdit(user)}>
+                Edit
               </ActionButton>
-            )}
-            {!isSelf && !user.is_active && (
-              <ActionButton tone="success" hint="Izinkan pengguna masuk kembali" onClick={() => unsuspend(user)}>
-                Cabut Suspend
-              </ActionButton>
-            )}
-            {!isSelf && !hasActivity && (
-              <ActionButton tone="danger" hint="Hapus akun ini" onClick={() => remove(user)}>
-                Hapus
-              </ActionButton>
-            )}
-          </AdminRow>
-        );
-      }}
-    />
+              {!isSelf && user.is_active && (
+                <ActionButton tone="warning" hint="Cabut akses masuk dan kirim pesan alasan ke pengguna" onClick={async () => onSuspend(user)}>
+                  Suspend
+                </ActionButton>
+              )}
+              {!isSelf && !user.is_active && (
+                <ActionButton tone="success" hint="Izinkan pengguna masuk kembali" onClick={() => unsuspend(user)}>
+                  Cabut Suspend
+                </ActionButton>
+              )}
+              {!isSelf && !hasActivity && (
+                <ActionButton tone="danger" hint="Hapus akun ini" onClick={() => remove(user)}>
+                  Hapus
+                </ActionButton>
+              )}
+            </DataRow>
+          );
+        }}
+      />
+
+      {detail && (
+        <DetailDialog
+          title={detail.name}
+          description={`Detail pengguna #${detail.id}`}
+          icon={UserRound}
+          tone="bg-accent"
+          status={detail.is_active ? "active" : "suspended"}
+          onClose={() => setDetail(null)}
+        >
+          {detail.active_suspension && <SuspensionAlert suspension={detail.active_suspension} />}
+          <Section title="Profil" icon={IdCard} tone="bg-warning">
+            <InfoGrid>
+              <Info label="Email">{detail.email}</Info>
+              <Info label="Nomor HP">{detail.phone || "-"}</Info>
+              <Info label="Peran">{ROLE_LABELS[detail.role]}</Info>
+              <Info label="Terdaftar">{formatDateTime(detail.created_at)}</Info>
+            </InfoGrid>
+          </Section>
+          <Section title="Aktivitas" icon={Activity}>
+            <InfoGrid>
+              <Info label="Kampanye">{detail.campaigns_count} kampanye</Info>
+              <Info label="Donasi">{detail.donations_count} donasi</Info>
+            </InfoGrid>
+          </Section>
+        </DetailDialog>
+      )}
+    </>
   );
 }

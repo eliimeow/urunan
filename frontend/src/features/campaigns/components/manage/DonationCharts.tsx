@@ -169,7 +169,7 @@ function MetricChart({ metric, title, description, stats, formatValue }: MetricC
                 stroke="var(--border)"
                 strokeWidth={2}
                 activeDot={{ fill: "var(--secondary-background)", stroke: "var(--border)", strokeWidth: 2, r: 4 }}
-                animationDuration={600}
+                animationDuration={850}
                 animationEasing="ease-in-out"
                 animationMatchBy={matchByPosition}
                 animationInterpolateFn={morphArea}

@@ -14,6 +14,7 @@ use App\Services\Support\TextSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -77,15 +78,37 @@ class DisbursementService
      *
      * @param  string[]|null  $statuses
      */
-    public function historyOf(User $user, ?array $statuses): LengthAwarePaginator
+    public function historyOf(User $user, ?array $statuses, ?string $search = null): LengthAwarePaginator
     {
-        return $this->ownedBy($user)
+        return $this->ownHistory($user, $statuses, $search)
             ->select('id', 'campaign_id', 'amount', 'platform_fee', 'bank_name', 'account_holder', 'status', 'proof_path', 'note', 'processed_at', 'created_at')
-            ->with('campaign:id,title,slug')
-            ->when($statuses !== null, fn ($query) => $query->whereIn('status', $statuses))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE);
+    }
+
+    /**
+     * Isi CSV sama dengan riwayatnya: tanpa data pemilik (diri sendiri) dan nomor rekening.
+     *
+     * @param  string[]|null  $statuses
+     */
+    public function exportOf(User $user, ?array $statuses, ?string $search = null): StreamedResponse
+    {
+        return $this->csv->download(
+            'riwayat-penarikan',
+            $this->ownHistory($user, $statuses, $search),
+            Arr::except($this->exportColumns(), ['Pemilik', 'Email Pemilik', 'Nomor Rekening'])
+        );
+    }
+
+    /** @param  string[]|null  $statuses */
+    private function ownHistory(User $user, ?array $statuses, ?string $search): Builder
+    {
+        return $this->filtered($this->ownedBy($user)->with('campaign:id,title,slug'), $statuses, $search, [
+            'account_holder',
+            'bank_name',
+            'campaign.title',
+        ]);
     }
 
     /**
@@ -132,7 +155,13 @@ class DisbursementService
     /** @param  string[]|null  $statuses */
     public function export(?array $statuses, ?string $bank = null, ?string $search = null): StreamedResponse
     {
-        return $this->csv->download('pencairan-dana', $this->query($statuses, $bank, $search), [
+        return $this->csv->download('pencairan-dana', $this->query($statuses, $bank, $search), $this->exportColumns());
+    }
+
+    /** @return array<string, callable> */
+    private function exportColumns(): array
+    {
+        return [
             'ID' => fn (Disbursement $row) => $row->id,
             'Kampanye' => fn (Disbursement $row) => $row->campaign?->title,
             'Pemilik' => fn (Disbursement $row) => $row->campaign?->user?->name,
@@ -146,7 +175,7 @@ class DisbursementService
             'Catatan' => fn (Disbursement $row) => $row->note,
             'Diajukan' => fn (Disbursement $row) => $row->created_at,
             'Diproses' => fn (Disbursement $row) => $row->processed_at,
-        ]);
+        ];
     }
 
     /** Pilihan filter, diambil dari pencairan yang benar-benar ada. */
@@ -158,19 +187,29 @@ class DisbursementService
     /** @param  string[]|null  $statuses */
     private function query(?array $statuses, ?string $bank, ?string $search): Builder
     {
-        return Disbursement::with([
+        $query = Disbursement::with([
             'campaign:id,title,slug,user_id,collected_amount',
             'campaign.user:id,name,email',
-        ])
+        ])->when($bank !== null, fn ($query) => $query->where('bank_name', $bank));
+
+        return $this->filtered($query, $statuses, $search, [
+            'account_holder',
+            'bank_name',
+            'campaign.title',
+            'campaign.user.name',
+            'campaign.user.email',
+        ]);
+    }
+
+    /**
+     * @param  string[]|null  $statuses
+     * @param  string[]  $searchable  Kolom yang dicari
+     */
+    private function filtered(Builder $query, ?array $statuses, ?string $search, array $searchable): Builder
+    {
+        return $query
             ->when($statuses !== null, fn ($query) => $query->whereIn('status', $statuses))
-            ->when($bank !== null, fn ($query) => $query->where('bank_name', $bank))
-            ->when($search !== null, fn ($query) => TextSearch::apply($query, $search, [
-                'account_holder',
-                'bank_name',
-                'campaign.title',
-                'campaign.user.name',
-                'campaign.user.email',
-            ]));
+            ->when($search !== null, fn ($query) => TextSearch::apply($query, $search, $searchable));
     }
 
     public function process(Disbursement $disbursement, User $admin, string $status, ?string $note, ?UploadedFile $proof): Disbursement

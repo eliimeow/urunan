@@ -15,7 +15,7 @@ export function CampaignCover({ campaign, className }: { campaign: Campaign; cla
         <img
           src={url}
           alt={campaign.title}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
+          className="h-full w-full object-cover transition-transform duration-400 group-hover:scale-105 motion-reduce:transition-none"
         />
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-grid px-4 pt-8 text-center">

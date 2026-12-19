@@ -233,7 +233,7 @@ function PanelSubmenu<T extends string>({ group, value, onSelect }: PanelSubmenu
         <ChevronRight className={cn("ml-auto transition-transform group-data-[collapsible=icon]:hidden", visible && "rotate-90")} />
       </CollapsibleTrigger>
       {total > 0 && !visible && <SidebarMenuBadge className={cn(BADGE_CLASS, "top-2.5! right-8")}>{total}</SidebarMenuBadge>}
-      <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none">
+      <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-300 data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none">
         <SidebarMenuSub className="mt-2">
           {group.items.map((item) => (
             <SidebarMenuSubItem key={item.value}>

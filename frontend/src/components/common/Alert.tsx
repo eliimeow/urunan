@@ -10,8 +10,8 @@ const TONES = {
   error: { className: "bg-danger", icon: TriangleAlert },
 };
 
-const SLIDE_DOWN = "animate-[alert-slide-down_0.35s_cubic-bezier(0.4,0,0.2,1)_both]";
-const SLIDE_UP = "animate-[alert-slide-up_0.35s_cubic-bezier(0.4,0,0.2,1)_forwards]";
+const SLIDE_DOWN = "animate-[alert-slide-down_0.5s_cubic-bezier(0.4,0,0.2,1)_both]";
+const SLIDE_UP = "animate-[alert-slide-up_0.5s_cubic-bezier(0.4,0,0.2,1)_forwards]";
 const COUNTDOWN =
   "after:absolute after:bottom-0 after:left-0 after:h-1 after:w-full after:origin-left after:bg-current after:opacity-40 after:animate-[alert-progress_5s_linear_forwards]";
 

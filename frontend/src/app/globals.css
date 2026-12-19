@@ -30,6 +30,8 @@
 
   --info: #5294ff;
   --danger: #ff4d50;
+  /* Merah pekat untuk hover pada elemen yang sudah merah; pasangkan dengan teks putih. */
+  --danger-strong: #c80f14;
   --warning: #facc00;
   --accent: #7a83ff;
   --highlight: #ff8fd0;
@@ -47,6 +49,7 @@
 
   --color-info: var(--info);
   --color-danger: var(--danger);
+  --color-danger-strong: var(--danger-strong);
   --color-warning: var(--warning);
   --color-accent: var(--accent);
   --color-highlight: var(--highlight);
@@ -59,6 +62,9 @@
   --radius-base: var(--border-radius);
 
   --shadow-shadow: var(--shadow);
+
+  /* Durasi untuk semua `transition-*` tanpa `duration-*`, misalnya hover tombol. */
+  --default-transition-duration: 220ms;
 
   --font-weight-base: var(--base-font-weight);
   --font-weight-heading: var(--heading-font-weight);
@@ -121,15 +127,15 @@
   }
 }
 
-/* Pita donasi di beranda: isinya digandakan, jadi geser 50% terlihat menyambung */
+/* components/ui/marquee: dua jalur identik bergeser selebar dirinya, jadi terlihat menyambung */
 @keyframes marquee {
   to {
-    transform: translateX(-50%);
+    transform: translateX(-100%);
   }
 }
 
 @utility animate-marquee {
-  animation: marquee 50s linear infinite;
+  animation: marquee 65s linear infinite;
 }
 
 /*
@@ -161,13 +167,127 @@
   }
 
   [data-revealed] {
-    animation: reveal 600ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms) backwards;
+    animation: reveal 850ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms) backwards;
   }
 }
 
 @media screen and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   [data-reveal]:not([data-revealed]) {
     opacity: 0;
+  }
+}
+
+/* Kilau hijau yang menyapu skeleton dari kiri ke kanan; diam bila pengguna meminta gerakan dikurangi */
+@keyframes skeleton-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  60%,
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@utility skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background-image: linear-gradient(
+      100deg,
+      transparent 10%,
+      color-mix(in oklab, var(--main) 60%, transparent) 50%,
+      transparent 90%
+    );
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &::after {
+      animation: skeleton-shimmer 2.4s ease-in-out infinite;
+    }
+  }
+}
+
+/*
+ * Hover baris tabel: warna hijau menyapu dari kiri dan sel pertama bergeser sedikit. Hanya sel pertama,
+ * karena menggeser sel terakhir memunculkan scrollbar di pembungkus tabel.
+ */
+@utility table-hover {
+  & tr {
+    background-image: linear-gradient(
+      color-mix(in oklab, var(--main) 45%, transparent),
+      color-mix(in oklab, var(--main) 45%, transparent)
+    );
+    background-repeat: no-repeat;
+    background-size: 0% 100%;
+  }
+
+  @media (hover: hover) {
+    & tr:hover {
+      background-size: 100% 100%;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    & tr {
+      transition: background-size 500ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    & td:first-child {
+      transition: translate 500ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (hover: hover) {
+      & tr:hover td:first-child {
+        translate: 8px 0;
+      }
+    }
+  }
+}
+
+/*
+ * Dialog info (DetailDialog): kotaknya memantul dari bawah, ikonnya menyusul, lalu panel isinya masuk berurutan.
+ * Panel datang dari kiri karena gerakan dari bawah memunculkan scrollbar sesaat.
+ */
+@keyframes dialog-pop {
+  from {
+    opacity: 0;
+    transform: translateY(48px) scale(0.92);
+  }
+}
+
+@keyframes icon-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-25deg);
+  }
+}
+
+@utility stagger-children {
+  @media (prefers-reduced-motion: no-preference) {
+    & > * {
+      --reveal-from: translateX(-32px);
+      animation: reveal 630ms cubic-bezier(0.22, 1, 0.36, 1) 655ms backwards;
+    }
+    & > :nth-child(1) {
+      animation-delay: 180ms;
+    }
+    & > :nth-child(2) {
+      animation-delay: 275ms;
+    }
+    & > :nth-child(3) {
+      animation-delay: 370ms;
+    }
+    & > :nth-child(4) {
+      animation-delay: 465ms;
+    }
+    & > :nth-child(5) {
+      animation-delay: 560ms;
+    }
   }
 }
 

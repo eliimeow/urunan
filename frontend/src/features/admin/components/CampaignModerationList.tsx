@@ -1,8 +1,8 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { confirmAction } from "@/components/common/ConfirmDialog";
 import { PagedList } from "@/components/common/PagedList";
 import { getCategories } from "@/features/campaigns/api";
-import { usePagedList } from "@/hooks/usePagedList";
+import { useFilteredList } from "@/hooks/useFilteredList";
 import { formatRupiah } from "@/lib/format";
 import { SUSPENSION_TAGS, tagLabel } from "@/lib/suspension";
 import type { Campaign } from "@/types";
@@ -13,16 +13,16 @@ import {
   suspendCampaign,
   unsuspendCampaign,
   type CampaignReviewAction,
-  type QueueFilters,
 } from "../api";
+import type { ListFilters } from "@/lib/filtered-list";
 import type { PerformAction } from "../useAdminActions";
-import { useFilterOptions } from "../useFilterOptions";
-import { ActionButton, AdminRow } from "./AdminRow";
+import { useFilterOptions } from "@/hooks/useFilterOptions";
+import { ActionButton, DataRow } from "@/components/common/DataRow";
 import { CampaignDetailDialog } from "./CampaignDetailDialog";
-import { QueueTabs, type QueueTab } from "./QueueTabs";
+import { ListTabs, type ListTab } from "@/components/common/ListTabs";
 import { SuspendDialog } from "./SuspendDialog";
 
-const TABS: QueueTab[] = [
+const TABS: ListTab[] = [
   { value: "pending", label: "Menunggu Review", statuses: "pending_review", empty: "Tidak ada kampanye yang menunggu review." },
   { value: "active", label: "Aktif", statuses: "active", empty: "Belum ada kampanye aktif." },
   {
@@ -59,7 +59,7 @@ export function CampaignModerationList({ perform, onStatsChanged }: CampaignMode
   const categories = useFilterOptions(getCategoryOptions);
 
   return (
-    <QueueTabs
+    <ListTabs
       tabs={TABS}
       searchable="judul, nama atau email pemilik"
       filters={[{ param: "category_id", label: "Filter kategori", allLabel: "Semua kategori", options: categories }]}
@@ -67,18 +67,17 @@ export function CampaignModerationList({ perform, onStatsChanged }: CampaignMode
       exportCsv={campaignQueue.exportCsv}
     >
       {(view) => <CampaignRows perform={perform} onStatsChanged={onStatsChanged} {...view} />}
-    </QueueTabs>
+    </ListTabs>
   );
 }
 
 interface CampaignRowsProps extends CampaignModerationListProps {
-  filters: QueueFilters;
+  filters: ListFilters;
   empty: string;
 }
 
 function CampaignRows({ perform, onStatsChanged, filters, empty }: CampaignRowsProps) {
-  const fetchPage = useCallback((page: number) => campaignQueue.list(filters, page), [filters]);
-  const list = usePagedList(fetchPage);
+  const list = useFilteredList(campaignQueue, filters);
   const [detail, setDetail] = useState<Campaign | null>(null);
   const [suspendTarget, setSuspendTarget] = useState<Campaign | null>(null);
 
@@ -135,17 +134,10 @@ function CampaignRows({ perform, onStatsChanged, filters, empty }: CampaignRowsP
   }
 
   function renderActions(campaign: Campaign) {
-    const detailButton = (label: string) => (
-      <ActionButton tone="neutral" hint="Lihat isi lengkap kampanye dan dokumennya" onClick={async () => setDetail(campaign)}>
-        {label}
-      </ActionButton>
-    );
-
     switch (campaign.status) {
       case "pending_review":
         return (
           <>
-            {detailButton("Tinjau")}
             <ActionButton tone="success" hint="Setujui dan tampilkan ke publik" onClick={async () => void (await review(campaign.id, "approve"))}>
               Approve
             </ActionButton>
@@ -181,7 +173,7 @@ function CampaignRows({ perform, onStatsChanged, filters, empty }: CampaignRowsP
           </>
         );
       default:
-        return detailButton("Detail");
+        return null;
     }
   }
 
@@ -191,7 +183,7 @@ function CampaignRows({ perform, onStatsChanged, filters, empty }: CampaignRowsP
         list={list}
         emptyText={empty}
         renderItem={(campaign) => (
-          <AdminRow
+          <DataRow
             key={campaign.id}
             title={campaign.title}
             meta={
@@ -210,9 +202,10 @@ function CampaignRows({ perform, onStatsChanged, filters, empty }: CampaignRowsP
               </>
             }
             status={campaign.status}
+            onOpen={() => setDetail(campaign)}
           >
             {renderActions(campaign)}
-          </AdminRow>
+          </DataRow>
         )}
       />
 

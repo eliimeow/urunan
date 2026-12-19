@@ -86,7 +86,7 @@ function Dashboard() {
           />
         )}
       </div>
-      {tab === "history" && !failed && (loading ? <CampaignGridSkeleton count={3} /> : <CampaignHistory campaigns={campaigns} />)}
+      {tab === "history" && <CampaignHistory campaigns={loading || failed ? null : campaigns} />}
       {tab === "withdrawals" && <MyDisbursementHistory />}
       {isCampaigner && (
         <div hidden={tab !== "campaigns"}>

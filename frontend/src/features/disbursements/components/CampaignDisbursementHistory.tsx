@@ -1,39 +1,37 @@
 import { useState } from "react";
+import { PanelCard } from "@/components/common/PanelCard";
 import { Reveal } from "@/components/common/Reveal";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Tabs } from "@/components/common/Tabs";
 import type { Disbursement } from "@/types";
-import { summarizeDisbursements, type DisbursementFilter } from "../utils";
+import { disbursementTabs, summarizeDisbursements } from "../utils";
 import { DisbursementRow } from "./DisbursementRow";
 import { DisbursementSummaryCards } from "./DisbursementSummaryCards";
 
 /** Riwayat penarikan satu kampanye; datanya sudah ikut dimuat bersama halaman kelola. */
 export function CampaignDisbursementHistory({ disbursements }: { disbursements: Disbursement[] }) {
-  const [filter, setFilter] = useState<DisbursementFilter>("all");
-  const shown = disbursements.filter((item) => filter === "all" || item.status === filter);
+  const [value, setValue] = useState("all");
+  const summary = summarizeDisbursements(disbursements);
+  const tabs = disbursementTabs(summary, "Belum ada penarikan dari kampanye ini.");
+  const active = tabs.find((tab) => tab.value === value) ?? tabs[0];
+  const shown = disbursements.filter((item) => !active.statuses || item.status === active.statuses);
 
   return (
     <div className="space-y-6">
-      <DisbursementSummaryCards summary={summarizeDisbursements(disbursements)} filter={filter} onFilterChange={setFilter} />
-      <Reveal>
-        <Card>
-          <CardHeader>
-            <h2 className="text-xl">Riwayat Penarikan Kampanye Ini</h2>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {shown.length === 0 ? (
-              <p className="py-8 text-center">
-                {filter === "all" ? "Belum ada penarikan dari kampanye ini." : "Tidak ada penarikan dengan status ini."}
-              </p>
-            ) : (
-              shown.map((item) => (
-                <Reveal key={item.id} from="left">
-                  <DisbursementRow disbursement={item} />
-                </Reveal>
-              ))
-            )}
-          </CardContent>
-        </Card>
-      </Reveal>
+      <DisbursementSummaryCards summary={summary} />
+      <PanelCard title="Riwayat Penarikan Kampanye Ini">
+        <Tabs items={tabs} value={active.value} onChange={setValue} />
+        <div className="mt-4 space-y-3">
+          {shown.length === 0 ? (
+            <p className="py-8 text-center">{active.empty}</p>
+          ) : (
+            shown.map((item) => (
+              <Reveal key={item.id} from="left">
+                <DisbursementRow disbursement={item} />
+              </Reveal>
+            ))
+          )}
+        </div>
+      </PanelCard>
     </div>
   );
 }
