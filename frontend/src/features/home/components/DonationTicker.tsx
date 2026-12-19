@@ -3,18 +3,21 @@ import { Reveal } from "@/components/common/Reveal";
 import { Marquee } from "@/components/ui/marquee";
 import { formatRupiah, formatTimeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { RecentDonation } from "@/types";
+import type { HomeData, MarqueeSettings } from "@/types";
 
 const ICON_COLORS = ["bg-highlight", "bg-main", "bg-info", "bg-accent"];
 
-/** Pita berjalan berisi kartu donasi terbaru. */
-export function DonationTicker({ donations }: { donations: RecentDonation[] }) {
-  if (donations.length === 0) return null;
+const SECONDS_PER_ITEM: Record<MarqueeSettings["speed"], number> = { slow: 10, normal: 6.5, fast: 3.5 };
+
+/** Pita berjalan berisi kartu donasi; pilihan donasi dan kecepatannya diatur admin di Konfigurasi Web. */
+export function DonationTicker({ marquee }: { marquee: HomeData["marquee"] | undefined }) {
+  if (!marquee || marquee.donations.length === 0) return null;
 
   return (
-    <Reveal as="section" from="above" step={0} aria-label="Donasi terbaru">
+    <Reveal as="section" from="above" step={0} aria-label="Donasi dari para donatur">
       <Marquee
-        items={donations}
+        items={marquee.donations}
+        secondsPerItem={SECONDS_PER_ITEM[marquee.speed]}
         className="border-t-0 bg-warning"
         renderItem={(donation, i) => (
           <div

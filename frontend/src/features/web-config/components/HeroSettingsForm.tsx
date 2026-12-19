@@ -5,15 +5,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { runAction } from "@/lib/run-action";
 import type { HeroSettings } from "@/types";
 import { updateHeroSettings } from "../api";
+import { rangeError } from "../range-error";
 
 /** Batas yang sama dengan UpdateHeroSettingsRequest (backend). */
 const INTERVAL = { min: 3, max: 30 };
 const MAX_SLIDES = { min: 1, max: 10 };
-
-function rangeError(value: string, { min, max }: { min: number; max: number }): string | undefined {
-  const number = Number(value);
-  return Number.isInteger(number) && number >= min && number <= max ? undefined : `Isi angka ${min} sampai ${max}.`;
-}
 
 export function HeroSettingsForm({ settings, onSaved }: { settings: HeroSettings; onSaved: () => Promise<void> }) {
   const [autoplay, setAutoplay] = useState(settings.autoplay);

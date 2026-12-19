@@ -13,6 +13,15 @@ export interface Announcement {
   href: string | null;
 }
 
+/** Pengaturan pita donasi berjalan di landing page. */
+export interface MarqueeSettings {
+  is_active: boolean;
+  sort: "latest" | "highest" | "random";
+  period: "all" | "month" | "week" | "day";
+  limit: number;
+  speed: "slow" | "normal" | "fast";
+}
+
 export interface Faq {
   question: string;
   answer: string;

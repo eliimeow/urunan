@@ -20,6 +20,7 @@ Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Larav
   - **Konfigurasi Web** (menu bertingkat):
     - **Hero Carousel** landing page (lihat di bawah).
     - **Pengumuman**: pita di atas semua halaman, dengan jenis dan tautan opsional.
+    - **Marquee Donasi** landing page: donasi terbaru, tertinggi, atau acak, beserta periode, jumlah, dan kecepatannya.
     - **Kategori**: tambah, ubah, dan nonaktifkan kategori kampanye. Yang sudah dipakai kampanye tidak bisa dihapus.
     - **FAQ** landing page. FAQ bawaan (`WebSettingStore`) dipakai sampai admin mengubahnya.
     - **Syarat & Ketentuan** (`/terms`): ubah, tambah, dan urutkan bagiannya. Teks bawaan dipakai sampai admin mengubahnya.

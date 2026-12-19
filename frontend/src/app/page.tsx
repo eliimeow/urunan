@@ -23,12 +23,11 @@ export default function HomePage() {
   // Bagian pelengkap: bila gagal dimuat cukup disembunyikan, daftar kampanye tetap tampil
   const home = useLoad(getHome);
   const leaderboard = useLoad(useCallback(() => getLeaderboard("all"), []));
-  const recentDonations = home.data?.recent_donations ?? [];
 
   return (
     <div>
       <HeroSection hero={home.data?.hero} loading={home.loading} />
-      <DonationTicker donations={recentDonations} />
+      <DonationTicker marquee={home.data?.marquee} />
       {(home.loading || home.data) && <ImpactStats stats={home.data?.stats} />}
 
       <section id="kampanye" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-14">
@@ -48,7 +47,7 @@ export default function HomePage() {
       </section>
 
       <HowItWorks />
-      <CommunitySection donations={recentDonations} topDonors={leaderboard.data ?? []} />
+      <CommunitySection donations={home.data?.recent_donations ?? []} topDonors={leaderboard.data ?? []} />
       <FaqSection faqs={home.data?.faqs ?? []} />
       <ClosingCta />
       <PaymentChannels />

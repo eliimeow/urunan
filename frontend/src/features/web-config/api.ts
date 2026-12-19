@@ -12,6 +12,7 @@ import type {
   HeroData,
   HeroIllustration,
   HeroSettings,
+  MarqueeSettings,
   Term,
   Terms,
 } from "@/types";
@@ -74,6 +75,10 @@ export const getAnnouncement = () =>
   api.get<{ announcement: Announcement }>(`${CONFIG}/announcement`).then((res) => res.announcement);
 
 export const updateAnnouncement = (input: Announcement) => api.put(`${CONFIG}/announcement`, input);
+
+export const getMarquee = () => api.get<{ marquee: MarqueeSettings }>(`${CONFIG}/marquee`).then((res) => res.marquee);
+
+export const updateMarquee = (input: MarqueeSettings) => api.put(`${CONFIG}/marquee`, input);
 
 export const getFaqs = () => api.get<{ faqs: Faq[] }>(`${CONFIG}/faqs`).then((res) => res.faqs);
 

@@ -1,6 +1,6 @@
 import type { Campaign } from "./campaign";
 import type { PublicDonation } from "./donation";
-import type { Faq, LinkTarget } from "./web-config";
+import type { Faq, LinkTarget, MarqueeSettings } from "./web-config";
 
 export interface RecentDonation extends PublicDonation {
   campaign: Pick<Campaign, "title" | "slug">;
@@ -55,5 +55,7 @@ export interface HomeData {
   };
   hero: HeroData;
   faqs: Faq[];
+  /** Null bila dinonaktifkan admin. */
+  marquee: { speed: MarqueeSettings["speed"]; donations: RecentDonation[] } | null;
   recent_donations: RecentDonation[];
 }

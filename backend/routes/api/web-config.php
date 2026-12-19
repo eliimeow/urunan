@@ -26,6 +26,8 @@ Route::prefix('admin/web-config')->middleware(['auth:sanctum', 'role:admin'])->g
 
     Route::get('/announcement', [WebContentController::class, 'announcement']);
     Route::put('/announcement', [WebContentController::class, 'updateAnnouncement']);
+    Route::get('/marquee', [WebContentController::class, 'marquee']);
+    Route::put('/marquee', [WebContentController::class, 'updateMarquee']);
     Route::get('/faqs', [WebContentController::class, 'faqs']);
     Route::put('/faqs', [WebContentController::class, 'updateFaqs']);
     // Isinya dibaca dari /terms dan /contact yang publik

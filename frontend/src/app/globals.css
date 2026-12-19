@@ -165,7 +165,7 @@
   }
 }
 
-/* components/ui/marquee: dua jalur identik bergeser selebar dirinya, jadi terlihat menyambung */
+/* components/ui/marquee: dua jalur identik bergeser selebar dirinya, jadi terlihat menyambung. Durasinya diatur komponennya. */
 @keyframes marquee {
   to {
     transform: translateX(-100%);
@@ -173,7 +173,7 @@
 }
 
 @utility animate-marquee {
-  animation: marquee 65s linear infinite;
+  animation: marquee linear infinite;
 }
 
 /*

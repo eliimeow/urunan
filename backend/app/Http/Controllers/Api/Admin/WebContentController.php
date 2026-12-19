@@ -6,12 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateAnnouncementRequest;
 use App\Http\Requests\Admin\UpdateContactRequest;
 use App\Http\Requests\Admin\UpdateFaqsRequest;
+use App\Http\Requests\Admin\UpdateMarqueeRequest;
 use App\Http\Requests\Admin\UpdateTermsRequest;
 use App\Models\WebSetting;
 use App\Services\WebConfig\WebSettingStore;
 use Illuminate\Http\JsonResponse;
 
-/** Teks situs yang dikelola admin: pengumuman, FAQ, syarat dan ketentuan, serta kontak. */
+/** Teks situs yang dikelola admin: pengumuman, marquee donasi, FAQ, syarat dan ketentuan, serta kontak. */
 class WebContentController extends Controller
 {
     public function __construct(private WebSettingStore $settings)
@@ -34,6 +35,23 @@ class WebContentController extends Controller
         );
 
         return response()->json(['message' => 'Pengumuman disimpan. Muat ulang halaman untuk melihatnya.']);
+    }
+
+    public function marquee(): JsonResponse
+    {
+        return response()->json(['marquee' => $this->settings->get(WebSetting::MARQUEE)]);
+    }
+
+    public function updateMarquee(UpdateMarqueeRequest $request): JsonResponse
+    {
+        $this->settings->put(
+            $request->user(),
+            WebSetting::MARQUEE,
+            ['is_active' => $request->boolean('is_active'), 'limit' => $request->integer('limit')] + $request->validated(),
+            'marquee.updated'
+        );
+
+        return response()->json(['message' => 'Marquee donasi disimpan.']);
     }
 
     public function faqs(): JsonResponse

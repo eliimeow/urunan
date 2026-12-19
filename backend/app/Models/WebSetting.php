@@ -9,6 +9,7 @@ class WebSetting extends Model
 {
     public const HERO_CAROUSEL = 'hero_carousel';
     public const ANNOUNCEMENT = 'announcement';
+    public const MARQUEE = 'marquee';
     public const FAQS = 'faqs';
     public const TERMS = 'terms';
     public const CONTACT = 'contact';

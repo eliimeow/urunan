@@ -23,9 +23,10 @@ import { ContactConfig } from "@/features/web-config/components/ContactConfig";
 import { DonationMessageList } from "@/features/web-config/components/DonationMessageList";
 import { FaqConfig } from "@/features/web-config/components/FaqConfig";
 import { HeroCarouselConfig } from "@/features/web-config/components/HeroCarouselConfig";
+import { MarqueeConfig } from "@/features/web-config/components/MarqueeConfig";
 import { TermsConfig } from "@/features/web-config/components/TermsConfig";
 
-type AdminTab = "users" | "account-appeals" | "campaign-appeals" | "students" | "campaigns" | "disbursements" | "reports" | "web-hero" | "web-announcement" | "web-categories" | "web-faq" | "web-terms" | "web-contact" | "web-messages" | "audit";
+type AdminTab = "users" | "account-appeals" | "campaign-appeals" | "students" | "campaigns" | "disbursements" | "reports" | "web-hero" | "web-announcement" | "web-marquee" | "web-categories" | "web-faq" | "web-terms" | "web-contact" | "web-messages" | "audit";
 
 export default function AdminPage() {
   const router = useRouter();
@@ -64,6 +65,7 @@ export default function AdminPage() {
       items: [
         { value: "web-hero", label: "Hero Carousel" },
         { value: "web-announcement", label: "Pengumuman" },
+        { value: "web-marquee", label: "Marquee Donasi" },
         { value: "web-categories", label: "Kategori", title: "Kategori Kampanye" },
         { value: "web-faq", label: "FAQ" },
         { value: "web-terms", label: "Syarat & Ketentuan" },
@@ -100,6 +102,7 @@ export default function AdminPage() {
         {tab === "reports" && <ReportList perform={perform} />}
         {tab === "web-hero" && <HeroCarouselConfig perform={perform} />}
         {tab === "web-announcement" && <AnnouncementConfig />}
+        {tab === "web-marquee" && <MarqueeConfig />}
         {tab === "web-categories" && <CategoryConfig />}
         {tab === "web-faq" && <FaqConfig />}
         {tab === "web-terms" && <TermsConfig />}

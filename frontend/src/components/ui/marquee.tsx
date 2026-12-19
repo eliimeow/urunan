@@ -7,6 +7,8 @@ interface MarqueeProps<T> extends Omit<React.ComponentProps<"div">, "children"> 
   renderItem: (item: T, index: number) => React.ReactNode
   /** Daftar yang lebih pendek diulang agar satu jalur tetap memenuhi layar lebar. */
   minItems?: number
+  /** Durasi per item, agar kecepatannya sama berapa pun jumlah itemnya. */
+  secondsPerItem: number
 }
 
 /** Dua jalur identik berjalan berdampingan; berhenti saat disorot. */
@@ -14,6 +16,7 @@ function Marquee<T>({
   items,
   renderItem,
   minItems = 8,
+  secondsPerItem,
   className,
   ...props
 }: MarqueeProps<T>) {
@@ -35,6 +38,7 @@ function Marquee<T>({
         <ul
           key={trackIndex}
           aria-hidden={trackIndex === 1 || undefined}
+          style={{ animationDuration: `${track.length * secondsPerItem}s` }}
           className={cn(
             "flex shrink-0 animate-marquee items-center py-4 group-hover/marquee:[animation-play-state:paused] motion-reduce:animate-none",
             trackIndex === 1 && "motion-reduce:hidden",

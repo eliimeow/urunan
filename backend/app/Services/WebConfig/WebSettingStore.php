@@ -21,6 +21,7 @@ class WebSettingStore
             'target' => 'internal',
             'href' => null,
         ],
+        WebSetting::MARQUEE => ['is_active' => true, 'sort' => 'latest', 'period' => 'all', 'limit' => 10, 'speed' => 'normal'],
         WebSetting::FAQS => [
             [
                 'question' => 'Bagaimana saya tahu kampanyenya asli?',

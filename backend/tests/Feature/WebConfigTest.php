@@ -30,7 +30,7 @@ class WebConfigTest extends TestCase
     {
         $endpoints = [
             ['GET', '/announcement'], ['PUT', '/announcement'], ['GET', '/faqs'], ['PUT', '/faqs'],
-            ['PUT', '/terms'], ['PUT', '/contact'],
+            ['PUT', '/terms'], ['PUT', '/contact'], ['GET', '/marquee'], ['PUT', '/marquee'],
             ['GET', '/categories'], ['POST', '/categories'], ['GET', '/messages'], ['GET', '/messages/export'],
         ];
 
@@ -83,6 +83,38 @@ class WebConfigTest extends TestCase
 
         $this->putJson(self::URL . '/faqs', ['faqs' => []])->assertOk();
         $this->getJson('/api/home')->assertJsonPath('faqs', []);
+    }
+
+    public function test_marquee_follows_sort_period_limit_and_visibility(): void
+    {
+        $campaign = $this->makeCampaign($this->verifiedStudent());
+        $donor = $this->makeUser();
+        foreach ([[50000, 40], [20000, 3], [90000, 2], [10000, 0]] as [$amount, $daysAgo]) {
+            $this->makeDonation($campaign, $donor, ['status' => 'paid', 'amount' => $amount, 'paid_at' => now()->subDays($daysAgo)->subHour()]);
+        }
+        $amounts = fn () => array_column($this->getJson('/api/home')->assertOk()->json('marquee.donations'), 'amount');
+        $this->assertSame([10000, 90000, 20000, 50000], $amounts());
+
+        $this->actingAsRole('admin');
+        $base = ['is_active' => true, 'sort' => 'highest', 'period' => 'all', 'limit' => 2, 'speed' => 'fast'];
+        $save = fn (array $changes) => $this->putJson(self::URL . '/marquee', $changes + $base);
+
+        $save(['limit' => 31, 'sort' => 'lain', 'period' => 'tahun', 'speed' => 'kilat'])
+            ->assertJsonValidationErrors(['limit', 'sort', 'period', 'speed']);
+
+        $save([])->assertOk();
+        $this->assertSame([90000, 50000], $amounts());
+        $this->getJson('/api/home')->assertJsonPath('marquee.speed', 'fast')->assertJsonCount(4, 'recent_donations');
+
+        $save(['period' => 'month', 'limit' => 10])->assertOk();
+        $this->assertSame([90000, 20000, 10000], $amounts());
+        $save(['sort' => 'latest', 'period' => 'day'])->assertOk();
+        $this->assertSame([10000], $amounts());
+        $save(['sort' => 'random', 'period' => 'week', 'limit' => 10])->assertOk();
+        $this->assertEqualsCanonicalizing([10000, 90000, 20000], $amounts());
+
+        $save(['is_active' => false])->assertOk();
+        $this->getJson('/api/home')->assertJsonPath('marquee', null)->assertJsonCount(4, 'recent_donations');
     }
 
     public function test_terms_have_defaults_and_can_be_replaced_but_not_emptied(): void
