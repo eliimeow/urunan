@@ -437,6 +437,61 @@
   }
 }
 
+/*
+ * Podium leaderboard: panggung naik dari bawah section, donaturnya menyusul dari balik panggung, lalu
+ * angka dan mahkotanya. Giliran tiap panggung diatur lewat --podium-delay.
+ */
+@keyframes podium-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* Lebihnya 2.5rem supaya mahkota dan starburst ikut tersembunyi di balik panggung */
+@keyframes podium-stand {
+  from {
+    transform: translateY(calc(100% + 2.5rem));
+  }
+}
+
+@keyframes crown-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-48px) rotate(-30deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(5px) rotate(6deg);
+  }
+  78% {
+    transform: translateY(-5px) rotate(-3deg);
+  }
+}
+
+@utility podium-rise {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: podium-rise 1600ms cubic-bezier(0.22, 1, 0.36, 1) var(--podium-delay) backwards;
+  }
+}
+
+@utility podium-stand {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: podium-stand 1100ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--podium-delay) + 800ms) backwards;
+  }
+}
+
+@utility podium-number {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: icon-pop 700ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--podium-delay) + 1000ms) backwards;
+  }
+}
+
+@utility crown-drop {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: crown-drop 900ms ease-out calc(var(--podium-delay) + 1600ms) backwards;
+  }
+}
+
 /* Berputar per takik seperti putaran brankas */
 @keyframes decor-dial {
   0%,
