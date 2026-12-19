@@ -366,3 +366,34 @@ export function ContactArt({ name, className }: { name: ContactArtName; classNam
     </Art>
   );
 }
+
+/** Surat terima kasih yang keluar dari amplopnya. */
+export function ThankYouLetter({ className }: { className?: string }) {
+  return (
+    <Art viewBox="0 0 200 184" className={className}>
+      <path d="M16 88L100 24L184 88V174H16Z" fill="var(--highlight)" />
+      <g className="transition-transform duration-700 ease-out group-hover/impact:-translate-y-2 motion-reduce:transition-none motion-reduce:group-hover/impact:translate-y-0">
+        <rect x="42" y="8" width="116" height="140" rx="5" fill="var(--secondary-background)" />
+        <path d={HEART} transform="translate(100 56) scale(0.52)" strokeWidth={7.5} fill="var(--danger)" />
+        <path d="M66 98H134M82 112H118" />
+      </g>
+      <path d="M16 88L100 142L184 88V170C184 174 182 176 178 176H22C18 176 16 174 16 170Z" fill="var(--warning)" />
+      <path d="M19 174L76 127M181 174L124 127" />
+    </Art>
+  );
+}
+
+const IMPACT_ART = {
+  total: <Coin cx={40} cy={40} r={32} />,
+  campaigns: <GraduationCap transform="translate(38 34) scale(0.62)" />,
+  donations: <path d={HEART} transform="translate(40 41) scale(0.6)" strokeWidth={7} fill="var(--danger)" />,
+};
+
+/** Gambar kecil untuk tiap angka dampak donatur. */
+export function ImpactArt({ name, className }: { name: keyof typeof IMPACT_ART; className?: string }) {
+  return (
+    <Art viewBox="0 0 80 80" className={cn("shrink-0", className)}>
+      {IMPACT_ART[name]}
+    </Art>
+  );
+}

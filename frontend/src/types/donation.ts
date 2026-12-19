@@ -17,6 +17,14 @@ export interface Donation {
   campaign?: Pick<Campaign, "id" | "title" | "slug" | "cover_image" | "status">;
 }
 
+/** Ringkasan donasi lunas milik pengguna. */
+export interface DonationImpact {
+  total_donated: number;
+  /** Kampanye unik; berdonasi berkali-kali ke kampanye yang sama dihitung satu. */
+  campaigns_count: number;
+  donations_count: number;
+}
+
 export interface PublicDonation {
   id: number;
   donor_name: string;

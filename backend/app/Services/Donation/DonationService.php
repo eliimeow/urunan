@@ -103,6 +103,21 @@ class DonationService
         ]);
     }
 
+    /**
+     * Dampak donasi pengguna. Hanya yang lunas, jadi donasi yang direfund otomatis berkurang lagi.
+     *
+     * @return array{total_donated: int, campaigns_count: int, donations_count: int}
+     */
+    public function impactOf(User $user): array
+    {
+        $totals = $this->ownedBy($user, [Donation::STATUS_PAID], null)
+            ->toBase()
+            ->selectRaw('COALESCE(SUM(amount), 0) as total_donated, COUNT(DISTINCT campaign_id) as campaigns_count, COUNT(*) as donations_count')
+            ->first();
+
+        return array_map('intval', (array) $totals);
+    }
+
     /** @param  string[]|null  $statuses */
     private function ownedBy(User $user, ?array $statuses, ?string $search): Builder
     {

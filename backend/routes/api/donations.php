@@ -14,6 +14,7 @@ Route::post('/midtrans/webhook', MidtransWebhookController::class);
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/campaigns/{campaign}/donate', [DonationController::class, 'store']);
     Route::get('/my/donations', [DonationController::class, 'index']);
+    Route::get('/my/donations/impact', [DonationController::class, 'impact']);
     Route::get('/my/donations/export', [DonationController::class, 'export']);
     Route::get('/donations/{orderId}', [DonationController::class, 'show']);
 });

@@ -22,6 +22,11 @@ class DonationController extends Controller
         return response()->json($this->donations->historyOf($request->user(), $this->statusFilter($request), $this->searchFilter($request)));
     }
 
+    public function impact(Request $request): JsonResponse
+    {
+        return response()->json(['impact' => $this->donations->impactOf($request->user())]);
+    }
+
     public function export(Request $request): StreamedResponse
     {
         return $this->donations->exportOf($request->user(), $this->statusFilter($request), $this->searchFilter($request));

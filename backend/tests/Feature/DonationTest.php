@@ -138,6 +138,39 @@ class DonationTest extends TestCase
         $this->assertSame(['Biaya Obat', '50000', 'Tidak', "'=SUM(1)"], [$row['Kampanye'], $row['Jumlah'], $row['Anonim'], $row['Pesan']]);
     }
 
+    public function test_impact_counts_only_own_paid_donations(): void
+    {
+        $owner = $this->verifiedStudent();
+        $first = $this->makeCampaign($owner);
+        $second = $this->makeCampaign($owner);
+        $donor = $this->makeUser();
+        $other = $this->makeUser();
+        $impact = fn (string $query = '') => $this->getJson("/api/my/donations/impact{$query}")->assertOk()->json('impact');
+
+        $this->getJson('/api/my/donations/impact')->assertUnauthorized();
+        $this->actingAsUser($donor);
+        $this->assertSame(['total_donated' => 0, 'campaigns_count' => 0, 'donations_count' => 0], $impact());
+
+        $this->makeDonation($first, $donor, ['status' => 'paid', 'amount' => 10000]);
+        $this->makeDonation($first, $donor, ['status' => 'paid', 'amount' => 20000, 'is_anonymous' => true]);
+        $this->makeDonation($first, $other, ['status' => 'paid', 'amount' => 999000]);
+        foreach (['pending', 'failed', 'expired', 'cancelled', 'refunded'] as $status) {
+            $this->makeDonation($second, $donor, ['status' => $status]);
+        }
+        $expected = ['total_donated' => 30000, 'campaigns_count' => 1, 'donations_count' => 2];
+        $this->assertSame($expected, $impact());
+        // Pengguna lain tidak bisa diintip lewat parameter
+        $this->assertSame($expected, $impact("?user_id={$other->id}"));
+
+        // Ikut berubah saat pembayaran baru berhasil, lalu saat direfund
+        $new = $this->makeDonation($second, $donor);
+        $this->notify($new->order_id, 'settlement')->assertOk();
+        $this->assertSame(['total_donated' => 80000, 'campaigns_count' => 2, 'donations_count' => 3], $impact());
+        $this->assertSame(3, $this->getJson('/api/my/donations?status=paid')->json('total'));
+        $this->notify($new->order_id, 'refund')->assertOk();
+        $this->assertSame($expected, $impact());
+    }
+
     public function test_refresh_syncs_status_from_midtrans(): void
     {
         $campaign = $this->makeCampaign($this->verifiedStudent());

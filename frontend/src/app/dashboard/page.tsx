@@ -16,6 +16,7 @@ import { canManageCampaigns, dashboardHref, dashboardItems, parseDashboardTab } 
 import { useDashboardData } from "@/features/dashboard/useDashboardData";
 import { MyDisbursementHistory } from "@/features/disbursements/components/MyDisbursementHistory";
 import { DonationHistory } from "@/features/donations/components/DonationHistory";
+import { MyImpact } from "@/features/donations/components/MyImpact";
 import { StudentVerificationForm } from "@/features/students/components/StudentVerificationForm";
 
 export default function DashboardPage() {
@@ -71,6 +72,7 @@ function Dashboard() {
       )}
       {/* Tab disembunyikan, bukan dilepas, agar isian form tidak hilang saat berpindah tab */}
       <div hidden={tab !== "donations"}>
+        <MyImpact name={user.name} />
         <DonationHistory />
       </div>
       <div hidden={tab !== "kyc"}>

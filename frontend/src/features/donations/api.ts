@@ -1,7 +1,7 @@
 import { api } from "@/lib/api-client";
 import { filteredList } from "@/lib/filtered-list";
 import { fromPaginator } from "@/lib/pagination";
-import type { Donation, LeaderboardEntry, PageMeta } from "@/types";
+import type { Donation, DonationImpact, LeaderboardEntry, PageMeta } from "@/types";
 
 export type LeaderboardPeriod = "all" | "month";
 
@@ -27,6 +27,9 @@ export const myDonations = filteredList<Donation, { data: Donation[] } & PageMet
   "riwayat-donasi",
   fromPaginator
 );
+
+export const getMyImpact = () =>
+  api.get<{ impact: DonationImpact }>("/api/my/donations/impact").then((res) => res.impact);
 
 /** `refresh` meminta backend menanyakan status terbaru ke Midtrans. */
 export const getDonation = (orderId: string, refresh = false) =>
