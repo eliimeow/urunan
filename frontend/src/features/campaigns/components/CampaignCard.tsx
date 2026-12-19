@@ -26,6 +26,7 @@ export function CampaignCard({ campaign, manageHref, badge }: CampaignCardProps)
       href={manageHref ?? `/campaigns/${campaign.slug}`}
       target={manageHref ? "_blank" : undefined}
       aria-label={manageHref ? `Kelola ${campaign.title} (membuka tab baru)` : undefined}
+      data-cursor-outline="content"
       className="group rounded-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
     >
       <Card className="h-full gap-0 overflow-hidden py-0 transition-all group-hover:translate-x-boxShadowX group-hover:translate-y-boxShadowY group-hover:shadow-none">

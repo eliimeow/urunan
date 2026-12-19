@@ -35,6 +35,28 @@
   --warning: #facc00;
   --accent: #7a83ff;
   --highlight: #ff8fd0;
+
+  --cursor-default: auto;
+  --cursor-pointer: pointer;
+}
+
+/*
+ * Kursor bertema, hanya untuk mouse. Pengguna yang meminta kontras tinggi tetap memakai kursor sistemnya.
+ * Dua angka setelah url adalah titik kliknya: ujung panah dan ujung telunjuk.
+ */
+@media (pointer: fine) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  :root {
+    --cursor-default: url("/images/cursors/default.svg") 3 2, auto;
+    --cursor-pointer: url("/images/cursors/pointer.svg") 12 3, pointer;
+  }
+}
+
+/*
+ * Dipasang components/common/CustomCursor selama lingkaran kursornya aktif. Hanya kursor biasa yang
+ * disembunyikan: di atas elemen yang bisa diklik, kursor telunjuk tetap menunjukkan titik kliknya.
+ */
+:root[data-custom-cursor] {
+  --cursor-default: none;
 }
 
 @theme inline {
@@ -71,6 +93,11 @@
 }
 
 @layer base {
+  html,
+  label {
+    cursor: var(--cursor-default);
+  }
+
   body {
     @apply bg-background text-foreground font-base;
     font-family: var(--base-font-family);
@@ -85,10 +112,21 @@
     @apply font-heading;
   }
 
+  a[href],
+  select:not(:disabled),
   button:not(:disabled),
   [role="button"]:not(:disabled) {
-    cursor: pointer;
+    cursor: var(--cursor-pointer);
   }
+}
+
+/* Menimpa utilitas bawaan Tailwind agar memakai kursor yang sama */
+@utility cursor-default {
+  cursor: var(--cursor-default);
+}
+
+@utility cursor-pointer {
+  cursor: var(--cursor-pointer);
 }
 
 /* Animasi alert: turun saat muncul, garis hitung mundur, lalu naik saat hilang */

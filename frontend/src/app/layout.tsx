@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { ConfirmDialogHost } from "@/components/common/ConfirmDialog";
+import { CustomCursor } from "@/components/common/CustomCursor";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import { Toaster } from "@/components/ui/toast";
@@ -42,6 +43,7 @@ export default function RootLayout({
           </TooltipProvider>
           <ConfirmDialogHost />
           <Toaster />
+          <CustomCursor />
         </AuthProvider>
       </body>
     </html>

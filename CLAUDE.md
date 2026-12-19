@@ -14,7 +14,7 @@ Platform crowdfunding mahasiswa. `backend/` Laravel 9 (REST API), `frontend/` Ne
 Gaya: neo-brutalism. Border hitam tebal, hard shadow, sudut kecil, warna datar. Filosofinya: *maximalist in expression, minimal in clutter*. Prioritas saat berbenturan: keterbacaan, lalu aksi utama, lalu informasi donasi, baru dekorasi.
 
 ### Token
-Semua token ada di `frontend/src/app/globals.css`. Jangan menulis hex, `bg-red-500`, atau `shadow-lg` di komponen. Pengecualiannya hanya dua: warna kulit dan rambut di `illustrations.tsx`, serta `red-700` untuk pesan validasi form (lewat prop `error` pada `Field` dan `INVALID_CLASS`), karena `danger` kurang kontras sebagai teks kecil.
+Semua token ada di `frontend/src/app/globals.css`. Jangan menulis hex, `bg-red-500`, atau `shadow-lg` di komponen. Pengecualiannya hanya tiga: warna kulit dan rambut di `illustrations.tsx`, kursor di `public/images/cursors` (file SVG tidak bisa membaca token, jadi samakan manual bila warna tema berubah), serta `red-700` untuk pesan validasi form (lewat prop `error` pada `Field` dan `INVALID_CLASS`), karena `danger` kurang kontras sebagai teks kecil.
 
 | Token | Dipakai untuk |
 | --- | --- |
@@ -66,6 +66,7 @@ Setiap tampilan data harus menangani empat keadaan: memuat, kosong, gagal, dan b
 ### Responsif, aksesibilitas, dan teks
 - Rancang dari ponsel. Tidak boleh ada gulir horizontal halaman atau nominal terpotong, mulai lebar 320px.
 - Elemen yang bisa diklik adalah `button` atau `a`/`Link`, bukan `div`. Fokus keyboard harus terlihat, dan tombol ikon punya `aria-label`.
+- Kursor bertema diatur di `globals.css`. Untuk elemen yang bisa diklik di luar tombol dan tautan, pakai `cursor-pointer`; jangan menulis `cursor: pointer` langsung. Lingkaran kursor, jejak, dan sudut hover dari `common/CustomCursor` mengikuti aturan itu otomatis; bila yang terlihat sebagai tombol bukan elemen yang diklik, tandai dengan `data-cursor-outline`.
 - Informasi tidak hanya disampaikan lewat warna; sertakan teks atau ikon.
 - Teks antarmuka berbahasa Indonesia, menyapa dengan "Anda", singkat. Tombol memakai kata kerja ("Ajukan Kampanye"). Pesan gagal menyebutkan apa yang bisa dilakukan pengguna.
 

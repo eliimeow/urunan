@@ -33,6 +33,7 @@ export function RowTitle({ onOpen, children }: { onOpen: () => void; children: R
     <button
       type="button"
       aria-haspopup="dialog"
+      data-cursor-outline="container"
       onClick={onOpen}
       className="max-w-full text-left font-heading break-words outline-none after:absolute after:-inset-0.5 after:rounded-base motion-safe:group-hover/row:after:-right-1.5 motion-safe:group-hover/row:after:-bottom-1.5 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-offset-2"
     >
