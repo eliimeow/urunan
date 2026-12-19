@@ -1,5 +1,6 @@
 import { API_URL } from "./config";
 import { ApiError } from "./errors";
+import { currentPath, loginHref } from "./login-redirect";
 import { getStoredToken, setStoredToken } from "./token-storage";
 
 /** Bentuk umum respons untuk aksi yang mengubah data. */
@@ -41,8 +42,7 @@ function connectionError(error: unknown): Error {
 function endExpiredSession(): void {
   if (typeof window === "undefined") return;
   setStoredToken(null);
-  const next = encodeURIComponent(window.location.pathname + window.location.search);
-  window.location.assign(`/login?next=${next}`);
+  window.location.assign(loginHref(currentPath()));
 }
 
 async function request<T>(path: string, options: RequestInit = {}, tokenOverride?: string): Promise<T> {

@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Category extends Model
 {
+    /** Nama ikon yang dikenal frontend (features/campaigns/category-icon.ts). */
+    public const ICONS = ['utensils', 'heart-pulse', 'siren', 'graduation-cap', 'home', 'book-open', 'laptop', 'bus', 'ellipsis'];
+
     protected $fillable = [
         'name',
         'slug',

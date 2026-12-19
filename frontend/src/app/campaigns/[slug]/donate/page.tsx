@@ -7,6 +7,7 @@ import { LoadError } from "@/components/common/LoadError";
 import { Reveal } from "@/components/common/Reveal";
 import { DonateSkeleton } from "@/components/common/skeletons";
 import { Card, CardContent } from "@/components/ui/card";
+import { useRequireAuth } from "@/features/auth/useRequireAuth";
 import { CampaignNotFound } from "@/features/campaigns/components/CampaignNotFound";
 import { useCampaignDetail } from "@/features/campaigns/useCampaignDetail";
 import { acceptsDonations } from "@/features/campaigns/utils";
@@ -16,9 +17,10 @@ import { resolveAssetUrl } from "@/lib/assets";
 
 export default function DonatePage() {
   const { slug } = useParams<{ slug: string }>();
+  const { user } = useRequireAuth();
   const { campaign, loading, error, reload } = useCampaignDetail(slug);
 
-  if (loading) return <DonateSkeleton />;
+  if (!user || loading) return <DonateSkeleton />;
   if (error) return <LoadError message={error} onRetry={reload} />;
   if (!campaign) return <CampaignNotFound />;
 

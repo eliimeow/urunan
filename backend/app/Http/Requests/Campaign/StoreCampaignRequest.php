@@ -6,6 +6,7 @@ use App\Models\Campaign;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class StoreCampaignRequest extends FormRequest
 {
@@ -17,7 +18,7 @@ class StoreCampaignRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'category_id' => ['required', 'exists:categories,id'],
+            'category_id' => ['required', Rule::exists('categories', 'id')->where('is_active', true)],
             'title' => ['required', 'string', 'max:160'],
             'short_description' => ['required', 'string', 'max:300'],
             'story' => ['required', 'string'],

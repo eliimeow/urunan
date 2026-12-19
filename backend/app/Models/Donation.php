@@ -23,6 +23,7 @@ class Donation extends Model
         'user_id',
         'is_anonymous',
         'message',
+        'message_hidden_at',
         'amount',
         'status',
         'snap_token',
@@ -40,6 +41,7 @@ class Donation extends Model
         'user_id' => 'integer',
         'is_anonymous' => 'boolean',
         'amount' => 'integer',
+        'message_hidden_at' => 'datetime',
         'paid_at' => 'datetime',
         'expired_at' => 'datetime',
     ];

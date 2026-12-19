@@ -19,7 +19,7 @@ const PRESET_AMOUNTS = [25000, 50000, 100000, 250000];
 const PAYMENT_METHODS = ["QRIS", "BCA", "BNI", "BRI", "OVO", "DANA"];
 
 export function DonationForm({ campaign }: { campaign: Campaign }) {
-  const { submit, donating, error, setError, isLoggedIn, authLoading } = useDonate(campaign);
+  const { submit, donating, error, setError } = useDonate(campaign);
   const [amount, setAmount] = useState(50000);
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [message, setMessage] = useState("");
@@ -28,11 +28,6 @@ export function DonationForm({ campaign }: { campaign: Campaign }) {
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     submit({ amount, is_anonymous: isAnonymous, message: message.trim() || null });
-  }
-
-  function submitLabel() {
-    if (!isLoggedIn) return "Masuk untuk Donasi";
-    return donating ? "Menyiapkan Midtrans..." : `Donasi ${formatRupiah(amount)}`;
   }
 
   return (
@@ -98,11 +93,6 @@ export function DonationForm({ campaign }: { campaign: Campaign }) {
         </Hint>
       </div>
 
-      {!authLoading && !isLoggedIn && (
-        <Alert tone="warning" title="Anda belum masuk">
-          Masuk dulu untuk berdonasi. Anda akan kembali ke halaman ini setelahnya.
-        </Alert>
-      )}
       {error && (
         <Alert tone="error" onDismiss={() => setError(null)}>
           {error}
@@ -116,7 +106,7 @@ export function DonationForm({ campaign }: { campaign: Campaign }) {
         disabled={campaign.status !== "active" || belowMinimum}
         className="w-full"
       >
-        {submitLabel()}
+        {donating ? "Menyiapkan Midtrans..." : `Donasi ${formatRupiah(amount)}`}
       </LoadingButton>
 
       <div className="flex flex-wrap items-center justify-center gap-2 pt-1">

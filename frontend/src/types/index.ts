@@ -5,3 +5,4 @@ export * from "./donation";
 export * from "./home";
 export * from "./pagination";
 export * from "./user";
+export * from "./web-config";

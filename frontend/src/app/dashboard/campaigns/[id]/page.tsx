@@ -8,32 +8,30 @@ import { LoadError } from "@/components/common/LoadError";
 import { PanelSkeleton } from "@/components/common/skeletons";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { PanelLayout } from "@/components/layout/PanelLayout";
-import { useAuth } from "@/features/auth/AuthProvider";
+import { useRequireAuth } from "@/features/auth/useRequireAuth";
 import { getManagedCampaign, getMyCampaigns } from "@/features/campaigns/api";
 import { CampaignNotFound } from "@/features/campaigns/components/CampaignNotFound";
 import { CampaignManager } from "@/features/campaigns/components/manage/CampaignManager";
 import { historyStatus } from "@/features/campaigns/utils";
 import { canManageCampaigns, dashboardHref, dashboardItems } from "@/features/dashboard/nav";
 import { useLoad } from "@/hooks/useLoad";
-import type { Campaign } from "@/types";
+import type { Campaign, User } from "@/types";
 
 export default function ManageCampaignPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading } = useRequireAuth();
 
   useEffect(() => {
-    if (authLoading) return;
-    if (!user) router.replace(`/login?next=/dashboard/campaigns/${id}`);
-    else if (!canManageCampaigns(user)) router.replace("/dashboard");
-  }, [authLoading, user, router, id]);
+    if (user && !canManageCampaigns(user)) router.replace("/dashboard");
+  }, [user, router]);
 
   if (authLoading || !user || !canManageCampaigns(user)) return <PanelSkeleton />;
 
   return <ManageCampaign key={id} id={Number(id)} user={user} />;
 }
 
-function ManageCampaign({ id, user }: { id: number; user: NonNullable<ReturnType<typeof useAuth>["user"]> }) {
+function ManageCampaign({ id, user }: { id: number; user: User }) {
   const router = useRouter();
   const fetchCampaign = useCallback(() => getManagedCampaign(id), [id]);
   const { data: campaign, loading, error, reload } = useLoad(fetchCampaign);

@@ -40,6 +40,25 @@ export function CampaignCardSkeleton() {
   );
 }
 
+/** Hero landing page, di atas latar hijaunya. */
+export function HeroSkeleton() {
+  return (
+    <Busy label="Memuat sorotan" className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 lg:min-h-170 lg:grid-cols-[1.15fr_1fr]">
+      <div className="space-y-5">
+        <Skeleton className="h-7 w-64 max-w-full" />
+        <Skeleton className="h-12 w-full md:h-16" />
+        <Skeleton className="h-12 w-2/3 md:h-16" />
+        <Lines count={3} className="max-w-xl" />
+        <div className="flex gap-4">
+          <Skeleton className="h-11 w-40" />
+          <Skeleton className="h-11 w-36" />
+        </div>
+      </div>
+      <CampaignCardSkeleton />
+    </Busy>
+  );
+}
+
 export function CampaignGridSkeleton({ count = 6 }: { count?: number }) {
   return (
     <Busy label="Memuat kampanye" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

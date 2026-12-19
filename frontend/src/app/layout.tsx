@@ -8,6 +8,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Toaster } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/features/auth/AuthProvider";
+import { AnnouncementBar } from "@/features/web-config/components/AnnouncementBar";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -36,6 +37,7 @@ export default function RootLayout({
       <body className="min-h-screen antialiased">
         <AuthProvider>
           <TooltipProvider delay={200}>
+            <AnnouncementBar />
             <Navbar />
             {/* overflow-x-clip: elemen yang masuk dari kanan tidak memunculkan gulir horizontal */}
             <main className="min-h-[calc(100vh-140px)] overflow-x-clip">{children}</main>

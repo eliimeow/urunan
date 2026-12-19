@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
 import { ApiError, getErrorMessage } from "@/lib/errors";
+import { safeNext, setGoogleNext } from "@/lib/login-redirect";
 import { setAppealToken } from "@/lib/token-storage";
 import { useAuth } from "../AuthProvider";
 import { GOOGLE_LOGIN_URL, login, register } from "../api";
@@ -57,6 +58,7 @@ export function LoginForm() {
   );
 
   const copy = COPY[mode];
+  const next = safeNext(searchParams.get("next"));
 
   function handleModeChange(nextMode: Mode) {
     setMode(nextMode);
@@ -80,7 +82,7 @@ export function LoginForm() {
         title: mode === "login" ? "Berhasil masuk" : "Akun berhasil dibuat",
         description: "Selamat datang di Urunan!",
       });
-      router.push(searchParams.get("next") || "/dashboard");
+      router.push(next);
     } catch (err) {
       // Akun disuspend: lanjut ke halaman yang menjelaskan alasannya dan menyediakan banding
       if (err instanceof ApiError && err.data.code === "account_suspended" && typeof err.data.appeal_token === "string") {
@@ -167,6 +169,7 @@ export function LoginForm() {
             <Button
               variant="neutral"
               onClick={() => {
+                setGoogleNext(next);
                 window.location.href = GOOGLE_LOGIN_URL;
               }}
               className="w-full"

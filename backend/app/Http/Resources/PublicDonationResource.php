@@ -6,7 +6,7 @@ use App\Models\Donation;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Donasi yang tampil di halaman publik. Nama donatur anonim disamarkan.
+ * Donasi yang tampil di halaman publik. Nama donatur anonim disamarkan, dan pesan yang disembunyikan admin tidak dikirim.
  *
  * @mixin Donation
  */
@@ -19,7 +19,7 @@ class PublicDonationResource extends JsonResource
             'donor_name' => $this->is_anonymous ? 'Hamba Allah' : ($this->user->name ?? 'Donatur'),
             'is_anonymous' => $this->is_anonymous,
             'amount' => $this->amount,
-            'message' => $this->message,
+            'message' => $this->message_hidden_at ? null : $this->message,
             'paid_at' => $this->paid_at,
         ];
     }

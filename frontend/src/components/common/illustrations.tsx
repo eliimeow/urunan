@@ -274,13 +274,12 @@ export const STEP_ART = {
       <g transform="translate(40 61)">{SMALL_HEART}</g>
     </StepArt>
   ),
-  news: (
+  login: (
     <StepArt>
-      <rect x="6" y="20" width="62" height="46" rx="4" fill="var(--secondary-background)" />
-      <path d="M6 62L30 42M68 62L44 42" />
-      <path d="M6 24L37 48L68 24C68 21 67 20 64 20H10C7 20 6 21 6 24Z" fill="var(--accent)" />
-      <circle cx="64" cy="20" r="13" fill="var(--warning)" />
-      <path d="M58 20L62 24L70 16" />
+      <rect x="30" y="6" width="42" height="68" rx="4" fill="var(--accent)" />
+      <path d="M40 16H72V74H40Z" fill="var(--secondary-background)" />
+      <circle cx="63" cy="46" r="3" fill="var(--foreground)" />
+      <path d="M6 34H28V24L48 42L28 60V50H6Z" fill="var(--main)" />
     </StepArt>
   ),
   verify: (

@@ -9,7 +9,8 @@ export type Status =
   | ReportItem["status"]
   | StudentProfile["verification_status"]
   | AppealStatus
-  | "suspended";
+  | "suspended"
+  | "inactive";
 
 const STATUS_STYLES: Record<Status, string> = {
   active: "bg-main",
@@ -27,6 +28,7 @@ const STATUS_STYLES: Record<Status, string> = {
   suspended: "bg-danger",
   permanent: "bg-danger",
   failed: "bg-danger",
+  inactive: "bg-secondary-background",
   draft: "bg-secondary-background",
   closed: "bg-secondary-background",
   expired: "bg-secondary-background",

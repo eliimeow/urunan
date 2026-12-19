@@ -17,6 +17,12 @@ Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Larav
   - **Kelola Pengguna**: tambah, ubah, cari/filter, dan hapus pengguna.
   - **Suspend & Banding**: suspend dengan tag dan pesan, serta peninjauan banding (lihat di bawah).
   - **Moderasi Kampanye**: tinjau detail dan dokumen, approve/reject, feature, tandai selesai (completed), dan suspend kampanye.
+  - **Konfigurasi Web** (menu bertingkat):
+    - **Hero Carousel** landing page (lihat di bawah).
+    - **Pengumuman**: pita di atas semua halaman, dengan jenis dan tautan opsional.
+    - **Kategori**: tambah, ubah, dan nonaktifkan kategori kampanye. Yang sudah dipakai kampanye tidak bisa dihapus.
+    - **FAQ** landing page. FAQ bawaan (`WebSettingStore`) dipakai sampai admin mengubahnya.
+    - **Pesan Donasi**: sembunyikan pesan donatur yang tidak pantas dari publik; donasinya tetap tercatat.
   - **Audit Log**: pencarian, filter aksi/objek/admin, dan export CSV sesuai filter.
   - Verifikasi mahasiswa, pencairan dana, dan laporan.
   - Semua daftar punya pencarian, filter, dan **export CSV** sesuai filter (`Services/Support/CsvExporter`). Nomor rekening di CSV disamarkan.
@@ -35,6 +41,13 @@ Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Larav
 - Pemilik mengajukan banding dari **Dashboard → Kampanye Saya**. Aturannya sama dengan banding akun (`Services/Support/AppealRules`); banding yang disetujui mengaktifkan kampanye kembali.
 - Approve/reject hanya berlaku untuk kampanye yang menunggu review; suspend dan feature hanya untuk kampanye aktif; completed juga hanya untuk kampanye aktif. Kampanye yang selesai tetap tampil di publik tetapi tidak menerima donasi; yang disuspend harus di-unsuspend dulu. Status `closed` hanya tersisa pada data lama.
 - Satu akun maksimal punya **3 kampanye aktif** (`CampaignQuota::MAX_ACTIVE`). Kampanye yang disuspend ikut dihitung, yang melewati batas waktu tidak. Jika penuh, kampanye baru tidak bisa dibuat maupun disetujui.
+
+### Hero carousel
+- Seluruh hero landing page diatur dari **Admin → Konfigurasi Web → Hero Carousel**: tambah, ubah, hapus, aktifkan, dan urutkan slide, serta atur autoplay, interval, dan jumlah slide yang tampil.
+- Slide disimpan di `hero_slides` dan pengaturannya di `web_settings`. Slide bisa dihubungkan ke kampanye; dana, target, dan progress selalu dibaca dari tabel `campaigns`.
+- Slide yang kampanyenya disuspend, selesai, lewat tenggat, atau dihapus otomatis tidak tampil. Bila tidak ada slide yang tampil, landing page memakai hero bawaan.
+- Tiap tombol punya teks, letak, dan tujuan sendiri. Halaman internal diawali `/` atau `#`; URL eksternal wajib `https://`.
+- Slide awal: `php artisan db:seed --class=HeroSlideSeeder` (dilewati bila sudah ada slide).
 
 ### Penyimpanan file
 Semua file unggahan (foto profil, sampul, galeri, bukti pencairan, KTM, selfie, dokumen) disimpan di **PostgreSQL** pada tabel `stored_files` (kolom `bytea`). Tabel lain hanya menyimpan referensinya.
@@ -93,6 +106,7 @@ Alur request: **Route → FormRequest → Controller → Service → Model**.
 | `Http/Controllers/Api/<Domain>` | Menerima request, memanggil service, menyusun respons |
 | `Services/<Domain>` | Logika bisnis dan query |
 | `Services/Midtrans/MidtransClient` | Komunikasi HTTP ke Midtrans |
+| `Services/WebConfig` | Konfigurasi situs yang dikelola admin (hero, pengumuman, kategori, FAQ, pesan donasi) |
 | `Services/Support` | Penyimpanan file (PostgreSQL) dan audit log |
 | `Services/Admin` | Manajemen pengguna, suspend, banding, dan statistik admin |
 | `Http/Middleware` | `EnsureRole` (peran) dan `RestrictSuspendedAccounts` (batasi akun suspend) |

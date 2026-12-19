@@ -36,19 +36,13 @@ export function useDonationStatus(orderId: string, refreshOnLoad: boolean) {
   );
 
   useEffect(() => {
-    if (authLoading) return;
-    if (token) {
-      load(refreshOnLoad);
-    } else {
-      setLoading(false);
-    }
+    if (!authLoading && token) load(refreshOnLoad);
   }, [authLoading, token, load, refreshOnLoad]);
 
   return {
     donation,
     error,
-    loading: loading || authLoading,
-    isLoggedIn: Boolean(token),
+    loading,
     refresh: () => load(true),
   };
 }

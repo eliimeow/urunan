@@ -6,6 +6,7 @@ import { LoadingState } from "@/components/common/Loading";
 import { Reveal } from "@/components/common/Reveal";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { getGoogleNext, loginHref } from "@/lib/login-redirect";
 import { setAppealToken } from "@/lib/token-storage";
 
 function CallbackHandler() {
@@ -15,8 +16,10 @@ function CallbackHandler() {
 
   useEffect(() => {
     const token = searchParams.get("token");
+    const next = getGoogleNext();
+    const failedHref = `${loginHref(next)}&error=google`;
     if (!token) {
-      router.replace("/login?error=google");
+      router.replace(failedHref);
       return;
     }
 
@@ -28,8 +31,8 @@ function CallbackHandler() {
     }
 
     loginWithToken(token)
-      .then(() => router.replace("/dashboard"))
-      .catch(() => router.replace("/login?error=google"));
+      .then(() => router.replace(next))
+      .catch(() => router.replace(failedHref));
   }, [searchParams, loginWithToken, router]);
 
   return (

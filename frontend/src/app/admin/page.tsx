@@ -1,6 +1,6 @@
 "use client";
 
-import { Banknote, Flag, GraduationCap, Megaphone, Scale, ScrollText, Users } from "lucide-react";
+import { Banknote, Flag, GraduationCap, Megaphone, PanelsTopLeft, Scale, ScrollText, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ReviewArt } from "@/components/common/illustrations";
@@ -17,8 +17,13 @@ import { UserManagementList } from "@/features/admin/components/UserManagementLi
 import { StudentReviewList } from "@/features/admin/components/StudentReviewList";
 import { useAdminActions } from "@/features/admin/useAdminActions";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { AnnouncementConfig } from "@/features/web-config/components/AnnouncementConfig";
+import { CategoryConfig } from "@/features/web-config/components/CategoryConfig";
+import { DonationMessageList } from "@/features/web-config/components/DonationMessageList";
+import { FaqConfig } from "@/features/web-config/components/FaqConfig";
+import { HeroCarouselConfig } from "@/features/web-config/components/HeroCarouselConfig";
 
-type AdminTab = "users" | "account-appeals" | "campaign-appeals" | "students" | "campaigns" | "disbursements" | "reports" | "audit";
+type AdminTab = "users" | "account-appeals" | "campaign-appeals" | "students" | "campaigns" | "disbursements" | "reports" | "web-hero" | "web-announcement" | "web-categories" | "web-faq" | "web-messages" | "audit";
 
 export default function AdminPage() {
   const router = useRouter();
@@ -51,6 +56,17 @@ export default function AdminPage() {
     { value: "campaigns", label: "Moderasi Kampanye", icon: Megaphone, count: stats?.pending_campaigns },
     { value: "disbursements", label: "Pencairan Dana", icon: Banknote, count: stats?.pending_disbursements },
     { value: "reports", label: "Laporan", icon: Flag, count: stats?.open_reports },
+    {
+      label: "Konfigurasi Web",
+      icon: PanelsTopLeft,
+      items: [
+        { value: "web-hero", label: "Hero Carousel" },
+        { value: "web-announcement", label: "Pengumuman" },
+        { value: "web-categories", label: "Kategori", title: "Kategori Kampanye" },
+        { value: "web-faq", label: "FAQ" },
+        { value: "web-messages", label: "Pesan Donasi", title: "Moderasi Pesan Donasi" },
+      ],
+    },
     { value: "audit", label: "Audit Log", icon: ScrollText },
   ];
 
@@ -64,7 +80,7 @@ export default function AdminPage() {
       value={tab}
       onChange={setTab}
       title="Admin Panel Urunan"
-      description="Kelola pengguna dan banding suspend, verifikasi mahasiswa, moderasi kampanye, pencairan dana, dan audit log."
+      description="Kelola pengguna dan banding suspend, verifikasi mahasiswa, moderasi kampanye, pencairan dana, konfigurasi web, dan audit log."
       art={<ReviewArt />}
       headerClassName="bg-accent"
     >
@@ -78,6 +94,11 @@ export default function AdminPage() {
         {tab === "campaigns" && <CampaignModerationList perform={perform} onStatsChanged={reloadStats} />}
         {tab === "disbursements" && <DisbursementList perform={perform} />}
         {tab === "reports" && <ReportList perform={perform} />}
+        {tab === "web-hero" && <HeroCarouselConfig perform={perform} />}
+        {tab === "web-announcement" && <AnnouncementConfig />}
+        {tab === "web-categories" && <CategoryConfig />}
+        {tab === "web-faq" && <FaqConfig />}
+        {tab === "web-messages" && <DonationMessageList />}
         {tab === "audit" && <AuditLogList />}
       </PanelCard>
     </PanelLayout>

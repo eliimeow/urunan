@@ -1,19 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
 import { Reveal } from "@/components/common/Reveal";
 import { FormSkeleton } from "@/components/common/skeletons";
-import { useAuth } from "@/features/auth/AuthProvider";
 import { ProfileForm } from "@/features/auth/components/ProfileForm";
+import { useRequireAuth } from "@/features/auth/useRequireAuth";
 
 export default function ProfilePage() {
-  const router = useRouter();
-  const { user, loading } = useAuth();
-
-  useEffect(() => {
-    if (!loading && !user) router.replace("/login?next=/profile");
-  }, [loading, user, router]);
+  const { user, loading } = useRequireAuth();
 
   return (
     <div className="mx-auto max-w-xl px-4 py-10">

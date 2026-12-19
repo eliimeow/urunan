@@ -29,20 +29,6 @@ class HomeTest extends TestCase
         ]);
     }
 
-    public function test_spotlight_lists_open_campaigns_with_featured_first(): void
-    {
-        $owner = $this->verifiedStudent();
-        $this->makeCampaign($owner, ['slug' => 'nanti', 'deadline_at' => now()->addDays(9)]);
-        $this->makeCampaign($owner, ['slug' => 'segera', 'deadline_at' => now()->addDay()]);
-        $this->makeCampaign($owner, ['slug' => 'unggulan', 'is_featured' => true]);
-        $this->makeCampaign($owner, ['slug' => 'lewat', 'is_featured' => true, 'deadline_at' => now()->subDay()]);
-        $this->makeCampaign($owner, ['slug' => 'suspend', 'status' => 'suspended']);
-
-        $slugs = array_column($this->getJson('/api/home')->assertOk()->json('spotlight'), 'slug');
-
-        $this->assertSame(['unggulan', 'segera', 'nanti'], $slugs);
-    }
-
     public function test_recent_donations_mask_anonymous_donors_and_hide_unpublished_campaigns(): void
     {
         $owner = $this->verifiedStudent();

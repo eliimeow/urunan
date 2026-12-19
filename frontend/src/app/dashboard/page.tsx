@@ -1,14 +1,14 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect } from "react";
+import { Suspense } from "react";
 import { CampaignGridSkeleton, FormSkeleton, PanelSkeleton } from "@/components/common/skeletons";
 import { Alert } from "@/components/common/Alert";
 import { FriendsLifting } from "@/components/common/illustrations";
 import { PanelLayout } from "@/components/layout/PanelLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/features/auth/AuthProvider";
+import { useRequireAuth } from "@/features/auth/useRequireAuth";
 import { CampaignHistory } from "@/features/campaigns/components/CampaignHistory";
 import { MyCampaigns } from "@/features/campaigns/components/MyCampaigns";
 import { canManageCampaigns, dashboardHref, dashboardItems, parseDashboardTab } from "@/features/dashboard/nav";
@@ -27,16 +27,10 @@ export default function DashboardPage() {
 
 function Dashboard() {
   const router = useRouter();
-  const { user, loading: authLoading, refreshUser } = useAuth();
+  const { user, loading: authLoading, refreshUser } = useRequireAuth();
   const { profile, categories, campaigns, reachedLimit, loading, error, reload } = useDashboardData(user);
   // Tab disimpan di URL agar bisa dibuka dari sidebar halaman kelola kampanye
   const tab = parseDashboardTab(useSearchParams().get("tab"), user);
-
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.replace("/login?next=/dashboard");
-    }
-  }, [authLoading, user, router]);
 
   async function handleVerificationSubmitted() {
     await refreshUser();

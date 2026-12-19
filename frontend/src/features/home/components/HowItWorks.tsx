@@ -16,9 +16,9 @@ const AUDIENCES: TabItem<Audience>[] = [
 
 const STEPS: Record<Audience, { title: string; text: string; art: keyof typeof STEP_ART }[]> = {
   donor: [
+    { title: "Masuk atau daftar", text: "Buat akun dengan email atau Google. Anda perlu masuk sebelum berdonasi.", art: "login" },
     { title: "Pilih kampanye", text: "Cari sesuai kategori, baca ceritanya, dan cek profil penggalang dananya.", art: "search" },
-    { title: "Donasi mulai Rp5.000", text: "Masuk, isi nominal dan pesan dukungan, lalu bayar lewat Midtrans. Nama Anda bisa disembunyikan.", art: "donate" },
-    { title: "Ikuti kabarnya", text: "Lihat kabar terbaru di halaman kampanye dan semua donasi Anda di dashboard.", art: "news" },
+    { title: "Donasi mulai Rp5.000", text: "Isi nominal dan pesan dukungan, lalu bayar lewat Midtrans. Nama Anda bisa disembunyikan.", art: "donate" },
   ],
   student: [
     { title: "Verifikasi diri", text: "Daftar sebagai mahasiswa, lalu kirim KTM dan foto selfie untuk diperiksa admin.", art: "verify" },

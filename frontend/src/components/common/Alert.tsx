@@ -3,7 +3,7 @@ import { useState, type AnimationEvent, type ReactNode } from "react";
 import { Alert as BaseAlert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 
-const TONES = {
+export const ALERT_TONES = {
   success: { className: "bg-main", icon: CircleCheck },
   info: { className: "bg-info", icon: Info },
   warning: { className: "bg-warning", icon: TriangleAlert },
@@ -16,7 +16,7 @@ const COUNTDOWN =
   "after:absolute after:bottom-0 after:left-0 after:h-1 after:w-full after:origin-left after:bg-current after:opacity-40 after:animate-[alert-progress_5s_linear_forwards]";
 
 interface AlertProps {
-  tone: keyof typeof TONES;
+  tone: keyof typeof ALERT_TONES;
   title?: string;
   className?: string;
   /** Bila diisi, alert hilang sendiri setelah 5 detik lalu memanggil fungsi ini. */
@@ -26,7 +26,7 @@ interface AlertProps {
 
 export function Alert({ tone, title, className, onDismiss, children }: AlertProps) {
   const [closing, setClosing] = useState(false);
-  const { className: toneClass, icon: Icon } = TONES[tone];
+  const { className: toneClass, icon: Icon } = ALERT_TONES[tone];
 
   // Urutannya: turun, hitung mundur, naik. Tiap tahap dimulai saat animasi sebelumnya selesai.
   function handleAnimationEnd(e: AnimationEvent) {

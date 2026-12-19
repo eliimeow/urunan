@@ -20,8 +20,7 @@ export function ClosingCta() {
             Mulai dari Rp5.000, bantu satu mahasiswa hari ini
           </Reveal>
           <Reveal as="p" from="left" className="mt-5 max-w-xl leading-relaxed md:text-lg">
-            Pilih kampanyenya, bayar lewat Midtrans, lalu ikuti kabarnya. Sedang kesulitan biaya
-            kuliah? Ajukan kampanye Anda sendiri.
+            Masuk, pilih kampanyenya, lalu bayar lewat Midtrans. Sedang kesulitan biaya kuliah? Ajukan kampanye Anda sendiri.
           </Reveal>
           <Reveal from="below" className="mt-8 flex flex-wrap gap-4">
             <a href="#kampanye" className={cn(buttonVariants({ size: "lg" }), "h-13 text-base")}>

@@ -27,7 +27,7 @@ export default function HomePage() {
 
   return (
     <div>
-      <HeroSection spotlight={home.data?.spotlight ?? []} loading={home.loading} />
+      <HeroSection hero={home.data?.hero} loading={home.loading} />
       <DonationTicker donations={recentDonations} />
       {(home.loading || home.data) && <ImpactStats stats={home.data?.stats} />}
 
@@ -49,7 +49,7 @@ export default function HomePage() {
 
       <HowItWorks />
       <CommunitySection donations={recentDonations} topDonors={leaderboard.data ?? []} />
-      <FaqSection />
+      <FaqSection faqs={home.data?.faqs ?? []} />
       <ClosingCta />
       <PaymentChannels />
     </div>

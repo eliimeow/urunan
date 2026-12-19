@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\OrdersByPriority;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -128,6 +129,12 @@ class Campaign extends Model
     public function activeSuspension(): HasOne
     {
         return $this->hasOne(CampaignSuspension::class)->whereNull('lifted_at');
+    }
+
+    /** Masih menerima donasi: aktif dan belum melewati tenggat. */
+    public function scopeOpen(Builder $query): void
+    {
+        $query->where('status', self::STATUS_ACTIVE)->where('deadline_at', '>', now());
     }
 
     public function isOwnedBy(User $user): bool

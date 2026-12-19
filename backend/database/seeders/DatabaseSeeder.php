@@ -186,5 +186,7 @@ class DatabaseSeeder extends Seeder
                 'content' => 'Terima kasih banyak untuk para donatur. Hari ini hasil lab menunjukkan trombosit mulai naik dari 42.000 menjadi 68.000. Mohon doanya agar segera diperbolehkan pulang.',
             ]
         );
+
+        $this->call(HeroSlideSeeder::class);
     }
 }

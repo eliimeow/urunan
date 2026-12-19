@@ -1,5 +1,5 @@
 import { Camera, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Field, TextField } from "@/components/common/form";
 import { LoadingButton } from "@/components/common/LoadingButton";
 import { UserAvatar } from "@/components/common/UserAvatar";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useActionAlert } from "@/hooks/useActionAlert";
+import { useFilePreview } from "@/hooks/useFilePreview";
 import type { User } from "@/types";
 import { updateProfile } from "../api";
 import { useAuth } from "../AuthProvider";
@@ -24,20 +25,9 @@ export function ProfileForm({ user }: { user: User }) {
   const [name, setName] = useState(user.name);
   const [nameError, setNameError] = useState<string>();
   const [avatar, setAvatar] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
+  const preview = useFilePreview(avatar);
   const [removeAvatar, setRemoveAvatar] = useState(false);
   const [saving, setSaving] = useState(false);
-
-  // Pratinjau foto yang baru dipilih; dilepas saat diganti atau halaman ditutup
-  useEffect(() => {
-    if (!avatar) {
-      setPreview(null);
-      return;
-    }
-    const url = URL.createObjectURL(avatar);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [avatar]);
 
   const shownAvatar = removeAvatar ? null : (preview ?? user.avatar);
   const changed = name.trim() !== user.name || avatar !== null || removeAvatar;

@@ -26,7 +26,7 @@ export type ReportResult = "investigating" | "resolved" | "dismissed";
 export const getStats = () => api.get<AdminStats>("/api/admin/stats");
 
 /** Satu antrean admin. `key` adalah nama properti data di respons backend, dan `name` awal nama file CSV. */
-const queue = <T>(path: string, key: string, name: string) =>
+export const queue = <T>(path: string, key: string, name: string) =>
   filteredList<T, { meta: PageMeta } & Record<string, unknown>>(`/api/admin/${path}`, name, (res) => ({
     items: res[key] as T[],
     meta: res.meta,

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { getErrorMessage } from "@/lib/errors";
+import { loginHref } from "@/lib/login-redirect";
 import type { Campaign, CampaignEngagement, ReactionType } from "@/types";
 import { reactToCampaign, recordCampaignView } from "./api";
 
@@ -25,7 +26,7 @@ export function useCampaignEngagement(campaign: Campaign, initial: CampaignEngag
 
   async function react(type: ReactionType) {
     if (!user) {
-      router.push(`/login?next=${pathname}`);
+      router.push(loginHref(pathname));
       return;
     }
 
