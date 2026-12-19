@@ -17,7 +17,7 @@ class GoogleAuthService
     public function findOrCreateUser(GoogleUser $googleUser): User
     {
         $user = User::where('google_id', $googleUser->getId())
-            ->orWhere('email', $googleUser->getEmail())
+            ->orWhere('email', Str::lower($googleUser->getEmail()))
             ->first();
 
         if (!$user) {
@@ -40,7 +40,7 @@ class GoogleAuthService
 
     private function createUser(GoogleUser $googleUser): User
     {
-        $email = $googleUser->getEmail();
+        $email = Str::lower($googleUser->getEmail());
 
         return User::create([
             'name' => $googleUser->getName() ?: explode('@', $email)[0],

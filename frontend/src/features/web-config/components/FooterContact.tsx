@@ -13,7 +13,7 @@ export function FooterContact() {
   if (!items.some(({ href }) => href)) return null;
 
   return (
-    <ul aria-label="Kontak" className="mt-4 flex flex-wrap justify-center gap-2">
+    <ul aria-label="Kontak" className="flex flex-wrap justify-center">
       {items.map(
         ({ label, value, art, href }) =>
           href && (

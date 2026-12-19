@@ -28,18 +28,20 @@ interface DetailDialogProps {
   tone: string;
   status?: Status;
   onClose: () => void;
+  /** Sedang mengirim data, jadi dialog tidak bisa ditutup dulu. */
+  busy?: boolean;
   /** Tombol keputusan di kaki dialog. */
   actions?: ReactNode;
   children: ReactNode;
 }
 
-/** Kerangka dialog info yang dibuka dengan mengklik baris daftar (DataRow). */
-export function DetailDialog({ title, description, icon: Icon, tone, status, onClose, actions, children }: DetailDialogProps) {
+/** Kerangka dialog info: detail baris daftar (DataRow), atau form dengan tombol kirim di `actions`. */
+export function DetailDialog({ title, description, icon: Icon, tone, status, onClose, busy = false, actions, children }: DetailDialogProps) {
   // Induk melepas dialog ini di onClose, jadi panggil setelah animasi tutup selesai
   const [open, setOpen] = useState(true);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen} onOpenChangeComplete={(isOpen) => !isOpen && onClose()}>
+    <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)} onOpenChangeComplete={(isOpen) => !isOpen && onClose()}>
       <DialogContent
         showCloseButton={false}
         className="max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 motion-safe:data-open:animate-[dialog-pop_750ms]! motion-safe:data-closed:animate-[dialog-drop_600ms_forwards]! sm:max-w-3xl"

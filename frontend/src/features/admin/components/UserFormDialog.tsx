@@ -1,9 +1,11 @@
+import { IdCard, KeyRound, UserPen, UserPlus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/common/Alert";
+import { DetailDialog, Section } from "@/components/common/DetailDialog";
 import { Field, TextField } from "@/components/common/form";
 import { LoadingButton } from "@/components/common/LoadingButton";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { buttonVariants } from "@/components/ui/button";
+import { DialogClose } from "@/components/ui/dialog";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { toast } from "@/components/ui/toast";
 import { ApiError, getErrorMessage } from "@/lib/errors";
@@ -15,6 +17,9 @@ export const ROLE_LABELS: Record<AdminUser["role"], string> = {
   student: "Mahasiswa",
   admin: "Admin",
 };
+
+/** Tombol kirimnya di kaki dialog, di luar elemen form. */
+const FORM_ID = "user-form";
 
 interface UserFormDialogProps {
   /** Pengguna yang diubah; null untuk membuat pengguna baru. */
@@ -82,64 +87,69 @@ export function UserFormDialog({ user, currentUserId, onClose, onSaved }: UserFo
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !saving && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{editing ? "Ubah Pengguna" : "Tambah Pengguna"}</DialogTitle>
-          <DialogDescription>
-            {editing
-              ? "Kosongkan password bila tidak ingin mengubahnya."
-              : "Akun yang dibuat admin langsung terverifikasi."}
-          </DialogDescription>
-        </DialogHeader>
+    <DetailDialog
+      title={editing ? "Ubah Pengguna" : "Tambah Pengguna"}
+      description={editing ? `Pengguna #${user.id}` : "Akun langsung terverifikasi"}
+      icon={editing ? UserPen : UserPlus}
+      tone="bg-accent"
+      busy={saving}
+      onClose={onClose}
+      actions={
+        <>
+          <DialogClose className={buttonVariants({ variant: "neutral" })} disabled={saving}>
+            Batal
+          </DialogClose>
+          <LoadingButton type="submit" form={FORM_ID} loading={saving}>
+            {editing ? "Simpan" : "Tambah"}
+          </LoadingButton>
+        </>
+      }
+    >
+      <form id={FORM_ID} onSubmit={handleSubmit} noValidate className="space-y-5">
+        {formError && (
+          <Alert tone="error" className="mt-0">
+            {formError}
+          </Alert>
+        )}
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          {formError && (
-            <Alert tone="error" className="mt-0">
-              {formError}
-            </Alert>
-          )}
+        <Section title="Data Diri" icon={IdCard} tone="bg-warning">
+          <div className="grid items-start gap-4 p-4 sm:grid-cols-2">
+            <TextField label="Nama" value={form.name} onChange={(v) => set("name", v)} error={errors.name} maxLength={120} autoComplete="off" autoFocus wrapperClassName="sm:col-span-2" />
+            <TextField label="Email" type="email" value={form.email} onChange={(v) => set("email", v)} error={errors.email} maxLength={190} autoComplete="off" />
+            <TextField label="No. Telepon (opsional)" value={form.phone} onChange={(v) => set("phone", v)} error={errors.phone} maxLength={20} />
+          </div>
+        </Section>
 
-          <TextField label="Nama" value={form.name} onChange={(v) => set("name", v)} error={errors.name} maxLength={120} autoComplete="off" />
-          <TextField label="Email" type="email" value={form.email} onChange={(v) => set("email", v)} error={errors.email} maxLength={190} autoComplete="off" />
-          <TextField label="No. Telepon (opsional)" value={form.phone} onChange={(v) => set("phone", v)} error={errors.phone} maxLength={20} />
-          <TextField
-            label={editing ? "Password Baru (opsional)" : "Password"}
-            type="password"
-            value={form.password}
-            onChange={(v) => set("password", v)}
-            error={errors.password}
-            maxLength={100}
-            autoComplete="new-password"
-          />
-
-          <Field label="Peran" error={errors.role}>
-            <NativeSelect
-              value={form.role}
-              onChange={(e) => set("role", e.target.value as UserInput["role"])}
-              disabled={isSelf}
-              className="w-full"
-            >
-              {Object.entries(ROLE_LABELS).map(([value, label]) => (
-                <NativeSelectOption key={value} value={value}>
-                  {label}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-
-          {isSelf && <p className="text-xs">Peran akun Anda sendiri tidak dapat diubah di sini.</p>}
-
-          <DialogFooter>
-            <Button type="button" variant="neutral" onClick={onClose} disabled={saving}>
-              Batal
-            </Button>
-            <LoadingButton type="submit" loading={saving}>
-              {editing ? "Simpan" : "Tambah"}
-            </LoadingButton>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        <Section title="Akses Akun" icon={KeyRound}>
+          <div className="grid items-start gap-4 p-4 sm:grid-cols-2">
+            <TextField
+              label={editing ? "Password Baru (opsional)" : "Password"}
+              type="password"
+              value={form.password}
+              onChange={(v) => set("password", v)}
+              error={errors.password}
+              placeholder={editing ? "Kosongkan bila tidak diubah" : "Minimal 8 karakter"}
+              maxLength={100}
+              autoComplete="new-password"
+            />
+            <Field label="Peran" error={errors.role}>
+              <NativeSelect
+                value={form.role}
+                onChange={(e) => set("role", e.target.value as UserInput["role"])}
+                disabled={isSelf}
+                className="w-full"
+              >
+                {Object.entries(ROLE_LABELS).map(([value, label]) => (
+                  <NativeSelectOption key={value} value={value}>
+                    {label}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+            {isSelf && <p className="text-xs sm:col-span-2">Peran akun Anda sendiri tidak dapat diubah di sini.</p>}
+          </div>
+        </Section>
+      </form>
+    </DetailDialog>
   );
 }

@@ -144,6 +144,20 @@ class AuthTest extends TestCase
         $this->assertStringStartsWith('http://frontend.test/auth/callback?suspended=1&token=', $location);
     }
 
+    public function test_email_is_case_insensitive(): void
+    {
+        $user = $this->makeUser('donor', ['email' => 'siti@example.com']);
+
+        $this->postJson('/api/auth/register', ['name' => 'A', 'email' => 'SITI@Example.com', 'password' => 'password123'])
+            ->assertStatus(422)->assertJsonValidationErrors('email');
+        $this->postJson('/api/auth/login', ['email' => 'Siti@Example.com', 'password' => 'password'])->assertOk();
+
+        $this->fakeGoogleUser('g-siti', 'Siti@Example.com');
+        $this->get('/api/auth/google/callback');
+        $this->assertSame('g-siti', $user->fresh()->google_id);
+        $this->assertDatabaseCount('users', 1);
+    }
+
     public function test_google_callback_requires_email(): void
     {
         $this->fakeGoogleUser('g-4', null);

@@ -60,6 +60,8 @@ class AdminUserTest extends TestCase
 
         $this->postJson('/api/admin/users', ['name' => 'Dobel', 'email' => 'baru@example.com', 'password' => 'rahasia123', 'role' => 'donor'])
             ->assertStatus(422)->assertJsonValidationErrors('email');
+        $this->postJson('/api/admin/users', ['name' => 'Dobel', 'email' => 'BARU@Example.com', 'password' => 'rahasia123', 'role' => 'donor'])
+            ->assertStatus(422)->assertJsonValidationErrors('email');
         $this->postJson('/api/admin/users', ['name' => 'X', 'email' => 'x@example.com', 'password' => 'pendek', 'role' => 'root'])
             ->assertStatus(422)->assertJsonValidationErrors(['name', 'password', 'role']);
     }
@@ -88,7 +90,9 @@ class AdminUserTest extends TestCase
         $this->assertSame('student', $log->old_values['role']);
 
         $other = $this->makeUser('donor', ['email' => 'lain@example.com']);
-        $this->putJson("/api/admin/users/{$target->id}", ['email' => $other->email])->assertStatus(422)->assertJsonValidationErrors('email');
+        foreach ([$other->email, 'LAIN@Example.com'] as $taken) {
+            $this->putJson("/api/admin/users/{$target->id}", ['email' => $taken])->assertStatus(422)->assertJsonValidationErrors('email');
+        }
     }
 
     public function test_admin_cannot_lock_themselves_out(): void
