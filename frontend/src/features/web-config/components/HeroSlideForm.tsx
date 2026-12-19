@@ -1,15 +1,15 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/common/Alert";
+import { AttachmentField } from "@/components/common/AttachmentField";
 import { Combobox } from "@/components/common/Combobox";
-import { Field, FileInput, INVALID_CLASS, TextField } from "@/components/common/form";
+import { Field, INVALID_CLASS, TextField } from "@/components/common/form";
 import { LoadingButton } from "@/components/common/LoadingButton";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { useFilePreview } from "@/hooks/useFilePreview";
 import { resolveAssetUrl } from "@/lib/assets";
 import { ApiError, getErrorMessage } from "@/lib/errors";
 import { linkError } from "@/lib/href";
@@ -19,8 +19,6 @@ import { LinkFields, OptionField } from "./LinkFields";
 
 /** Batas yang sama dengan SaveHeroSlideRequest (backend). */
 const MAX_CTAS_PER_PLACEMENT = 2;
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
-const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 const ILLUSTRATION_LABELS: Record<HeroIllustration, string> = {
   friends: "Teman bergotong royong",
@@ -61,10 +59,9 @@ export function HeroSlideForm({ slide, campaigns, onClose, onSaved }: HeroSlideF
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const preview = useFilePreview(form.image);
 
-  const imageUrl = preview ?? (form.remove_image ? null : resolveAssetUrl(slide?.image));
-  const hasCard = Boolean(form.campaign_id || form.card_title.trim() || imageUrl);
+  const savedImage = form.remove_image ? null : resolveAssetUrl(slide?.image);
+  const hasCard = Boolean(form.campaign_id || form.card_title.trim() || form.image || savedImage);
 
   // Kampanye slide ini tetap terdaftar walau sudah tidak menerima donasi
   const linked = slide?.campaign;
@@ -100,15 +97,8 @@ export function HeroSlideForm({ slide, campaigns, onClose, onSaved }: HeroSlideF
   }
 
   function pickImage(file: File | null) {
-    const error = !file
-      ? ""
-      : !IMAGE_TYPES.includes(file.type)
-        ? "Gunakan gambar JPG, PNG, atau WebP."
-        : file.size > MAX_IMAGE_BYTES
-          ? "Ukuran gambar maksimal 4 MB."
-          : "";
-    setErrors((prev) => ({ ...prev, image: error }));
-    setForm((prev) => ({ ...prev, image: error ? null : file, remove_image: file ? false : prev.remove_image }));
+    setErrors((prev) => ({ ...prev, image: "" }));
+    set("image", file);
   }
 
   function validate(input: HeroSlideInput): Record<string, string> {
@@ -205,7 +195,7 @@ export function HeroSlideForm({ slide, campaigns, onClose, onSaved }: HeroSlideF
       </Fieldset>
 
       <Fieldset legend="Sisi kanan">
-        <div className="text-sm sm:col-span-2">
+        <div className="min-w-0 text-sm sm:col-span-2">
           <p className="mb-2 font-heading">Kampanye (opsional)</p>
           <Combobox
             label="Kampanye"
@@ -250,25 +240,14 @@ export function HeroSlideForm({ slide, campaigns, onClose, onSaved }: HeroSlideF
             ))}
           </NativeSelect>
         </Field>
-        <div className="space-y-3">
-          <Field label="Gambar kartu (JPG, PNG, WebP; maks. 4 MB)" error={errors.image}>
-            <FileInput accept={IMAGE_TYPES.join(",")} aria-invalid={Boolean(errors.image)} onChange={pickImage} />
-          </Field>
-          {imageUrl && (
-            <div className="flex items-end gap-3">
-              <img
-                src={imageUrl}
-                alt="Pratinjau gambar slide"
-                className="h-24 w-40 rounded-base border-2 border-border object-cover"
-              />
-              {!form.image && (
-                <Button variant="neutral" size="xs" onClick={() => set("remove_image", true)}>
-                  <Trash2 /> Hapus Gambar
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
+        <AttachmentField
+          label="Gambar kartu (opsional)"
+          value={form.image}
+          onChange={pickImage}
+          current={savedImage}
+          onRemoveCurrent={() => set("remove_image", true)}
+          error={errors.image}
+        />
       </Fieldset>
 
       <fieldset className="min-w-0 space-y-4">

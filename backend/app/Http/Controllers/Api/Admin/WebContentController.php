@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateAnnouncementRequest;
+use App\Http\Requests\Admin\UpdateContactRequest;
 use App\Http\Requests\Admin\UpdateFaqsRequest;
+use App\Http\Requests\Admin\UpdateTermsRequest;
 use App\Models\WebSetting;
 use App\Services\WebConfig\WebSettingStore;
 use Illuminate\Http\JsonResponse;
 
-/** Teks situs yang dikelola admin: pengumuman dan FAQ. */
+/** Teks situs yang dikelola admin: pengumuman, FAQ, syarat dan ketentuan, serta kontak. */
 class WebContentController extends Controller
 {
     public function __construct(private WebSettingStore $settings)
@@ -44,5 +46,19 @@ class WebContentController extends Controller
         $this->settings->put($request->user(), WebSetting::FAQS, array_values($request->validated()['faqs']), 'faqs.updated');
 
         return response()->json(['message' => 'FAQ disimpan.']);
+    }
+
+    public function updateTerms(UpdateTermsRequest $request): JsonResponse
+    {
+        $this->settings->put($request->user(), WebSetting::TERMS, array_values($request->validated()['terms']), 'terms.updated');
+
+        return response()->json(['message' => 'Syarat dan ketentuan disimpan.']);
+    }
+
+    public function updateContact(UpdateContactRequest $request): JsonResponse
+    {
+        $this->settings->put($request->user(), WebSetting::CONTACT, $request->validated(), 'contact.updated');
+
+        return response()->json(['message' => 'Kontak disimpan. Muat ulang halaman untuk melihatnya di footer.']);
     }
 }

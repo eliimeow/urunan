@@ -1,5 +1,12 @@
+import Link from "next/link";
 import { Sparkle, Squiggle, Starburst } from "@/components/common/Decor";
 import { Reveal } from "@/components/common/Reveal";
+import { FooterContact } from "@/features/web-config/components/FooterContact";
+
+const LINKS = [
+  { href: "/terms", label: "Syarat & Ketentuan" },
+  { href: "/contact", label: "Kontak" },
+];
 
 export function Footer() {
   return (
@@ -19,6 +26,14 @@ export function Footer() {
         <p className="mt-3">
           Transparan, terverifikasi KTM, dan terintegrasi pembayaran aman melalui Midtrans.
         </p>
+        <FooterContact />
+        <nav aria-label="Informasi" className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2">
+          {LINKS.map(({ href, label }) => (
+            <Link key={href} href={href} className="font-heading underline decoration-2 underline-offset-4">
+              {label}
+            </Link>
+          ))}
+        </nav>
       </Reveal>
     </footer>
   );

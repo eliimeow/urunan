@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FileInput } from "@/components/common/form";
+import { AttachmentField } from "@/components/common/AttachmentField";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { addCampaignUpdate } from "../api";
@@ -9,7 +9,6 @@ export function CampaignUpdateForm({ campaignId, run, onSuccess }: CampaignActio
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [image, setImage] = useState<File | null>(null);
-  const [inputKey, setInputKey] = useState(0);
 
   async function handleSubmit() {
     const published = await run(
@@ -21,7 +20,6 @@ export function CampaignUpdateForm({ campaignId, run, onSuccess }: CampaignActio
     setTitle("");
     setContent("");
     setImage(null);
-    setInputKey((key) => key + 1);
     await onSuccess();
   }
 
@@ -45,13 +43,7 @@ export function CampaignUpdateForm({ campaignId, run, onSuccess }: CampaignActio
         value={content}
         onChange={(e) => setContent(e.target.value)}
       />
-      {/* key: input file hanya bisa dikosongkan dengan membuatnya ulang */}
-      <FileInput
-        key={inputKey}
-        accept="image/*"
-        aria-label="Gambar catatan (opsional)"
-        onChange={setImage}
-      />
+      <AttachmentField label="Gambar catatan (opsional)" value={image} onChange={setImage} />
     </ManagePanelForm>
   );
 }

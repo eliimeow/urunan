@@ -1,7 +1,7 @@
 import { useState } from "react";
+import { AttachmentListField } from "@/components/common/AttachmentField";
 import { confirmAction } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { resolveAssetUrl } from "@/lib/assets";
 import type { CampaignImage } from "@/types";
 import { deleteCampaignImage, uploadCampaignImages } from "../api";
@@ -13,7 +13,6 @@ interface CampaignImagesFormProps extends CampaignActionFormProps {
 
 export function CampaignImagesForm({ campaignId, images, run, onSuccess }: CampaignImagesFormProps) {
   const [files, setFiles] = useState<File[]>([]);
-  const [inputKey, setInputKey] = useState(0);
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
   async function handleSubmit() {
@@ -24,7 +23,6 @@ export function CampaignImagesForm({ campaignId, images, run, onSuccess }: Campa
     if (!uploaded) return;
 
     setFiles([]);
-    setInputKey((key) => key + 1);
     await onSuccess();
   }
 
@@ -49,18 +47,15 @@ export function CampaignImagesForm({ campaignId, images, run, onSuccess }: Campa
   return (
     <div className="space-y-6">
       <ManagePanelForm title="Tambah Foto" submitLabel="Upload Foto" onSubmit={handleSubmit}>
-        {/* key: input file hanya bisa dikosongkan dengan membuatnya ulang */}
-        <Input
-          key={inputKey}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
-          multiple
+        <AttachmentListField
+          label="Foto kampanye"
+          types={["image/jpeg", "image/png", "image/webp", "image/gif"]}
+          maxFiles={5}
           required
-          aria-label="Pilih foto kampanye"
-          onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
-          className="cursor-pointer file:mr-3 file:cursor-pointer"
+          value={files}
+          onChange={setFiles}
         />
-        <p className="text-xs">Maksimal 5 foto sekali unggah, 4 MB per foto, 10 foto per kampanye.</p>
+        <p className="text-xs">Maksimal 5 foto sekali unggah, 10 foto per kampanye.</p>
       </ManagePanelForm>
 
       {images.length === 0 ? (

@@ -225,9 +225,12 @@ class DisbursementService
                 $this->reserveBalance($locked->campaign_id, $locked->amount);
             }
 
-            $proofPath = $proof
-                ? $this->files->storePublic($proof, 'disbursements/proofs')
-                : $locked->proof_path;
+            // Bukti transfer lama tidak berlaku lagi bila transfernya gagal; jejaknya tetap ada di audit log
+            $proofPath = match (true) {
+                $status === Disbursement::STATUS_FAILED => null,
+                $proof !== null => $this->files->storePublic($proof, 'disbursements/proofs'),
+                default => $locked->proof_path,
+            };
 
             $locked->update([
                 'status' => $status,

@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
+import { AttachmentField } from "@/components/common/AttachmentField";
 import { DatePicker } from "@/components/common/DatePicker";
-import { Field, ImageField, SubmitButton, TextField } from "@/components/common/form";
+import { Field, SubmitButton, TextField } from "@/components/common/form";
 import { Card, CardContent } from "@/components/ui/card";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
@@ -119,7 +120,7 @@ export function CreateCampaignForm({ categories, onCreated }: CreateCampaignForm
             />
           </Field>
           <DatePicker label="Batas Waktu" value={deadline} onChange={setDeadline} minDate={tomorrow()} error={deadlineError} />
-          <ImageField label="Gambar Sampul" onChange={setCover} />
+          <AttachmentField label="Gambar Sampul (opsional)" value={cover} onChange={setCover} />
           <SubmitButton loading={submitting}>Ajukan Kampanye</SubmitButton>
         </form>
       </CardContent>

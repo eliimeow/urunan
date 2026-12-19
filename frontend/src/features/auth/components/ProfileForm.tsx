@@ -1,26 +1,23 @@
-import { Camera, Trash2 } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { AttachmentField } from "@/components/common/AttachmentField";
 import { Field, TextField } from "@/components/common/form";
 import { LoadingButton } from "@/components/common/LoadingButton";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useActionAlert } from "@/hooks/useActionAlert";
 import { useFilePreview } from "@/hooks/useFilePreview";
+import { resolveAssetUrl } from "@/lib/assets";
 import type { User } from "@/types";
 import { updateProfile } from "../api";
 import { useAuth } from "../AuthProvider";
 
-const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
-const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const ROLE_LABELS: Record<User["role"], string> = { donor: "Donatur", student: "Mahasiswa", admin: "Admin" };
 
 export function ProfileForm({ user }: { user: User }) {
   const { updateUser } = useAuth();
-  const { alert, run, show } = useActionAlert();
-  const fileRef = useRef<HTMLInputElement>(null);
+  const { alert, run } = useActionAlert();
 
   const [name, setName] = useState(user.name);
   const [nameError, setNameError] = useState<string>();
@@ -29,26 +26,8 @@ export function ProfileForm({ user }: { user: User }) {
   const [removeAvatar, setRemoveAvatar] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const shownAvatar = removeAvatar ? null : (preview ?? user.avatar);
+  const savedAvatar = removeAvatar ? null : user.avatar;
   const changed = name.trim() !== user.name || avatar !== null || removeAvatar;
-
-  function pickFile(file: File | null) {
-    if (!file) return;
-    if (!AVATAR_TYPES.includes(file.type)) {
-      show("error", "Foto tidak sesuai", "Gunakan foto berformat JPG, PNG, atau WebP.");
-    } else if (file.size > MAX_AVATAR_BYTES) {
-      show("error", "Foto terlalu besar", "Ukuran foto maksimal 2 MB.");
-    } else {
-      setAvatar(file);
-      setRemoveAvatar(false);
-    }
-    if (fileRef.current) fileRef.current.value = "";
-  }
-
-  function removePhoto() {
-    setAvatar(null);
-    setRemoveAvatar(true);
-  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -78,26 +57,15 @@ export function ProfileForm({ user }: { user: User }) {
           {alert}
 
           <div className="flex flex-wrap items-center gap-5">
-            <UserAvatar name={name || user.name} src={shownAvatar} className="size-24" />
-            <div className="space-y-2">
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="neutral" size="sm" onClick={() => fileRef.current?.click()}>
-                  <Camera /> {shownAvatar ? "Ganti Foto" : "Pilih Foto"}
-                </Button>
-                {shownAvatar && (
-                  <Button type="button" variant="neutral" size="sm" onClick={removePhoto}>
-                    <Trash2 /> Hapus
-                  </Button>
-                )}
-              </div>
-              <p className="text-xs">JPG, PNG, atau WebP. Maksimal 2 MB.</p>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="hidden"
-                aria-label="Foto profil"
-                onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
+            <UserAvatar name={name || user.name} src={preview ?? savedAvatar} className="size-24" />
+            <div className="min-w-0 flex-1 basis-60">
+              <AttachmentField
+                label="Foto profil"
+                maxMB={2}
+                value={avatar}
+                onChange={setAvatar}
+                current={resolveAssetUrl(savedAvatar)}
+                onRemoveCurrent={() => setRemoveAvatar(true)}
               />
             </div>
           </div>

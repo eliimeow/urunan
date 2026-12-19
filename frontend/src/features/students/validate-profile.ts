@@ -14,7 +14,6 @@ const PHOTOS: ["ktm" | "selfie", string][] = [
   ["ktm", "Foto KTM"],
   ["selfie", "Selfie dengan KTM"],
 ];
-const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 
 /** Kumpulkan semua kekurangan sekaligus. Aturannya mengikuti SubmitStudentProfileRequest (backend). */
 export function validateProfile(form: StudentProfileInput, photosRequired: boolean): ProfileErrors {
@@ -36,15 +35,9 @@ export function validateProfile(form: StudentProfileInput, photosRequired: boole
     errors.campus_email = "Format Email Kampus tidak valid.";
   }
 
+  // Jenis dan ukuran fotonya sudah diperiksa AttachmentField saat dipilih
   for (const [field, label] of PHOTOS) {
-    const photo = form[field];
-    if (!photo) {
-      if (photosRequired) errors[field] = `${label} wajib diisi.`;
-    } else if (!photo.type.startsWith("image/")) {
-      errors[field] = `${label} harus berupa gambar JPG atau PNG.`;
-    } else if (photo.size > MAX_PHOTO_BYTES) {
-      errors[field] = `${label} maksimal 4 MB.`;
-    }
+    if (photosRequired && !form[field]) errors[field] = `${label} wajib diisi.`;
   }
 
   return errors;

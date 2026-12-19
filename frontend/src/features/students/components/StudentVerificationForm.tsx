@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Alert } from "@/components/common/Alert";
-import { Field, ImageField, SubmitButton, TextField } from "@/components/common/form";
+import { AttachmentField } from "@/components/common/AttachmentField";
+import { Field, SubmitButton, TextField } from "@/components/common/form";
 import { Reveal } from "@/components/common/Reveal";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -157,8 +158,8 @@ export function StudentVerificationForm({ profile, onSubmitted }: StudentVerific
               error={errors.account_holder}
               wrapperClassName="sm:col-span-2"
             />
-            <ImageField label="Foto KTM (JPG/PNG)" required={!profile} onChange={setField("ktm")} error={errors.ktm} />
-            <ImageField label="Selfie dengan KTM" required={!profile} onChange={setField("selfie")} error={errors.selfie} />
+            <AttachmentField label="Foto KTM" required={!profile} value={form.ktm} onChange={setField("ktm")} error={errors.ktm} />
+            <AttachmentField label="Selfie dengan KTM" required={!profile} value={form.selfie} onChange={setField("selfie")} error={errors.selfie} />
             <SubmitButton loading={submitting}>
               {profile ? "Perbarui Pengajuan Verifikasi" : "Kirim Verifikasi Mahasiswa"}
             </SubmitButton>

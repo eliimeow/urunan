@@ -5,12 +5,15 @@ import type {
   AdminCategory,
   Announcement,
   Campaign,
+  Contact,
   DonationMessage,
   Faq,
   HeroCta,
   HeroData,
   HeroIllustration,
   HeroSettings,
+  Term,
+  Terms,
 } from "@/types";
 
 const CONFIG = "/api/admin/web-config";
@@ -75,6 +78,14 @@ export const updateAnnouncement = (input: Announcement) => api.put(`${CONFIG}/an
 export const getFaqs = () => api.get<{ faqs: Faq[] }>(`${CONFIG}/faqs`).then((res) => res.faqs);
 
 export const updateFaqs = (faqs: Faq[]) => api.put(`${CONFIG}/faqs`, { faqs });
+
+export const getTerms = () => api.get<Terms>("/api/terms");
+
+export const updateTerms = (terms: Term[]) => api.put<{ message: string }>(`${CONFIG}/terms`, { terms });
+
+export const getContact = () => api.get<{ contact: Contact }>("/api/contact").then((res) => res.contact);
+
+export const updateContact = (input: Contact) => api.put<{ message: string }>(`${CONFIG}/contact`, input);
 
 export const getAdminCategories = () =>
   api.get<{ categories: AdminCategory[] }>(`${CONFIG}/categories`).then((res) => res.categories);

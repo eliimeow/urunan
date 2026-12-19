@@ -9,6 +9,7 @@ use App\Models\Report;
 use App\Models\StudentProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use App\Services\Support\FileStorage;
+use Illuminate\Http\UploadedFile;
 use Tests\Concerns\CreatesDomainData;
 use Tests\TestCase;
 
@@ -160,6 +161,27 @@ class AdminTest extends TestCase
 
         $this->assertAudit('disbursement.processed', Disbursement::class, $disbursement->id, $admin->id,
             ['status' => 'pending'], ['status' => 'processed', 'proof_path' => $proof]);
+    }
+
+    public function test_disbursement_proof_is_visible_to_owner_until_marked_failed(): void
+    {
+        $student = $this->verifiedStudent();
+        $campaign = $this->makeCampaign($student);
+        $url = "/api/admin/disbursements/{$this->makeDisbursement($campaign)->id}/process";
+        $json = ['Accept' => 'application/json'];
+
+        $this->actingAsRole('admin');
+        $this->post($url, ['status' => 'processed', 'proof' => UploadedFile::fake()->create('bukti.pdf', 10, 'application/pdf')], $json)
+            ->assertJsonValidationErrors('proof');
+        $proof = $this->post($url, ['status' => 'processed', 'proof' => $this->fakeImage()], $json)
+            ->assertOk()->json('disbursement.proof_path');
+
+        $this->actingAsUser($student);
+        $this->getJson('/api/my/disbursements?status=processed')->assertJsonPath('data.0.proof_path', $proof);
+        $this->getJson("/api/my/campaigns/{$campaign->id}")->assertJsonPath('campaign.disbursements.0.proof_path', $proof);
+
+        $this->actingAsRole('admin');
+        $this->postJson($url, ['status' => 'failed'])->assertOk()->assertJsonPath('disbursement.proof_path', null);
     }
 
     public function test_handle_report(): void

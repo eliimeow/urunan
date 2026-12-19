@@ -30,6 +30,7 @@ class WebConfigTest extends TestCase
     {
         $endpoints = [
             ['GET', '/announcement'], ['PUT', '/announcement'], ['GET', '/faqs'], ['PUT', '/faqs'],
+            ['PUT', '/terms'], ['PUT', '/contact'],
             ['GET', '/categories'], ['POST', '/categories'], ['GET', '/messages'], ['GET', '/messages/export'],
         ];
 
@@ -82,6 +83,33 @@ class WebConfigTest extends TestCase
 
         $this->putJson(self::URL . '/faqs', ['faqs' => []])->assertOk();
         $this->getJson('/api/home')->assertJsonPath('faqs', []);
+    }
+
+    public function test_terms_have_defaults_and_can_be_replaced_but_not_emptied(): void
+    {
+        $this->getJson('/api/terms')->assertOk()->assertJsonCount(10, 'terms')->assertJsonPath('updated_at', null);
+        $this->actingAsRole('admin');
+
+        $terms = [['title' => 'B', 'body' => 'b'], ['title' => 'A', 'body' => 'a']];
+        $this->putJson(self::URL . '/terms', ['terms' => []])->assertJsonValidationErrors('terms');
+        $this->putJson(self::URL . '/terms', ['terms' => [$terms[0], $terms[0]]])->assertJsonValidationErrors('terms.0.title');
+        $this->putJson(self::URL . '/terms', ['terms' => $terms])->assertOk();
+
+        $this->assertNotNull($this->getJson('/api/terms')->assertJsonPath('terms', $terms)->json('updated_at'));
+    }
+
+    public function test_contact_is_empty_until_filled_and_rejects_unsafe_values(): void
+    {
+        $empty = ['email' => null, 'whatsapp' => null, 'instagram' => null, 'address' => null, 'hours' => null];
+        $this->getJson('/api/contact')->assertOk()->assertJsonPath('contact', $empty);
+        $this->actingAsRole('admin');
+
+        $this->putJson(self::URL . '/contact', ['email' => 'bukan-email', 'whatsapp' => '0812', 'instagram' => 'a/../b'] + $empty)
+            ->assertJsonValidationErrors(['email', 'whatsapp', 'instagram']);
+
+        $contact = ['email' => 'kontak@example.com', 'whatsapp' => '6281234567890'] + $empty;
+        $this->putJson(self::URL . '/contact', $contact)->assertOk();
+        $this->getJson('/api/contact')->assertJsonPath('contact.email', 'kontak@example.com')->assertJsonPath('contact.hours', null);
     }
 
     public function test_admin_manages_categories(): void

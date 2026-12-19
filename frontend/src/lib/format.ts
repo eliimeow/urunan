@@ -15,6 +15,13 @@ export function formatCompact(value: number): string {
   return new Intl.NumberFormat("id-ID", { notation: "compact", maximumFractionDigits: 2 }).format(value);
 }
 
+/** Ukuran berkas, misalnya "340 KB" atau "2,4 MB". */
+export function formatFileSize(bytes: number): string {
+  const kb = bytes / 1024;
+  const [size, unit] = kb < 1000 ? [Math.max(1, Math.round(kb)), "KB"] : [kb / 1024, "MB"];
+  return `${new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(size)} ${unit}`;
+}
+
 export function formatDate(dateStr: string | null | undefined): string {
   if (!dateStr) return "-";
   return new Date(dateStr).toLocaleDateString("id-ID", {

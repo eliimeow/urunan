@@ -6,7 +6,7 @@ import type { LinkTarget } from "@/types";
 const TARGET_LABELS: Record<LinkTarget, string> = { internal: "Halaman internal", external: "URL eksternal" };
 
 /** Saran tujuan internal; admin tetap bisa mengetik yang lain. */
-const INTERNAL_PAGES = ["/#kampanye", "/leaderboard", "/dashboard"];
+const INTERNAL_PAGES = ["/#kampanye", "/leaderboard", "/dashboard", "/terms", "/contact"];
 
 interface LinkFieldsProps {
   target: LinkTarget;

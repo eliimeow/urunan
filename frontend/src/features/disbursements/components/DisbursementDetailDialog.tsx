@@ -1,4 +1,4 @@
-import { Banknote, Landmark, Megaphone, StickyNote } from "lucide-react";
+import { Banknote, ImageIcon, Landmark, Megaphone, StickyNote } from "lucide-react";
 import Link from "next/link";
 import { DetailDialog, Info, InfoGrid, Section, TextBlock } from "@/components/common/DetailDialog";
 import { buttonVariants } from "@/components/ui/button";
@@ -31,22 +31,25 @@ export function DisbursementDetailDialog({ disbursement, manageHref, onClose }: 
       status={disbursement.status}
       onClose={onClose}
       actions={
-        (proofUrl || manageHref) && (
-          <>
-            {manageHref && (
-              <Link href={manageHref} className={buttonVariants({ variant: "neutral" })}>
-                Kelola Kampanye
-              </Link>
-            )}
-            {proofUrl && (
-              <a href={proofUrl} target="_blank" rel="noopener" className={buttonVariants()}>
-                Lihat Bukti Transfer
-              </a>
-            )}
-          </>
+        manageHref && (
+          <Link href={manageHref} className={buttonVariants({ variant: "neutral" })}>
+            Kelola Kampanye
+          </Link>
         )
       }
     >
+      {proofUrl && (
+        <Section title="Bukti pencairan" icon={ImageIcon} tone="bg-main">
+          <a href={proofUrl} target="_blank" rel="noopener" className="block p-4 text-center text-sm underline underline-offset-4">
+            <img
+              src={proofUrl}
+              alt="Foto bukti pencairan dana"
+              className="mx-auto mb-2 max-h-80 max-w-full rounded-base border-2 border-border object-contain"
+            />
+            Buka ukuran penuh
+          </a>
+        </Section>
+      )}
       <Section title="Rekening tujuan" icon={Landmark} tone="bg-warning">
         <InfoGrid>
           <Info label="Bank">{disbursement.bank_name}</Info>

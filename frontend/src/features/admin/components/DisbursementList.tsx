@@ -5,13 +5,14 @@ import { BankCombobox } from "@/features/students/components/BankCombobox";
 import { useFilteredList } from "@/hooks/useFilteredList";
 import { formatRupiah } from "@/lib/format";
 import type { Disbursement } from "@/types";
-import { disbursementQueue, getBankOptions, processDisbursement, type DisbursementResult } from "../api";
+import { disbursementQueue, getBankOptions, processDisbursement } from "../api";
 import type { ListFilters } from "@/lib/filtered-list";
 import type { PerformAction } from "../useAdminActions";
 import { useFilterOptions } from "@/hooks/useFilterOptions";
 import { ActionButton, DataRow } from "@/components/common/DataRow";
 import { DisbursementDetailDialog } from "@/features/disbursements/components/DisbursementDetailDialog";
 import { ListTabs, type ListTab } from "@/components/common/ListTabs";
+import { MarkPaidDialog } from "./MarkPaidDialog";
 
 const TABS: ListTab[] = [
   { value: "pending", label: "Menunggu", statuses: "pending", empty: "Tidak ada permintaan pencairan yang menunggu." },
@@ -47,23 +48,21 @@ export function DisbursementList({ perform }: { perform: PerformAction }) {
 function DisbursementRows({ perform, filters, empty }: { perform: PerformAction; filters: ListFilters; empty: string }) {
   const list = useFilteredList(disbursementQueue, filters);
   const [detail, setDetail] = useState<Disbursement | null>(null);
+  const [paying, setPaying] = useState<Disbursement | null>(null);
 
-  async function process(id: number, status: DisbursementResult) {
+  async function markFailed(id: number) {
     const note = await confirmAction({
-      title: status === "processed" ? "Tandai dana sudah cair?" : "Tandai pencairan gagal?",
-      description:
-        status === "processed"
-          ? "Pastikan dana sudah ditransfer ke rekening penerima."
-          : "Saldo akan dikembalikan ke kampanye dan bisa diajukan lagi.",
-      confirmLabel: status === "processed" ? "Tandai Cair" : "Tandai Gagal",
-      destructive: status === "failed",
-      input: { label: "Catatan transfer / keterangan (opsional)", maxLength: 500 },
+      title: "Tandai pencairan gagal?",
+      description: "Saldo akan dikembalikan ke kampanye dan bisa diajukan lagi.",
+      confirmLabel: "Tandai Gagal",
+      destructive: true,
+      input: { label: "Keterangan (opsional)", maxLength: 500 },
     });
     if (note === null) return;
 
     const succeeded = await perform(
-      () => processDisbursement(id, { status, note }),
-      `Pencairan #${id} ditandai ${status}.`
+      () => processDisbursement(id, { status: "failed", note }),
+      `Pencairan #${id} ditandai gagal.`
     );
     if (succeeded) await list.reload();
   }
@@ -82,12 +81,12 @@ function DisbursementRows({ perform, filters, empty }: { perform: PerformAction;
             onOpen={() => setDetail(item)}
           >
             {item.status !== "processed" && (
-              <ActionButton tone="success" hint="Dana sudah ditransfer ke penerima" onClick={() => process(item.id, "processed")}>
+              <ActionButton tone="success" hint="Dana sudah ditransfer ke penerima" onClick={async () => setPaying(item)}>
                 Tandai Cair
               </ActionButton>
             )}
             {item.status !== "failed" && (
-              <ActionButton tone="danger" hint="Transfer tidak berhasil" onClick={() => process(item.id, "failed")}>
+              <ActionButton tone="danger" hint="Transfer tidak berhasil" onClick={() => markFailed(item.id)}>
                 Gagal
               </ActionButton>
             )}
@@ -95,6 +94,17 @@ function DisbursementRows({ perform, filters, empty }: { perform: PerformAction;
         )}
       />
 
+      {paying && (
+        <MarkPaidDialog
+          disbursement={paying}
+          perform={perform}
+          onClose={() => setPaying(null)}
+          onSaved={() => {
+            setPaying(null);
+            list.reload();
+          }}
+        />
+      )}
       {detail && <DisbursementDetailDialog disbursement={detail} onClose={() => setDetail(null)} />}
     </>
   );

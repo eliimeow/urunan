@@ -4,11 +4,13 @@ use App\Http\Controllers\Api\Admin\CategoryController;
 use App\Http\Controllers\Api\Admin\DonationMessageController;
 use App\Http\Controllers\Api\Admin\HeroCarouselController;
 use App\Http\Controllers\Api\Admin\WebContentController;
-use App\Http\Controllers\Api\WebConfig\AnnouncementController;
+use App\Http\Controllers\Api\WebConfig\SiteContentController;
 use Illuminate\Support\Facades\Route;
 
 // Publik; isi lainnya ikut di /home dan /categories
-Route::get('/announcement', AnnouncementController::class);
+Route::get('/announcement', [SiteContentController::class, 'announcement']);
+Route::get('/terms', [SiteContentController::class, 'terms']);
+Route::get('/contact', [SiteContentController::class, 'contact']);
 
 Route::prefix('admin/web-config')->middleware(['auth:sanctum', 'role:admin'])->group(function () {
     Route::prefix('hero')->group(function () {
@@ -26,6 +28,9 @@ Route::prefix('admin/web-config')->middleware(['auth:sanctum', 'role:admin'])->g
     Route::put('/announcement', [WebContentController::class, 'updateAnnouncement']);
     Route::get('/faqs', [WebContentController::class, 'faqs']);
     Route::put('/faqs', [WebContentController::class, 'updateFaqs']);
+    // Isinya dibaca dari /terms dan /contact yang publik
+    Route::put('/terms', [WebContentController::class, 'updateTerms']);
+    Route::put('/contact', [WebContentController::class, 'updateContact']);
 
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::post('/categories', [CategoryController::class, 'store']);

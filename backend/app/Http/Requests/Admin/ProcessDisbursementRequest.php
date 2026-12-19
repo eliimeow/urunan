@@ -13,7 +13,7 @@ class ProcessDisbursementRequest extends FormRequest
         return [
             'status' => ['required', Rule::in([Disbursement::STATUS_PROCESSED, Disbursement::STATUS_FAILED])],
             'note' => ['nullable', 'string', 'max:500'],
-            'proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:4096'],
+            'proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ];
     }
 }

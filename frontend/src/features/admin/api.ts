@@ -1,4 +1,5 @@
 import { api, openPrivateFile } from "@/lib/api-client";
+import { toFormData } from "@/lib/form-data";
 import { exportCsv, filteredList, toParams } from "@/lib/filtered-list";
 import type {
   AdminAppeal,
@@ -92,8 +93,8 @@ export const unsuspendCampaign = (id: number) => api.post(`/api/admin/campaigns/
 
 export const processDisbursement = (
   id: number,
-  input: { status: DisbursementResult; note: string }
-) => api.post(`/api/admin/disbursements/${id}/process`, input);
+  input: { status: DisbursementResult; note: string; proof?: File | null }
+) => api.post(`/api/admin/disbursements/${id}/process`, toFormData(input));
 
 export const handleReport = (id: number, input: { status: ReportResult }) =>
   api.post(`/api/admin/reports/${id}/handle`, input);

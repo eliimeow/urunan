@@ -19,11 +19,13 @@ import { useAdminActions } from "@/features/admin/useAdminActions";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { AnnouncementConfig } from "@/features/web-config/components/AnnouncementConfig";
 import { CategoryConfig } from "@/features/web-config/components/CategoryConfig";
+import { ContactConfig } from "@/features/web-config/components/ContactConfig";
 import { DonationMessageList } from "@/features/web-config/components/DonationMessageList";
 import { FaqConfig } from "@/features/web-config/components/FaqConfig";
 import { HeroCarouselConfig } from "@/features/web-config/components/HeroCarouselConfig";
+import { TermsConfig } from "@/features/web-config/components/TermsConfig";
 
-type AdminTab = "users" | "account-appeals" | "campaign-appeals" | "students" | "campaigns" | "disbursements" | "reports" | "web-hero" | "web-announcement" | "web-categories" | "web-faq" | "web-messages" | "audit";
+type AdminTab = "users" | "account-appeals" | "campaign-appeals" | "students" | "campaigns" | "disbursements" | "reports" | "web-hero" | "web-announcement" | "web-categories" | "web-faq" | "web-terms" | "web-contact" | "web-messages" | "audit";
 
 export default function AdminPage() {
   const router = useRouter();
@@ -64,6 +66,8 @@ export default function AdminPage() {
         { value: "web-announcement", label: "Pengumuman" },
         { value: "web-categories", label: "Kategori", title: "Kategori Kampanye" },
         { value: "web-faq", label: "FAQ" },
+        { value: "web-terms", label: "Syarat & Ketentuan" },
+        { value: "web-contact", label: "Kontak" },
         { value: "web-messages", label: "Pesan Donasi", title: "Moderasi Pesan Donasi" },
       ],
     },
@@ -98,6 +102,8 @@ export default function AdminPage() {
         {tab === "web-announcement" && <AnnouncementConfig />}
         {tab === "web-categories" && <CategoryConfig />}
         {tab === "web-faq" && <FaqConfig />}
+        {tab === "web-terms" && <TermsConfig />}
+        {tab === "web-contact" && <ContactConfig />}
         {tab === "web-messages" && <DonationMessageList />}
         {tab === "audit" && <AuditLogList />}
       </PanelCard>

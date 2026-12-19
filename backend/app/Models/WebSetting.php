@@ -10,6 +10,8 @@ class WebSetting extends Model
     public const HERO_CAROUSEL = 'hero_carousel';
     public const ANNOUNCEMENT = 'announcement';
     public const FAQS = 'faqs';
+    public const TERMS = 'terms';
+    public const CONTACT = 'contact';
 
     protected $fillable = ['key', 'value'];
 

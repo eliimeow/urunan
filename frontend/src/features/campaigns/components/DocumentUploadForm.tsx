@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FileInput } from "@/components/common/form";
+import { AttachmentField } from "@/components/common/AttachmentField";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { CampaignDocument } from "@/types";
@@ -20,7 +20,6 @@ export function DocumentUploadForm({ campaignId, run, onSuccess }: CampaignActio
   const [type, setType] = useState<CampaignDocument["type"]>("supporting");
   const [title, setTitle] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [inputKey, setInputKey] = useState(0);
 
   async function handleSubmit() {
     if (!file) return;
@@ -32,7 +31,6 @@ export function DocumentUploadForm({ campaignId, run, onSuccess }: CampaignActio
 
     setTitle("");
     setFile(null);
-    setInputKey((key) => key + 1);
     await onSuccess();
   }
 
@@ -60,8 +58,14 @@ export function DocumentUploadForm({ campaignId, run, onSuccess }: CampaignActio
         value={title}
         onChange={(e) => setTitle(e.target.value)}
       />
-      {/* key: input file hanya bisa dikosongkan dengan membuatnya ulang */}
-      <FileInput key={inputKey} required aria-label="File bukti" onChange={setFile} />
+      <AttachmentField
+        label="File bukti"
+        types={["image/jpeg", "image/png", "image/webp", "application/pdf"]}
+        maxMB={5}
+        required
+        value={file}
+        onChange={setFile}
+      />
     </ManagePanelForm>
   );
 }
