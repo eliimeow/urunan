@@ -27,7 +27,7 @@ Semua token ada di `frontend/src/app/globals.css`. Jangan menulis hex, `bg-red-5
 | `background`, `secondary-background` | Latar halaman (mint) dan latar kartu (putih) |
 
 - Border `border-2 border-border` untuk komponen dan `border-4` untuk batas section. Bayangan `shadow-shadow`, sudut `rounded-base`.
-- Judul dan angka penting memakai `font-heading`. Teks di atas warna selalu hitam, kecuali di atas `danger-strong` dan `foreground` (putih).
+- Judul dan angka penting memakai `font-heading` (Bricolage Grotesque); teks lain Plus Jakarta Sans. Jangan menambah jenis huruf ketiga. Teks di atas warna selalu hitam, kecuali di atas `danger-strong` dan `foreground` (putih).
 - Warna status hanya lewat `StatusBadge`; warna peringkat hanya lewat `features/donations/rank-colors.ts`; ikon dan warna tier hanya lewat `common/TierBadge`.
 
 ### Komponen yang wajib dipakai

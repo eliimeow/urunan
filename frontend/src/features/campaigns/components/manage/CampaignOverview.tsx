@@ -52,7 +52,8 @@ export function CampaignOverview({ campaign }: { campaign: ManagedCampaign }) {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {/* Di ponsel, kartu rupiah (pertama dan terakhir) selebar grid karena nominalnya tidak muat di setengahnya */}
+      <div className="grid grid-cols-2 gap-4 max-sm:[&>:first-child]:col-span-2 max-sm:[&>:last-child]:col-span-2 lg:grid-cols-4">
         <StatCard label="Terkumpul" value={formatRupiah(campaign.collected_amount)} icon={HandCoins} className="bg-main" />
         <StatCard label="Donatur" value={stats ? formatNumber(stats.donors_count) : "…"} icon={Users} className="bg-info" />
         <StatCard label="Transaksi Donasi" value={stats ? formatNumber(stats.donations_count) : "…"} icon={Receipt} className="bg-warning" />
@@ -133,14 +134,17 @@ function TopDonors({ donors }: { donors: TopDonor[] }) {
                   {index + 1}
                 </span>
                 <UserAvatar name={donor.name} src={donor.avatar} size="sm" />
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="truncate font-heading">{donor.name}</span>
-                    {donor.tier && <TierBadge tier={donor.tier} size="sm" />}
-                  </span>
-                  <span className="block text-xs">{formatNumber(donor.donations)} kali donasi</span>
-                </span>
-                <span className="font-heading whitespace-nowrap">{formatRupiah(donor.total)}</span>
+                {/* Di ponsel nominal turun ke bawah nama, supaya nama dan tier tidak terjepit */}
+                <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="min-w-0 font-heading break-words">{donor.name}</span>
+                      {donor.tier && <TierBadge tier={donor.tier} size="sm" />}
+                    </div>
+                    <span className="block text-xs">{formatNumber(donor.donations)} kali donasi</span>
+                  </div>
+                  <span className="font-heading whitespace-nowrap">{formatRupiah(donor.total)}</span>
+                </div>
               </Reveal>
             ))}
           </ol>

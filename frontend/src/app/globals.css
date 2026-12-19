@@ -11,10 +11,11 @@
   --reverse-box-shadow-x: -4px;
   --reverse-box-shadow-y: -4px;
 
-  --heading-font-weight: 700;
-  --base-font-weight: 500;
-  /* --font-geist-sans dipasang next/font pada <html>. */
-  --base-font-family: var(--font-geist-sans), sans-serif;
+  --heading-font-weight: 800;
+  --base-font-weight: 600;
+  /* --font-bricolage dan --font-jakarta dipasang next/font pada <html>. */
+  --heading-font-family: var(--font-bricolage), sans-serif;
+  --base-font-family: var(--font-jakarta), sans-serif;
 
   --background: hsl(150, 70%, 93%);
   --secondary-background: oklch(100% 0 0);
@@ -94,7 +95,6 @@
   --default-transition-duration: 220ms;
 
   --font-weight-base: var(--base-font-weight);
-  --font-weight-heading: var(--heading-font-weight);
 }
 
 @layer base {
@@ -106,6 +106,8 @@
   body {
     @apply bg-background text-foreground font-base;
     font-family: var(--base-font-family);
+    /* Spasi bawaan Plus Jakarta Sans terlalu rapat di ukuran kecil */
+    word-spacing: 0.08em;
   }
 
   h1,
@@ -490,6 +492,13 @@
   @media (prefers-reduced-motion: no-preference) {
     animation: crown-drop 900ms ease-out calc(var(--podium-delay) + 1600ms) backwards;
   }
+}
+
+/* Judul dan angka penting. Utility sendiri karena mengatur jenis huruf sekaligus tebalnya. */
+@utility font-heading {
+  font-family: var(--heading-font-family);
+  font-weight: var(--heading-font-weight);
+  word-spacing: normal;
 }
 
 /* Berputar per takik seperti putaran brankas */

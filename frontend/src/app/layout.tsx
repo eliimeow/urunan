@@ -10,15 +10,15 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/features/auth/AuthProvider";
 import { AnnouncementBar } from "@/features/web-config/components/AnnouncementBar";
 
-const geistSans = localFont({
-  src: "./fonts/GeistVF.woff",
-  variable: "--font-geist-sans",
-  weight: "100 900",
+const headingFont = localFont({
+  src: "./fonts/BricolageGrotesque.woff2",
+  variable: "--font-bricolage",
+  weight: "200 800",
 });
-const geistMono = localFont({
-  src: "./fonts/GeistMonoVF.woff",
-  variable: "--font-geist-mono",
-  weight: "100 900",
+const baseFont = localFont({
+  src: "./fonts/PlusJakartaSans.woff2",
+  variable: "--font-jakarta",
+  weight: "200 800",
 });
 
 export const metadata: Metadata = {
@@ -33,7 +33,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="id" className={`${headingFont.variable} ${baseFont.variable}`}>
       <body className="min-h-screen antialiased">
         <AuthProvider>
           <TooltipProvider delay={200}>
