@@ -1,4 +1,5 @@
-import type { ComponentProps, ReactNode } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { LoadingButton } from "@/components/common/LoadingButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,6 +49,46 @@ export function TextField({ label, onChange, error, wrapperClassName, ...input }
         onChange={(e) => onChange(e.target.value)}
       />
     </Field>
+  );
+}
+
+/** Label tidak membungkus input seperti `Field`, agar nama tombol mata tidak ikut terbaca sebagai label. */
+export function PasswordField({ label, onChange, error, wrapperClassName, ...input }: Omit<TextFieldProps, "type" | "id">) {
+  const id = useId();
+  const [visible, setVisible] = useState(false);
+  const Icon = visible ? EyeOff : Eye;
+
+  return (
+    <div className={wrapperClassName}>
+      <Label htmlFor={id} className="mb-2 block">
+        {label}
+      </Label>
+      <div className="relative">
+        <Input
+          {...input}
+          id={id}
+          type={visible ? "text" : "password"}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
+          // Edge punya tombol mata sendiri; disembunyikan agar tidak dobel
+          className={cn("pr-11 [&::-ms-reveal]:hidden", error && INVALID_CLASS)}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        <button
+          type="button"
+          aria-label={`${visible ? "Sembunyikan" : "Tampilkan"} ${label}`}
+          onClick={() => setVisible(!visible)}
+          className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <Icon aria-hidden="true" className="size-4" />
+        </button>
+      </div>
+      {error && (
+        <div id={`${id}-error`} className="font-heading">
+          <FieldError>{error}</FieldError>
+        </div>
+      )}
+    </div>
   );
 }
 

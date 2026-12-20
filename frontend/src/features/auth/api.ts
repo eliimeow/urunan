@@ -44,6 +44,15 @@ export type PrivacySettings = Pick<User, "hide_name" | "hide_from_leaderboard" |
 export const updateSettings = (input: Partial<PrivacySettings>) =>
   api.put<{ message: string; user: User }>("/api/auth/settings", input);
 
+export interface PasswordInput {
+  current_password: string;
+  password: string;
+  password_confirmation: string;
+}
+
+export const updatePassword = (input: PasswordInput) =>
+  api.put<{ message: string; user: User }>("/api/auth/password", input);
+
 export const logout = () => api.post("/api/auth/logout");
 
 /** Memakai token banding dari sessionStorage, bukan token login. */

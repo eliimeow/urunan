@@ -39,7 +39,7 @@ Semua token ada di `frontend/src/app/globals.css`. Jangan menulis hex, `bg-red-5
 | Daftar berhalaman | `usePagedList` atau `useFilteredList` + `PagedList`; tab, pencarian, dan CSV lewat `ListTabs` |
 | Baris daftar dan detailnya | `DataRow` + `DetailDialog` |
 | Angka ringkasan | `StatCard` |
-| Input form | `Field`, `TextField` dari `common/form` |
+| Input form | `Field`, `TextField`, dan `PasswordField` (dengan tombol mata) dari `common/form` |
 | Unggah foto atau berkas | `AttachmentField`; `AttachmentListField` untuk beberapa berkas |
 | Konfirmasi | `confirmAction()`, bukan `window.confirm` |
 | Hasil aksi | `runAction()` (toast), bukan `alert()` |

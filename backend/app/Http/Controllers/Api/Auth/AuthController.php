@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Http\Requests\Auth\UpdatePasswordRequest;
 use App\Http\Requests\Auth\UpdateProfileRequest;
 use App\Http\Requests\Auth\UpdateSettingsRequest;
 use App\Models\User;
@@ -55,6 +56,13 @@ class AuthController extends Controller
         $user->update($request->validated());
 
         return response()->json(['message' => 'Pengaturan disimpan.', 'user' => $user->load('studentProfile')]);
+    }
+
+    public function updatePassword(UpdatePasswordRequest $request): JsonResponse
+    {
+        $user = $this->auth->updatePassword($request->user(), $request->validated('password'));
+
+        return response()->json(['message' => 'Password berhasil disimpan.', 'user' => $user]);
     }
 
     public function logout(Request $request): JsonResponse

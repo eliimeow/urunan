@@ -24,6 +24,7 @@ class User extends Authenticatable
         'email',
         'email_verified_at',
         'password',
+        'has_password',
         'phone',
         'role',
         'is_active',
@@ -41,6 +42,7 @@ class User extends Authenticatable
 
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'has_password' => 'boolean',
         'is_active' => 'boolean',
         'hide_name' => 'boolean',
         'hide_from_leaderboard' => 'boolean',

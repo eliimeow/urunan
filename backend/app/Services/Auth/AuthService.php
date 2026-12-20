@@ -66,6 +66,17 @@ class AuthService
         });
     }
 
+    /** Sesi di perangkat lain dicabut; hanya token yang sedang dipakai yang tetap berlaku. */
+    public function updatePassword(User $user, string $password): User
+    {
+        return DB::transaction(function () use ($user, $password) {
+            $user->update(['password' => Hash::make($password), 'has_password' => true]);
+            $user->tokens()->whereKeyNot($user->currentAccessToken()->getKey())->delete();
+
+            return $user->load('studentProfile');
+        });
+    }
+
     /**
      * Akun yang disuspend tidak mendapat sesi penuh, hanya token singkat yang berlaku untuk
      * halaman banding (lihat RestrictSuspendedAccounts).

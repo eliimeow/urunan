@@ -527,6 +527,31 @@
   }
 }
 
+/* Kartu anggota di halaman profil: jatuh dari atas lalu berayun sampai diam, supaya isinya tetap nyaman dibaca */
+@keyframes card-drop {
+  0% {
+    transform: translateY(var(--card-fall)) rotate(0deg);
+  }
+  40% {
+    transform: translateY(0) rotate(7deg);
+  }
+  60% {
+    transform: rotate(-4deg);
+  }
+  78% {
+    transform: rotate(2deg);
+  }
+  90% {
+    transform: rotate(-1deg);
+  }
+}
+
+@utility card-drop {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: card-drop 1800ms ease-in-out backwards;
+  }
+}
+
 /* Digantung; titik putarnya di ujung atas tali */
 @keyframes decor-swing {
   from {

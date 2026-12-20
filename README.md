@@ -11,7 +11,8 @@ Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Larav
 - **Donatur**: login (email atau Google), donasi lewat Midtrans, leaderboard donatur.
 - **Dampak Kontribusiku** (di atas Riwayat Donasi): total donasi, kampanye unik yang dibantu, dan jumlah donasi dari `/api/my/donations/impact`. Hanya donasi lunas (`paid`) milik pengguna yang dihitung.
 - **Tier donatur**: 8 tingkat dari total donasi lunas. Nama dan nominal minimumnya hanya diatur di `backend/config/tiers.php`; `TierService` menghitungnya langsung dari tabel `donations`, jadi refund ikut menurunkan tier. Badge (`TierBadge`) tampil di leaderboard, profil, daftar donatur kampanye, dan Kelola Pengguna, tetapi tidak di marquee. Donasi yang namanya disembunyikan tidak menampilkan tier.
-- **Pengaturan privasi** (`/dashboard?tab=settings`): setiap pengguna bisa menyembunyikan badge tier, menyembunyikan diri dari leaderboard, atau menyamarkan namanya menjadi "Hamba Allah" di semua donasinya (termasuk yang sudah lewat) dan di leaderboard. Admin tetap melihat nama aslinya.
+- **Pengaturan privasi** (`/dashboard?tab=privacy`): setiap pengguna bisa menyembunyikan badge tier, menyembunyikan diri dari leaderboard, atau menyamarkan namanya menjadi "Hamba Allah" di semua donasinya (termasuk yang sudah lewat) dan di leaderboard. Admin tetap melihat nama aslinya.
+- **Pengaturan akun** (`/dashboard?tab=account`): reset password dengan memasukkan password saat ini; sesi di perangkat lain ikut dikeluarkan. Akun yang dibuat lewat Google (`users.has_password = false`) bisa langsung membuat password pertamanya.
 - **Mahasiswa**: pengajuan verifikasi (KTM + selfie), membuat kampanye, galeri, kabar terbaru, dokumen pendukung, dan permintaan pencairan dana.
   - **Kelola kampanye** (`/dashboard/campaigns/{id}`): grafik jumlah donasi dan donatur, donatur tertinggi, daftar donatur, tab **Kelola** (catatan, foto, dan bukti dalam satu halaman), pencairan, dan riwayat penarikan kampanye itu. Donasi anonim dihitung sebagai satu orang dan tidak masuk peringkat.
   - **Riwayat Penarikan** (`/dashboard?tab=withdrawals`): penarikan dari semua kampanye milik pengguna, dengan total dan filter per status.
@@ -98,6 +99,33 @@ Di Google Cloud Console (OAuth Client ID) tambahkan:
 - Authorized redirect URI: `http://localhost:8080/api/auth/google/callback`
 - Authorized JavaScript origin: `http://localhost:3000`
 - Jika aplikasi berstatus *Testing*, daftarkan email Anda di *Test users*.
+
+## Deployment ke Coolify
+`docker-compose.yml` menjalankan tiga service: `frontend` (port 3000), `backend` (port 80), dan `postgres` dengan volume `postgres_data`. Migrasi berjalan otomatis setiap backend dinyalakan.
+
+1. Buat resource baru dari repository ini, pilih build pack **Docker Compose**, Base Directory `/`, dan Compose file `/docker-compose.yml`.
+2. Isi **Environment Variables**:
+
+   | Variabel | Isi |
+   | --- | --- |
+   | `FRONTEND_URL` (wajib) | Misalnya `https://urunan.example.com`, tanpa `/` di akhir |
+   | `BACKEND_URL` (wajib) | Misalnya `https://api.urunan.example.com`, tanpa `/` di akhir |
+   | `APP_KEY` (wajib) | Hasil `php artisan key:generate --show`. Jangan diganti setelah dipakai |
+   | `DB_PASSWORD` (wajib) | Password acak. Hanya berlaku saat database pertama kali dibuat |
+   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Untuk login Google |
+   | `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION` | Untuk pembayaran |
+
+3. Di **Domains**, arahkan domain ke service beserta port container-nya: `https://urunan.example.com:3000` ke `frontend` dan `https://api.urunan.example.com:80` ke `backend`. Port ini hanya untuk proxy; pengunjung tetap memakai HTTPS biasa.
+4. Deploy. Bila `BACKEND_URL` berubah, deploy ulang, karena nilainya ditanam ke frontend saat build.
+5. Isi data awal lewat **Terminal** service `backend`. Jangan menjalankan `db:seed` tanpa `--class`, karena seeder bawaannya membuat akun demo, termasuk admin, dengan password yang diketahui umum.
+   ```bash
+   php artisan db:seed --class=CategorySeeder --force
+   # Daftar dulu lewat situs, lalu jadikan akun itu admin:
+   php artisan tinker --execute="App\Models\User::where('email', 'email-anda@example.com')->update(['role' => 'admin']);"
+   ```
+6. Daftarkan alamat produksi: `<BACKEND_URL>/api/auth/google/callback` dan `<FRONTEND_URL>` di Google Cloud Console, serta `<BACKEND_URL>/api/midtrans/webhook` sebagai Payment Notification URL di Midtrans.
+
+Semua file unggahan ada di database, jadi yang perlu dicadangkan hanya PostgreSQL.
 
 ## Struktur Kode
 

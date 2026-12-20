@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useState, type ReactNode } from "react";
 import { Alert } from "@/components/common/Alert";
 import { Asterisk, Underlined } from "@/components/common/Decor";
-import { TextField } from "@/components/common/form";
+import { PasswordField, TextField } from "@/components/common/form";
 import { FingerprintPad, LoginLock, StudentCard } from "@/components/common/illustrations";
 import { LoadingButton } from "@/components/common/LoadingButton";
 import { Reveal } from "@/components/common/Reveal";
@@ -164,9 +164,8 @@ export function LoginForm() {
                   onChange={setEmail}
                   placeholder="nama@email.com"
                 />
-                <TextField
+                <PasswordField
                   label="Password"
-                  type="password"
                   required
                   minLength={8}
                   value={password}

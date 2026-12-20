@@ -47,6 +47,7 @@ class GoogleAuthService
             'email' => $email,
             'email_verified_at' => now(),
             'password' => Hash::make(Str::random(32)),
+            'has_password' => false,
             'role' => User::ROLE_DONOR,
             'is_active' => true,
             'google_id' => $googleUser->getId(),

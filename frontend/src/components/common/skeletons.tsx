@@ -188,6 +188,26 @@ export function DonateSkeleton() {
   );
 }
 
+export function ProfileSkeleton() {
+  return (
+    <Busy label="Memuat profil">
+      <div className="border-b-4 border-border bg-main bg-grid">
+        <div className="mx-auto grid max-w-5xl items-center gap-x-12 gap-y-8 px-4 py-12 lg:grid-cols-[1fr_18rem]">
+          <div className="space-y-5">
+            <Skeleton className="mx-auto h-12 w-64 max-w-full lg:mx-0" />
+            <Lines count={2} className="mx-auto max-w-md lg:mx-0" />
+          </div>
+          <Skeleton className="mx-auto h-96 w-full max-w-72" />
+        </div>
+      </div>
+      <div className="mx-auto grid max-w-5xl items-start gap-6 px-4 pt-10 pb-32 lg:grid-cols-2">
+        <FormSkeleton fields={3} />
+        <FormSkeleton fields={1} />
+      </div>
+    </Busy>
+  );
+}
+
 export function FundraiserSkeleton() {
   return (
     <Busy label="Memuat profil" className="mx-auto max-w-6xl px-4 py-8">

@@ -41,7 +41,7 @@ export function PrivacySettingsPanel({ user }: { user: User }) {
   }
 
   return (
-    <PanelCard title="Pengaturan" className="mt-6">
+    <PanelCard title="Privasi" className="mt-6">
       <ul className="space-y-4">
         {SETTINGS.map(({ key, label, description }) => (
           <li

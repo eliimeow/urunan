@@ -7,12 +7,15 @@ export interface User {
   phone: string | null;
   role: UserRole;
   is_active: boolean;
+  /** false: akun dibuat lewat Google dan belum pernah membuat password. */
+  has_password: boolean;
   avatar: string | null;
   /** Nama disamarkan di semua donasi, termasuk yang sudah lewat. */
   hide_name: boolean;
   hide_from_leaderboard: boolean;
   /** Hanya berlaku di tampilan publik. */
   hide_tier: boolean;
+  created_at: string;
   student_profile?: StudentProfile | null;
 }
 

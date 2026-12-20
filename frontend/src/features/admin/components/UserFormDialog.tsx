@@ -2,7 +2,7 @@ import { IdCard, KeyRound, UserPen, UserPlus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/common/Alert";
 import { DetailDialog, Section } from "@/components/common/DetailDialog";
-import { Field, TextField } from "@/components/common/form";
+import { Field, PasswordField, TextField } from "@/components/common/form";
 import { LoadingButton } from "@/components/common/LoadingButton";
 import { buttonVariants } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
@@ -122,9 +122,8 @@ export function UserFormDialog({ user, currentUserId, onClose, onSaved }: UserFo
 
         <Section title="Akses Akun" icon={KeyRound}>
           <div className="grid items-start gap-4 p-4 sm:grid-cols-2">
-            <TextField
+            <PasswordField
               label={editing ? "Password Baru (opsional)" : "Password"}
-              type="password"
               value={form.password}
               onChange={(v) => set("password", v)}
               error={errors.password}

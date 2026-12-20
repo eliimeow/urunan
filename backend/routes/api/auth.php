@@ -15,6 +15,7 @@ Route::prefix('auth')->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
         Route::post('/profile', [AuthController::class, 'updateProfile']);
         Route::put('/settings', [AuthController::class, 'updateSettings']);
+        Route::put('/password', [AuthController::class, 'updatePassword']);
         Route::post('/logout', [AuthController::class, 'logout']);
 
         // Satu-satunya route yang boleh dipakai akun yang disuspend

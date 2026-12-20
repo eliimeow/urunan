@@ -5,9 +5,11 @@ import { Suspense } from "react";
 import { CampaignGridSkeleton, FormSkeleton, PanelSkeleton } from "@/components/common/skeletons";
 import { Alert } from "@/components/common/Alert";
 import { FriendsLifting } from "@/components/common/illustrations";
+import { PanelCard } from "@/components/common/PanelCard";
 import { PanelLayout } from "@/components/layout/PanelLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PasswordForm } from "@/features/auth/components/PasswordForm";
 import { PrivacySettingsPanel } from "@/features/auth/components/PrivacySettingsPanel";
 import { useRequireAuth } from "@/features/auth/useRequireAuth";
 import { CampaignHistory } from "@/features/campaigns/components/CampaignHistory";
@@ -91,7 +93,12 @@ function Dashboard() {
       </div>
       {tab === "history" && <CampaignHistory campaigns={loading || failed ? null : campaigns} />}
       {tab === "withdrawals" && <MyDisbursementHistory />}
-      {tab === "settings" && <PrivacySettingsPanel user={user} />}
+      {tab === "privacy" && <PrivacySettingsPanel user={user} />}
+      {tab === "account" && (
+        <PanelCard title="Akun" className="mt-6">
+          <PasswordForm user={user} />
+        </PanelCard>
+      )}
       {isCampaigner && (
         <div hidden={tab !== "campaigns"}>
           {failed ? null : loading ? (

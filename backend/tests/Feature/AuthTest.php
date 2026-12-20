@@ -112,6 +112,49 @@ class AuthTest extends TestCase
         $this->assertSame(0, $user->tokens()->count());
     }
 
+    public function test_update_password_requires_current_password_and_ends_other_sessions(): void
+    {
+        $new = ['password' => 'password-baru', 'password_confirmation' => 'password-baru'];
+        $this->putJson('/api/auth/password', $new)->assertUnauthorized();
+
+        $user = $this->makeUser();
+        $user->createToken('web');
+        $this->withToken($user->createToken('web')->plainTextToken);
+
+        $this->putJson('/api/auth/password', $new)->assertStatus(422)->assertJsonValidationErrors('current_password');
+        $this->putJson('/api/auth/password', ['current_password' => 'salah'] + $new)
+            ->assertStatus(422)->assertJsonPath('errors.current_password.0', 'Password saat ini salah.');
+        $this->putJson('/api/auth/password', ['current_password' => 'password', 'password_confirmation' => 'lain'] + $new)
+            ->assertStatus(422)->assertJsonValidationErrors('password');
+        $this->putJson('/api/auth/password', ['current_password' => 'password', 'password' => 'password', 'password_confirmation' => 'password'])
+            ->assertStatus(422)->assertJsonValidationErrors('password');
+        $this->assertSame(2, $user->tokens()->count());
+
+        $this->putJson('/api/auth/password', ['current_password' => 'password'] + $new)->assertOk();
+
+        $this->assertSame(1, $user->tokens()->count());
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/auth/me')->assertOk();
+        $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'password'])->assertUnauthorized();
+        $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'password-baru'])->assertOk();
+    }
+
+    public function test_google_account_creates_first_password_without_current_password(): void
+    {
+        $this->fakeGoogleUser('g-pw', 'google@example.com');
+        $this->get('/api/auth/google/callback')->assertRedirect();
+        $user = User::where('email', 'google@example.com')->firstOrFail();
+        $this->withToken($user->createToken('web')->plainTextToken);
+        $new = ['password' => 'password-baru', 'password_confirmation' => 'password-baru'];
+
+        $this->getJson('/api/auth/me')->assertJsonPath('user.has_password', false);
+        $this->putJson('/api/auth/password', $new)->assertOk()->assertJsonPath('user.has_password', true);
+
+        // Setelah punya password, penggantian berikutnya wajib menyertakan yang lama
+        $this->app['auth']->forgetGuards();
+        $this->putJson('/api/auth/password', $new)->assertStatus(422)->assertJsonValidationErrors('current_password');
+    }
+
     public function test_google_callback_creates_user(): void
     {
         $this->fakeGoogleUser('g-1', 'baru@example.com');

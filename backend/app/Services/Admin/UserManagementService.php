@@ -35,7 +35,7 @@ class UserManagementService
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE)
-            ->through(fn (User $user) => $user->forceFill([
+            ->through(fn (User $user) => $user->makeHidden('has_password')->forceFill([
                 'total_donated' => (int) $user->total_donated,
                 'tier' => $this->tiers->forTotal((int) $user->total_donated),
             ]));
@@ -110,6 +110,7 @@ class UserManagementService
             $passwordChanged = !empty($data['password']);
             if ($passwordChanged) {
                 $changes['password'] = Hash::make($data['password']);
+                $changes['has_password'] = true;
             }
 
             $user->update($changes);
