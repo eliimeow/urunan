@@ -74,7 +74,7 @@ class CampaignTest extends TestCase
             ->assertJsonPath('data.1.donor_name', 'Orang Baik');
 
         $this->assertSame(
-            ['id', 'donor_name', 'is_anonymous', 'amount', 'message', 'paid_at', 'tier'],
+            ['id', 'donor_name', 'avatar', 'is_anonymous', 'amount', 'message', 'paid_at', 'tier'],
             array_keys($response->json('data.0'))
         );
         $this->getJson('/api/campaigns/tidak-ada')->assertNotFound();

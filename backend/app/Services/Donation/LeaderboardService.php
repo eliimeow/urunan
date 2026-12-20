@@ -3,6 +3,7 @@
 namespace App\Services\Donation;
 
 use App\Models\Donation;
+use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -48,16 +49,19 @@ class LeaderboardService
 
     /**
      * Tier dihitung dari seluruh donasi, bukan hanya yang masuk peringkat periode ini. Nama yang
-     * disembunyikan disamarkan; ID-nya juga, karena bisa dicocokkan dengan pemilik kampanye.
+     * disembunyikan disamarkan; ID dan fotonya juga, karena bisa mengungkap orangnya.
      */
     private function publicRows(Collection $rows): Collection
     {
         $tiers = $this->tiers->publicFor($rows->pluck('user_id'));
+        $avatars = User::whereIn('id', $rows->pluck('user_id'))->pluck('avatar', 'id');
 
-        return $rows->map(function ($row) use ($tiers) {
+        return $rows->map(function ($row) use ($tiers, $avatars) {
             $row->tier = $tiers->get($row->user_id);
+            $row->avatar = $avatars->get($row->user_id);
             if ($row->hide_name) {
                 $row->user_id = null;
+                $row->avatar = null;
                 $row->donor_name = Donation::HIDDEN_NAME;
             }
             unset($row->hide_name);

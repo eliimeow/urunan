@@ -35,7 +35,7 @@ export function LeaderboardList({ entries, topTotal }: LeaderboardListProps) {
               </div>
               <div className={cn("min-w-0 flex-1 p-3 sm:px-5 sm:py-4", RANK_CARD_COLORS[row.rank_no])}>
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-                  <UserAvatar name={row.donor_name} size="lg" className="max-sm:hidden" />
+                  <UserAvatar name={row.donor_name} src={row.avatar} size="lg" className="max-sm:hidden" />
                   <div className="min-w-0 flex-1">
                     <p className="text-lg leading-tight font-heading break-words sm:text-xl">{row.donor_name}</p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">

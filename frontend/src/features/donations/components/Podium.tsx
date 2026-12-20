@@ -40,7 +40,7 @@ export function Podium({ entries, loading }: { entries: LeaderboardEntry[]; load
                   <Crown className="absolute -top-6 left-1/2 z-10 w-9 -translate-x-1/2 crown-drop" />
                 </>
               )}
-              <UserAvatar name={donor.donor_name} size="lg" className="relative [&_[data-slot=avatar-fallback]]:bg-secondary-background" />
+              <UserAvatar name={donor.donor_name} src={donor.avatar} size="lg" className="relative [&_[data-slot=avatar-fallback]]:bg-secondary-background" />
             </div>
             <p className="relative w-full truncate text-sm font-heading">{donor.donor_name}</p>
             <p className="relative text-xs font-heading whitespace-nowrap sm:text-sm">{formatRupiah(donor.total_donated)}</p>

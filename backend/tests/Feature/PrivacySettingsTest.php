@@ -78,6 +78,29 @@ class PrivacySettingsTest extends TestCase
         }
     }
 
+    public function test_avatar_is_public_unless_name_is_hidden(): void
+    {
+        $avatar = 'https://example.com/budi.jpg';
+        $this->budi->update(['avatar' => $avatar]);
+        $anonymous = $this->makeDonation($this->campaign, $this->budi, [
+            'amount' => 5000, 'status' => 'paid', 'paid_at' => now(), 'is_anonymous' => true,
+        ]);
+        $donations = "/api/campaigns/{$this->campaign->id}/donations";
+
+        $avatars = array_column($this->getJson($donations)->json('data'), 'avatar', 'id');
+        $this->assertNull($avatars[$anonymous->id]);
+        $this->assertCount(2, array_keys($avatars, $avatar, true));
+        $this->assertContains($avatar, array_column($this->getJson('/api/home')->json('recent_donations'), 'avatar'));
+        foreach (['all', 'month'] as $period) {
+            $this->getJson("/api/leaderboard?period={$period}")->assertJsonPath('leaderboard.0.avatar', $avatar);
+        }
+
+        $this->budi->update(['hide_name' => true]);
+        foreach ([$donations, '/api/home', '/api/leaderboard?period=all', '/api/leaderboard?period=month'] as $url) {
+            $this->assertStringNotContainsString('budi.jpg', $this->getJson($url)->assertOk()->getContent(), $url);
+        }
+    }
+
     public function test_toggling_setting_never_reveals_anonymous_donation(): void
     {
         $anonymous = $this->makeDonation($this->campaign, $this->budi, [

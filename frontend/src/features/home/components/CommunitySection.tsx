@@ -50,7 +50,7 @@ export function CommunitySection({ donations, topDonors }: CommunitySectionProps
                   <BubbleTail className="left-6" />
                 </div>
                 <div className="mt-8 flex items-center gap-3">
-                  <UserAvatar name={donation.donor_name} />
+                  <UserAvatar name={donation.donor_name} src={donation.avatar} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <p className="max-w-full truncate font-heading">{donation.donor_name}</p>

@@ -73,7 +73,7 @@ class HomeService
 
     private function publicDonations(): Builder
     {
-        return Donation::with(['user:id,name,hide_name', 'campaign:id,title,slug'])
+        return Donation::with(['user:id,name,avatar,hide_name', 'campaign:id,title,slug'])
             ->where('status', Donation::STATUS_PAID)
             ->whereHas('campaign', fn ($query) => $query->whereIn('status', Campaign::PUBLIC_STATUSES));
     }

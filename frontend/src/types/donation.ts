@@ -60,6 +60,8 @@ export interface DonationImpact {
 export interface PublicDonation {
   id: number;
   donor_name: string;
+  /** Null bila tidak ada foto atau nama donatur disembunyikan. */
+  avatar: string | null;
   is_anonymous: boolean;
   amount: number;
   message: string | null;
@@ -77,6 +79,8 @@ export interface LeaderboardEntry {
   /** Null bila donatur menyembunyikan namanya. */
   user_id: number | null;
   donor_name: string;
+  /** Null bila tidak ada foto atau nama donatur disembunyikan. */
+  avatar: string | null;
   /** Null bila nama atau tier donatur disembunyikan. */
   tier: Tier | null;
   total_donated: number;

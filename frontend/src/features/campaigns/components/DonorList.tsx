@@ -51,7 +51,7 @@ function DonationPages({ campaignId, sort, emptyText }: { campaignId: number; so
           key={donation.id}
           className="flex flex-wrap items-start gap-3 rounded-base border-2 border-border bg-background p-4"
         >
-          <UserAvatar name={donation.donor_name} />
+          <UserAvatar name={donation.donor_name} src={donation.avatar} />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <p className="min-w-0 font-heading break-words">{donation.donor_name}</p>

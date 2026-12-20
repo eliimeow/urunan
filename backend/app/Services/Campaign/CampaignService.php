@@ -92,7 +92,7 @@ class CampaignService
     /** Donasi lunas, diurutkan dari yang terbaru atau yang terbesar. */
     public function paidDonations(Campaign $campaign, bool $largestFirst): LengthAwarePaginator
     {
-        return Donation::with('user:id,name,hide_name')
+        return Donation::with('user:id,name,avatar,hide_name')
             ->where('campaign_id', $campaign->id)
             ->where('status', Donation::STATUS_PAID)
             ->when($largestFirst, fn ($query) => $query->orderByDesc('amount'))
