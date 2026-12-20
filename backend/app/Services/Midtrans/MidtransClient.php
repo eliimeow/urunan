@@ -12,11 +12,24 @@ class MidtransClient
 {
     private const TIMEOUT_SECONDS = 30;
 
+    /** Buat tagihan yang kode bayarnya ditampilkan sendiri. Hasilnya ditandai `status_code` di body, bukan status HTTP. */
+    public function charge(array $payload): array
+    {
+        $this->ensureConfigured();
+
+        $data = (array) $this->http()->post(rtrim(config('midtrans.core_api_url'), '/') . '/charge', $payload)->json();
+
+        if (!in_array((string) ($data['status_code'] ?? ''), ['200', '201'], true)) {
+            throw new RuntimeException($data['validation_messages'][0] ?? $data['status_message'] ?? 'Gagal membuat tagihan Midtrans.');
+        }
+
+        return $data;
+    }
+
+    /** Buat halaman pembayaran di Midtrans, untuk metode yang tidak didukung Core API. */
     public function createSnapTransaction(array $payload): array
     {
-        if (!$this->isConfigured()) {
-            throw new RuntimeException('MIDTRANS_SERVER_KEY belum dikonfigurasi.');
-        }
+        $this->ensureConfigured();
 
         $response = $this->http()->post(config('midtrans.snap_api_url'), $payload);
 
@@ -32,16 +45,32 @@ class MidtransClient
         return $data;
     }
 
-    public function getTransactionStatus(string $orderId): ?array
+    /** Pilih metode bayar di sesi Snap, seperti yang dilakukan halaman Midtrans saat dibuka. Kodenya dibaca dari statusnya. */
+    public function chooseSnapMethod(string $token, string $method): void
+    {
+        $this->http()
+            ->post(config('midtrans.snap_charge_url') . '/' . rawurlencode($token) . '/charge', ['payment_type' => $method])
+            ->throw();
+    }
+
+    /**
+     * Status transaksi, atau null bila metode bayarnya belum dipilih. Transaksi DANA dari halaman Snap tidak dikenal
+     * Core API walaupun sudah lunas, jadi statusnya ditanyakan ke sesi Snap-nya.
+     */
+    public function getTransactionStatus(string $orderId, ?string $snapToken = null): ?array
     {
         if (!$this->isConfigured()) {
             return null;
         }
 
-        $url = rtrim(config('midtrans.status_api_url'), '/') . '/' . rawurlencode($orderId) . '/status';
+        $url = rtrim(config('midtrans.core_api_url'), '/') . '/' . rawurlencode($orderId) . '/status';
         $response = $this->http()->get($url);
 
-        return $response->successful() ? $response->json() : null;
+        if ($snapToken && !$response->json('transaction_status')) {
+            $response = $this->http()->get(config('midtrans.snap_api_url') . '/' . rawurlencode($snapToken) . '/status');
+        }
+
+        return $response->successful() && $response->json('transaction_status') ? $response->json() : null;
     }
 
     /**
@@ -64,7 +93,7 @@ class MidtransClient
     /** Batalkan transaksi yang belum dibayar. Hasilnya ditandai `status_code` di body, bukan status HTTP. */
     public function cancelTransaction(string $orderId): array
     {
-        $url = rtrim(config('midtrans.status_api_url'), '/') . '/' . rawurlencode($orderId) . '/cancel';
+        $url = rtrim(config('midtrans.core_api_url'), '/') . '/' . rawurlencode($orderId) . '/cancel';
 
         // Bukan post(): body kosongnya terkirim sebagai `[]`, dan Midtrans menjawabnya dengan error 500
         return (array) $this->http()->send('POST', $url)->json();
@@ -83,13 +112,11 @@ class MidtransClient
         return hash_equals($expected, (string) ($payload['signature_key'] ?? ''));
     }
 
-    /** Konfigurasi yang aman dikirim ke browser untuk membuka popup Snap. */
-    public function browserConfig(): array
+    private function ensureConfigured(): void
     {
-        return [
-            'client_key' => config('midtrans.client_key'),
-            'snap_js_url' => config('midtrans.snap_js_url'),
-        ];
+        if (!$this->isConfigured()) {
+            throw new RuntimeException('MIDTRANS_SERVER_KEY belum dikonfigurasi.');
+        }
     }
 
     private function isConfigured(): bool

@@ -13,16 +13,8 @@ export interface DonateInput {
   message: string | null;
 }
 
-export interface DonateResponse {
-  donation: Donation;
-  snap_token: string;
-  snap_redirect_url: string | null;
-  client_key: string;
-  snap_js_url: string;
-}
-
 export const donate = (campaignId: number, input: DonateInput) =>
-  api.post<DonateResponse>(`/api/campaigns/${campaignId}/donate`, input);
+  api.post<{ donation: Donation }>(`/api/campaigns/${campaignId}/donate`, input).then((res) => res.donation);
 
 export const myDonations = filteredList<Donation, { data: Donation[] } & PageMeta>(
   "/api/my/donations",

@@ -229,25 +229,29 @@ export function FundraiserSkeleton() {
 }
 
 /** Seukuran ThankYouCardView. */
-export function ThankYouCardSkeleton() {
+export function ThankYouCardSkeleton({ className }: { className?: string }) {
   return (
     <Busy label="Memuat kartu">
-      <Skeleton className="aspect-[360/590] w-full" />
+      <Skeleton className={cn("aspect-[360/590] w-full", className)} />
     </Busy>
   );
 }
 
 export function DonationStatusSkeleton() {
   return (
-    <Busy label="Memuat status" className="mx-auto max-w-xl px-4 py-12">
-      <Card>
-        <CardContent className="space-y-5">
-          <Skeleton className="h-14 w-full" />
-          <Skeleton className="h-7 w-1/2" />
-          <Lines count={4} />
-          <Skeleton className="h-10 w-40" />
-        </CardContent>
-      </Card>
+    <Busy label="Memuat status donasi">
+      <div className="border-b-4 border-border bg-warning bg-grid">
+        <div className="mx-auto max-w-5xl px-4 pt-6 pb-10">
+          <Skeleton className="h-9 w-40" />
+          <Skeleton className="mt-6 h-10 w-3/4 max-w-md" />
+          <Skeleton className="mt-4 h-12 w-48" />
+          <Skeleton className="mt-8 h-36 w-full" />
+        </div>
+      </div>
+      <div className="mx-auto grid max-w-5xl items-start gap-6 px-4 pt-10 pb-32 lg:grid-cols-[1fr_20rem]">
+        <FormSkeleton fields={4} />
+        <FormSkeleton fields={3} />
+      </div>
     </Busy>
   );
 }

@@ -640,28 +640,82 @@
   }
 }
 
-/* Konfeti sekali jalan saat Thank You Card dibuka; arah dan giliran tiap keping lewat --confetti-to dan animation-delay */
-@keyframes card-confetti {
+/* Thank You Card: naik sambil membalik dari sisinya, sedikit kelewatan, lalu diam */
+@keyframes card-flip {
   0% {
     opacity: 0;
-    transform: scale(0.2);
+    transform: perspective(1200px) translateY(40%) rotateY(-100deg) scale(0.5);
   }
-  20% {
+  25% {
     opacity: 1;
   }
-  55% {
-    opacity: 1;
-    transform: var(--confetti-to) rotate(200deg);
+  60% {
+    transform: perspective(1200px) translateY(-3%) rotateY(16deg) scale(1.03);
+  }
+  80% {
+    transform: perspective(1200px) translateY(1%) rotateY(-7deg) scale(1);
   }
   to {
-    opacity: 0;
-    transform: translateY(70px) var(--confetti-to) rotate(420deg);
+    transform: perspective(1200px);
   }
 }
 
-@utility card-confetti {
+@utility card-flip {
   @media (prefers-reduced-motion: no-preference) {
-    animation: card-confetti 1900ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: card-flip 1300ms ease-out 150ms backwards;
+  }
+}
+
+/* Kartu diperbesar: membesar dari letaknya di halaman (--card-from), sedikit kelewatan, lalu diam */
+@keyframes card-enlarge {
+  0% {
+    transform: var(--card-from);
+    animation-timing-function: cubic-bezier(0.22, 0.8, 0.36, 1);
+  }
+  60% {
+    transform: rotate(-2.5deg) scale(1.04);
+    animation-timing-function: ease-in-out;
+  }
+  82% {
+    transform: rotate(1deg) scale(0.99);
+    animation-timing-function: ease-in-out;
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Saat ditutup: kembali ke tempatnya di halaman */
+@keyframes card-shrink {
+  30% {
+    transform: rotate(2deg) scale(1.03);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+  }
+  to {
+    transform: var(--card-from);
+  }
+}
+
+/* Konfeti (common/Confetti): melesat ke puncaknya lalu jatuh melewati tepi bawah layar */
+@keyframes confetti-shot {
+  0% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: cubic-bezier(0.12, 0.8, 0.3, 1);
+  }
+  40% {
+    transform: var(--confetti-peak);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.7);
+  }
+  to {
+    opacity: 1;
+    transform: var(--confetti-end);
+  }
+}
+
+@utility confetti-shot {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: confetti-shot 3600ms;
   }
 }
 

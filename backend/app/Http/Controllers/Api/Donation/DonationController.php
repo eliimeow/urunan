@@ -7,14 +7,13 @@ use App\Http\Requests\Donation\StoreDonationRequest;
 use App\Models\Campaign;
 use App\Services\Donation\DonationService;
 use App\Services\Donation\TierService;
-use App\Services\Midtrans\MidtransClient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DonationController extends Controller
 {
-    public function __construct(private DonationService $donations, private MidtransClient $midtrans)
+    public function __construct(private DonationService $donations)
     {
     }
 
@@ -54,11 +53,7 @@ class DonationController extends Controller
     {
         $donation = $this->donations->donate($campaign, $request->user(), $request->validated());
 
-        return response()->json([
-            'donation' => $donation,
-            'snap_token' => $donation->snap_token,
-            'snap_redirect_url' => $donation->snap_redirect_url,
-        ] + $this->midtrans->browserConfig(), 201);
+        return response()->json(['donation' => $donation], 201);
     }
 
     public function show(Request $request, TierService $tiers, string $orderId): JsonResponse
@@ -74,6 +69,6 @@ class DonationController extends Controller
             'donation' => $donation,
             // Ucapan naik tier hanya untuk donaturnya, bukan admin yang membuka donasi itu
             'tier_change' => $donation->user_id === $request->user()->id ? $tiers->changeFrom($donation) : null,
-        ] + $this->midtrans->browserConfig());
+        ]);
     }
 }

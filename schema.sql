@@ -220,6 +220,7 @@ CREATE TABLE donations (
   snap_token                  VARCHAR(255) NULL,
   snap_redirect_url           VARCHAR(500) NULL,
   payment_type                VARCHAR(50)  NULL,
+  payment_instruction         JSON         NULL,
   midtrans_transaction_id     VARCHAR(100) NULL,
   midtrans_transaction_status VARCHAR(30)  NULL,
   midtrans_fraud_status       VARCHAR(20)  NULL,

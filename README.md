@@ -3,12 +3,13 @@
 Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Laravel 9** dan frontend **Next.js (TypeScript + Tailwind CSS)**, mengikuti skema database pada `schema.sql`.
 
 ## Struktur Monorepo
-- `backend/` — Laravel 9 REST API (Sanctum, Google OAuth via Socialite, Midtrans Snap & Webhook, Role Middleware, Migrations & Seeders)
-- `frontend/` — Next.js 14 App Router (TypeScript, Tailwind CSS, Midtrans Snap UI, Google Login, Dashboard Donatur/Mahasiswa/Admin)
+- `backend/` — Laravel 9 REST API (Sanctum, Google OAuth via Socialite, Midtrans Core API & Webhook, Role Middleware, Migrations & Seeders)
+- `frontend/` — Next.js 14 App Router (TypeScript, Tailwind CSS, Google Login, Dashboard Donatur/Mahasiswa/Admin)
 - `schema.sql` — Skema referensi MySQL/MariaDB
 
 ## Fitur Utama
-- **Donatur**: login (email atau Google), donasi lewat Midtrans, leaderboard donatur. Metode pembayaran (QRIS, e-wallet, virtual account, minimarket) dipilih di halaman donasi; daftarnya di `backend/config/midtrans.php` dan `frontend/src/lib/payment-methods.ts`, dan harus aktif di akun Midtrans.
+- **Donatur**: login (email atau Google), donasi lewat Midtrans, leaderboard donatur. Metode pembayaran (QRIS, e-wallet, virtual account, kartu, minimarket) dipilih di halaman donasi; daftarnya di `backend/config/midtrans.php` dan `frontend/src/lib/payment-methods.ts`, dan harus aktif di akun Midtrans.
+- **Halaman pembayaran** (`/donations/{orderId}`): kode bayar, QR, langkah, sisa waktu, dan progres tampil di situs sendiri lewat Midtrans Core API, dan statusnya diperiksa otomatis. Nomor virtual account Danamon, SeaBank, dan Bank Saqu diminta dari sesi Snap, karena Core API memberi nomor Permata. OVO, DANA, ShopeePay, dan kartu (Visa, Mastercard, JCB) tidak punya kode bayar, jadi langkah terakhirnya dibuka di halaman Midtrans (Snap). i.saku dibayar dengan kode Indomaret yang dimasukkan di aplikasinya, jadi di dashboard Midtrans tercatat sebagai Indomaret.
 - **Satu donasi menunggu**: pengguna yang masih punya donasi `pending` harus membayar atau membatalkannya (di dashboard, halaman transaksi, atau halaman donasi) sebelum berdonasi lagi. Pembatalan ikut menutup tagihannya di Midtrans. Donasi yang lewat 24 jam tanpa memilih metode bayar ditandai kedaluwarsa saat diperiksa.
 - **Thank You Card**: kartu ucapan untuk setiap donasi lunas, tampil setelah pembayaran terkonfirmasi, di Riwayat Donasi, dan di `/dashboard?tab=cards`. Isinya dibaca langsung dari donasi (`ThankYouCardService`, tanpa tabel sendiri) dan hanya bisa dibuka donaturnya. Desainnya mengikuti ikon kategori kampanye (`features/donations/thank-you-card.ts`). Nama dan nominal bisa disembunyikan sebelum kartu disimpan sebagai PNG atau dibagikan.
 - **Dampak Kontribusiku** (di atas Riwayat Donasi): total donasi, kampanye unik yang dibantu, dan jumlah donasi dari `/api/my/donations/impact`. Hanya donasi lunas (`paid`) milik pengguna yang dihitung.
@@ -81,7 +82,7 @@ Semua file unggahan (foto profil, sampul, galeri, bukti pencairan, KTM, selfie, 
    cp .env.example .env        # Windows: copy .env.example .env
    php artisan key:generate
    ```
-   Isi `backend/.env`: `DB_*`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`.
+   Isi `backend/.env`: `DB_*`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MIDTRANS_SERVER_KEY`.
 3. Jalankan migrasi dan seeder, lalu nyalakan server (port 8080):
    ```bash
    php artisan migrate:fresh --seed   # menghapus semua tabel lalu membuatnya ulang
@@ -115,7 +116,7 @@ Di Google Cloud Console (OAuth Client ID) tambahkan:
    | `APP_KEY` (wajib) | Hasil `php artisan key:generate --show`. Jangan diganti setelah dipakai |
    | `DB_PASSWORD` (wajib) | Password acak. Hanya berlaku saat database pertama kali dibuat |
    | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Untuk login Google |
-   | `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION` | Untuk pembayaran |
+   | `MIDTRANS_SERVER_KEY`, `MIDTRANS_IS_PRODUCTION` | Untuk pembayaran |
 
 3. Di **Domains**, arahkan domain ke service beserta port container-nya: `https://urunan.example.com:3000` ke `frontend` dan `https://api.urunan.example.com:80` ke `backend`. Port ini hanya untuk proxy; pengunjung tetap memakai HTTPS biasa.
 4. Deploy. Bila `BACKEND_URL` berubah, deploy ulang, karena nilainya ditanam ke frontend saat build.

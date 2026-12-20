@@ -26,7 +26,6 @@
         <env name="DB_DATABASE" value=":memory:" force="true"/>
         <env name="DATABASE_URL" value="" force="true"/>
         <env name="MIDTRANS_SERVER_KEY" value="test-server-key" force="true"/>
-        <env name="MIDTRANS_CLIENT_KEY" value="test-client-key" force="true"/>
         <env name="MIDTRANS_IS_PRODUCTION" value="false" force="true"/>
         <env name="FRONTEND_URL" value="http://frontend.test" force="true"/>
         <env name="MAIL_MAILER" value="array"/>

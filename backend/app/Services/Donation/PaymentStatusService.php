@@ -7,6 +7,7 @@ use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\MidtransNotification;
 use App\Services\Midtrans\MidtransClient;
+use App\Services\Midtrans\PaymentInstruction;
 use Illuminate\Support\Facades\DB;
 
 /** Menerapkan status pembayaran Midtrans ke donasi dan total kampanye. */
@@ -51,6 +52,11 @@ class PaymentStatusService
         $fraudStatus = (string) ($payload['fraud_status'] ?? '');
         $newStatus = $this->mapStatus($transactionStatus, $fraudStatus);
 
+        // Di halaman Snap, kartu yang ditolak boleh dicoba lagi pada tagihan yang sama
+        if ($transactionStatus === 'deny' && $donation->snap_token) {
+            $newStatus = Donation::STATUS_PENDING;
+        }
+
         return DB::transaction(function () use ($donation, $payload, $transactionStatus, $fraudStatus, $newStatus) {
             // Kunci baris agar notifikasi yang datang bersamaan tidak dihitung dua kali
             $locked = Donation::where('id', $donation->id)->lockForUpdate()->firstOrFail();
@@ -64,6 +70,7 @@ class PaymentStatusService
             $locked->update([
                 'status' => $newStatus,
                 'payment_type' => $payload['payment_type'] ?? $locked->payment_type,
+                'payment_instruction' => PaymentInstruction::complete($locked->payment_instruction, $payload),
                 'midtrans_transaction_id' => $payload['transaction_id'] ?? $locked->midtrans_transaction_id,
                 'midtrans_transaction_status' => $transactionStatus ?: $locked->midtrans_transaction_status,
                 'midtrans_fraud_status' => $fraudStatus ?: $locked->midtrans_fraud_status,

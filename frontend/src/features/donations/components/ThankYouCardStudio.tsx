@@ -1,5 +1,6 @@
 import { Download, Expand, Link2, Share2, X } from "lucide-react";
-import { useRef, useState, type CSSProperties } from "react";
+import { useRef, useState } from "react";
+import { Confetti } from "@/components/common/Confetti";
 import { LoadingButton } from "@/components/common/LoadingButton";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -12,19 +13,6 @@ import type { ThankYouCard } from "@/types";
 import { CARD_HEIGHT, CARD_WIDTH, cardToFile } from "../thank-you-card";
 import { ThankYouCardView } from "./ThankYouCardView";
 
-const CONFETTI_TONES = ["bg-main", "bg-warning", "bg-danger", "bg-info", "bg-highlight", "bg-accent"];
-const CONFETTI = Array.from({ length: 18 }, (_, i) => {
-  const angle = (2 * Math.PI * i) / 18;
-  const distance = i % 2 === 0 ? 190 : 130;
-  return {
-    tone: CONFETTI_TONES[i % CONFETTI_TONES.length],
-    style: {
-      "--confetti-to": `translate(${Math.round(distance * Math.cos(angle))}px, ${Math.round(distance * Math.sin(angle))}px)`,
-      animationDelay: `${300 + (i % 3) * 90}ms`,
-    } as CSSProperties,
-  };
-});
-
 interface ThankYouCardStudioProps {
   card: ThankYouCard;
   /** Tambahkan tombol untuk melihat kartunya dalam ukuran besar. */
@@ -34,6 +22,7 @@ interface ThankYouCardStudioProps {
 /** Kartu beserta pilihan privasi dan tombol simpan, bagikan, dan salin tautan. */
 export function ThankYouCardStudio({ card, enlargeable = false }: ThankYouCardStudioProps) {
   const cardRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   // Donasi anonim mulai tanpa nama; menampilkannya harus pilihan donaturnya sendiri
   const [showName, setShowName] = useState(!card.is_name_hidden);
   const [showAmount, setShowAmount] = useState(true);
@@ -41,6 +30,16 @@ export function ThankYouCardStudio({ card, enlargeable = false }: ThankYouCardSt
   const [enlarged, setEnlarged] = useState(false);
   const campaignUrl = card.campaign.slug && `${window.location.origin}/campaigns/${card.campaign.slug}`;
   const view = { card, showName, showAmount };
+
+  /** Titik berangkat kartu besar: letak dan ukuran kartu di halaman, dihitung dari tengah layar. */
+  function placeOverCard(largeCard: HTMLDivElement | null) {
+    if (!largeCard || !frameRef.current) return;
+    const { left, top, width, height } = frameRef.current.getBoundingClientRect();
+    const x = left + width / 2 - window.innerWidth / 2;
+    const y = top + height / 2 - window.innerHeight / 2;
+    // Dipasang di kotak dialognya, karena kotak itu yang dianimasikan
+    largeCard.parentElement?.style.setProperty("--card-from", `translate(${x}px, ${y}px) scale(${width / largeCard.offsetWidth})`);
+  }
 
   async function withImage(action: "save" | "share", use: (file: File) => void | Promise<void>) {
     if (!cardRef.current) return;
@@ -90,14 +89,10 @@ export function ThankYouCardStudio({ card, enlargeable = false }: ThankYouCardSt
 
   return (
     <div className="@container">
+      <Confetti />
       <div className="grid items-center gap-6 @min-[30rem]:grid-cols-[minmax(0,1fr)_12rem]">
-        <div className="relative isolate mx-auto w-full max-w-90">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 flex items-center justify-center">
-            {CONFETTI.map(({ tone, style }, i) => (
-              <span key={i} style={style} className={cn("absolute size-3 border-2 border-border opacity-0 card-confetti", tone)} />
-            ))}
-          </div>
-          <div className="duration-300 motion-safe:animate-[icon-pop_900ms_cubic-bezier(0.34,1.3,0.64,1)_150ms_backwards] motion-safe:transition-[translate,rotate] motion-safe:hover:-translate-y-1.5 motion-safe:hover:rotate-1">
+        <div ref={frameRef} className="mx-auto w-full max-w-90">
+          <div className="duration-300 card-flip motion-safe:transition-[translate,rotate] motion-safe:hover:-translate-y-1.5 motion-safe:hover:rotate-1">
             <ThankYouCardView ref={cardRef} {...view} />
           </div>
         </div>
@@ -137,10 +132,12 @@ export function ThankYouCardStudio({ card, enlargeable = false }: ThankYouCardSt
         <DialogContent
           showCloseButton={false}
           style={{ width: `min(88vw, calc((100vh - 8rem) * ${CARD_WIDTH / CARD_HEIGHT}))` }}
-          className="max-w-none border-0 bg-transparent p-0 shadow-none sm:max-w-none"
+          className="max-w-none border-0 bg-transparent p-0 shadow-none motion-safe:data-open:animate-[card-enlarge_650ms]! motion-safe:data-closed:animate-[card-shrink_400ms_forwards]! sm:max-w-none"
         >
           <DialogTitle className="sr-only">Thank You Card</DialogTitle>
-          <ThankYouCardView {...view} />
+          <div ref={placeOverCard}>
+            <ThankYouCardView {...view} />
+          </div>
           <DialogClose
             aria-label="Tutup"
             className={cn(buttonVariants({ variant: "neutral", size: "icon" }), "absolute -top-13 right-0 bg-danger")}

@@ -1,12 +1,9 @@
 import { resolveAssetUrl } from "@/lib/assets";
 import type { Campaign } from "@/types";
 
-/** Persentase dana terkumpul, dibatasi maksimal 100. */
+/** Persentase dana terkumpul. Bisa lebih dari 100, karena donasi tetap diterima setelah target tercapai. */
 export function fundingPercent(campaign: Pick<Campaign, "collected_amount" | "target_amount">): number {
-  return Math.min(
-    100,
-    Math.round((campaign.collected_amount / Math.max(1, campaign.target_amount)) * 100)
-  );
+  return Math.round((campaign.collected_amount / Math.max(1, campaign.target_amount)) * 100);
 }
 
 /** Profil publik penggalang dana baru ada setelah kampanyenya lolos peninjauan. */

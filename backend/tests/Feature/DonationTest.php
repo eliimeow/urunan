@@ -31,18 +31,16 @@ class DonationTest extends TestCase
         $this->assertNotSame(422, $response->status());
     }
 
-    public function test_donate_creates_snap_transaction(): void
+    public function test_donate_charges_and_returns_payment_code(): void
     {
-        Http::fake(['*/snap/v1/transactions' => Http::response(['token' => 'snap-1', 'redirect_url' => 'https://pay.test/1'], 201)]);
+        Http::fake(['*/v2/charge' => Http::response(['status_code' => '201', 'transaction_status' => 'pending', 'transaction_id' => 'trx-1', 'payment_type' => 'echannel', 'bill_key' => '642171', 'biller_code' => '70012'])]);
         $campaign = $this->makeCampaign($this->verifiedStudent());
         $donor = $this->actingAsRole('donor');
 
         $orderId = $this->postJson("/api/campaigns/{$campaign->id}/donate", ['amount' => 25000, 'payment_method' => 'mandiri', 'is_anonymous' => true, 'message' => 'Semangat'])
             ->assertCreated()
-            ->assertJsonPath('snap_token', 'snap-1')
-            ->assertJsonPath('snap_redirect_url', 'https://pay.test/1')
-            ->assertJsonPath('client_key', 'test-client-key')
-            ->assertJsonPath('snap_js_url', 'https://app.sandbox.midtrans.com/snap/snap.js')
+            ->assertJsonPath('donation.payment_instruction', ['method' => 'mandiri', 'code' => '642171', 'biller_code' => '70012', 'qr_url' => null])
+            ->assertJsonPath('donation.snap_redirect_url', null)
             ->assertJsonPath('donation.status', 'pending')
             ->assertJsonPath('donation.is_anonymous', true)
             ->json('donation.order_id');
@@ -50,17 +48,105 @@ class DonationTest extends TestCase
         $this->assertNotNull(Donation::firstOrFail()->expired_at);
 
         Http::assertSent(fn ($request) => $request->data() === [
+            'payment_type' => 'echannel',
+            'echannel' => ['bill_info1' => 'Pembayaran:', 'bill_info2' => 'Donasi Urunan'],
             'transaction_details' => ['order_id' => $orderId, 'gross_amount' => 25000],
             'item_details' => [['id' => "CMP-{$campaign->id}", 'price' => 25000, 'quantity' => 1, 'name' => 'Bantu Biaya Obat']],
             'customer_details' => ['first_name' => $donor->name, 'email' => $donor->email, 'phone' => ''],
-            'enabled_payments' => ['echannel'],
-            'callbacks' => ['finish' => "http://frontend.test/donations/{$orderId}"],
+            'custom_expiry' => ['expiry_duration' => 24, 'unit' => 'hour'],
         ] && $request->hasHeader('Authorization', 'Basic ' . base64_encode('test-server-key:')));
+    }
+
+    public function test_isaku_is_charged_as_indomaret_but_keeps_its_name(): void
+    {
+        Http::fake(['*/v2/charge' => Http::response(['status_code' => '201', 'transaction_status' => 'pending', 'payment_type' => 'cstore', 'store' => 'indomaret', 'payment_code' => '789'])]);
+        $campaign = $this->makeCampaign($this->verifiedStudent());
+        $this->actingAsRole('donor');
+
+        $this->postJson("/api/campaigns/{$campaign->id}/donate", ['amount' => 25000, 'payment_method' => 'isaku'])
+            ->assertCreated()
+            ->assertJsonPath('donation.payment_instruction', ['method' => 'isaku', 'code' => '789', 'biller_code' => null, 'qr_url' => null]);
+        Http::assertSent(fn ($request) => $request['cstore']['store'] === 'indomaret');
+    }
+
+    public function test_ewallet_without_core_api_is_paid_on_midtrans_page(): void
+    {
+        Http::fake(['*/snap/v1/transactions' => Http::response(['token' => 'snap-1', 'redirect_url' => 'https://pay.test/1'], 201)]);
+        $campaign = $this->makeCampaign($this->verifiedStudent());
+        $this->actingAsRole('donor');
+
+        $orderId = $this->postJson("/api/campaigns/{$campaign->id}/donate", ['amount' => 25000, 'payment_method' => 'dana'])
+            ->assertCreated()
+            ->assertJsonPath('donation.snap_redirect_url', 'https://pay.test/1')
+            ->assertJsonPath('donation.payment_instruction.method', 'dana')
+            ->json('donation.order_id');
+
+        Http::assertSent(fn ($request) => $request['enabled_payments'] === ['dana']
+            && $request['callbacks'] === ['finish' => "http://frontend.test/donations/{$orderId}"]);
+    }
+
+    public function test_snap_bank_shows_its_own_va_or_falls_back_to_midtrans_page(): void
+    {
+        $chargeStatus = 200;
+        Http::fake([
+            '*/snap/v1/transactions' => Http::response(['token' => 'snap-1', 'redirect_url' => 'https://pay.test/1'], 201),
+            '*/snap/v2/transactions/snap-1/charge' => function () use (&$chargeStatus) {
+                return Http::response([], $chargeStatus);
+            },
+            '*/v2/*' => Http::response(['status_code' => '404']),
+            '*/transactions/snap-1/status' => Http::response(['transaction_status' => 'pending', 'payment_type' => 'bank_transfer', 'va_numbers' => [['bank' => 'saqu', 'va_number' => '2200']]]),
+        ]);
+        $campaign = $this->makeCampaign($this->verifiedStudent());
+        $donate = fn () => $this->postJson("/api/campaigns/{$campaign->id}/donate", ['amount' => 25000, 'payment_method' => 'saqu'])->assertCreated();
+
+        $this->actingAsRole('donor');
+        $donate()->assertJsonPath('donation.payment_instruction.method', 'saqu')->assertJsonPath('donation.payment_instruction.code', '2200');
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/charge') && $request['payment_type'] === 'saqu_va');
+
+        // Nomornya menyusul begitu diketahui, misalnya setelah donatur membuka halaman Midtrans
+        $chargeStatus = 500;
+        $this->actingAsRole('donor');
+        $orderId = $donate()->assertJsonPath('donation.payment_instruction.code', null)
+            ->assertJsonPath('donation.snap_redirect_url', 'https://pay.test/1')->json('donation.order_id');
+        $this->getJson("/api/donations/{$orderId}?refresh=1")->assertJsonPath('donation.payment_instruction.code', '2200');
+    }
+
+    /** @dataProvider instructionProvider */
+    public function test_payment_instruction_per_method(array $payload, ?array $expected): void
+    {
+        $donation = $this->makeDonation($this->makeCampaign($this->verifiedStudent()), $this->actingAsRole('donor'));
+        Http::fake(['*/status' => Http::response(['transaction_status' => 'pending'] + $payload)]);
+
+        $this->getJson("/api/donations/{$donation->order_id}?refresh=1")->assertOk()->assertJsonPath('donation.payment_instruction', $expected);
+    }
+
+    public function instructionProvider(): array
+    {
+        $result = fn ($method, $code, $qr = null) => ['method' => $method, 'code' => $code, 'biller_code' => null, 'qr_url' => $qr];
+
+        return [
+            [['payment_type' => 'bank_transfer', 'va_numbers' => [['bank' => 'bca', 'va_number' => '123']]], $result('bca', '123')],
+            [['payment_type' => 'bank_transfer', 'permata_va_number' => '456'], $result('permata', '456')],
+            [['payment_type' => 'cstore', 'store' => 'indomaret', 'payment_code' => '789'], $result('indomaret', '789')],
+            [['payment_type' => 'qris', 'actions' => [['name' => 'generate-qr-code', 'url' => 'https://qr.test/1']]], $result('qris', null, 'https://qr.test/1')],
+            [['payment_type' => 'qris'], null],
+            [['payment_type' => 'gopay'], null],
+        ];
+    }
+
+    public function test_later_notification_keeps_qr(): void
+    {
+        $instruction = ['method' => 'qris', 'code' => null, 'biller_code' => null, 'qr_url' => 'https://qr.test/1'];
+        $donation = $this->makeDonation($this->makeCampaign($this->verifiedStudent()), $this->makeUser(), ['payment_instruction' => $instruction]);
+
+        $this->notify($donation->order_id, 'pending', ['payment_type' => 'qris'])->assertOk();
+
+        $this->assertEquals($instruction, $donation->fresh()->payment_instruction);
     }
 
     public function test_donate_marks_failed_when_midtrans_rejects(): void
     {
-        Http::fake(['*' => Http::response(['error_messages' => ['Ditolak Midtrans']], 400)]);
+        Http::fake(['*' => Http::response(['status_code' => '400', 'status_message' => 'Ditolak', 'validation_messages' => ['Ditolak Midtrans']], 400)]);
         $campaign = $this->makeCampaign($this->verifiedStudent());
         $this->actingAsRole('donor');
 
@@ -100,7 +186,7 @@ class DonationTest extends TestCase
         $other = $this->makeCampaign($this->verifiedStudent());
         $this->makeDonation($campaign, $this->makeUser());
         $this->actingAsRole('donor');
-        $donate = fn ($target) => $this->postJson("/api/campaigns/{$target->id}/donate", ['amount' => 25000, 'payment_method' => 'qris']);
+        $donate = fn ($target) => $this->postJson("/api/campaigns/{$target->id}/donate", ['amount' => 25000, 'payment_method' => 'ovo']);
 
         // Donasi pending milik orang lain tidak menahan
         $this->getJson('/api/my/donations/pending')->assertOk()->assertExactJson(['donation' => null]);
@@ -200,7 +286,7 @@ class DonationTest extends TestCase
         $this->getJson('/api/my/donations')->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('per_page', 15)->assertJsonPath('data.0.campaign.slug', $campaign->slug);
         $this->getJson("/api/donations/{$donation->order_id}")->assertOk()
-            ->assertJsonStructure(['donation' => ['campaign'], 'client_key', 'snap_js_url']);
+            ->assertJsonStructure(['donation' => ['campaign' => ['status', 'deadline_at'], 'payment_instruction']]);
         $this->getJson('/api/donations/TIDAK-ADA')->assertNotFound();
 
         $this->actingAsRole('donor');
@@ -286,6 +372,69 @@ class DonationTest extends TestCase
             ->assertJsonPath('donation.payment_type', 'qris')
             ->assertJsonPath('donation.campaign.slug', $campaign->slug);
         $this->assertSame(50000, $campaign->fresh()->collected_amount);
+    }
+
+    public function test_denied_card_can_be_retried_or_cancelled(): void
+    {
+        $campaign = $this->makeCampaign($this->verifiedStudent());
+        $donor = $this->actingAsRole('donor');
+        $retried = $this->makeDonation($campaign, $donor, ['snap_token' => 'snap-1']);
+        $cancelled = $this->makeDonation($campaign, $donor, ['snap_token' => 'snap-2']);
+        $overdue = $this->makeDonation($campaign, $donor, ['snap_token' => 'snap-3', 'expired_at' => now()->subHour()]);
+        $status = 'deny';
+        Http::fake([
+            '*/snap/v1/*' => Http::response([]),
+            '*/v2/*/cancel' => Http::response(['status_code' => '412']),
+            '*/v2/*/status' => function () use (&$status) {
+                return Http::response(['transaction_status' => $status, 'fraud_status' => 'accept', 'payment_type' => 'credit_card']);
+            },
+        ]);
+        $check = fn ($donation) => $this->getJson("/api/donations/{$donation->order_id}?refresh=1")->assertOk()->json('donation.status');
+
+        $this->assertSame('pending', $check($retried));
+        $this->assertSame('expired', $check($overdue));
+        $this->postJson("/api/donations/{$cancelled->order_id}/cancel")->assertOk()->assertJsonPath('donation.status', 'cancelled');
+
+        $status = 'capture';
+        $this->assertSame('paid', $check($retried));
+        $this->assertSame(50000, $campaign->fresh()->collected_amount);
+    }
+
+    public function test_card_is_paid_on_midtrans_page_with_3ds(): void
+    {
+        Http::fake(['*/snap/v1/transactions' => Http::response(['token' => 'snap-1', 'redirect_url' => 'https://pay.test/1'], 201)]);
+        $campaign = $this->makeCampaign($this->verifiedStudent());
+        $this->actingAsRole('donor');
+
+        $this->postJson("/api/campaigns/{$campaign->id}/donate", ['amount' => 25000, 'payment_method' => 'visa'])->assertCreated()
+            ->assertJsonPath('donation.payment_instruction.method', 'visa');
+        Http::assertSent(fn ($request) => $request['enabled_payments'] === ['credit_card'] && $request['credit_card'] === ['secure' => true]);
+    }
+
+    /** DANA: Core API menjawab 404 walaupun pembayarannya sudah diterima di halaman Snap. */
+    public function test_snap_payment_unknown_to_core_api_is_still_recorded(): void
+    {
+        $campaign = $this->makeCampaign($this->verifiedStudent());
+        $donor = $this->actingAsRole('donor');
+        $paid = $this->makeDonation($campaign, $donor, ['snap_token' => 'snap-1']);
+        $cancelling = $this->makeDonation($campaign, $donor, ['snap_token' => 'snap-2']);
+        $unused = $this->makeDonation($campaign, $donor, ['snap_token' => 'snap-3']);
+        $settled = Http::response(['status_code' => '200', 'transaction_status' => 'settlement', 'payment_type' => 'dana']);
+        Http::fake([
+            '*/v2/*' => Http::response(['status_code' => '404', 'status_message' => "Transaction doesn't exist."]),
+            '*/transactions/snap-1/status' => $settled,
+            '*/transactions/snap-2/status' => $settled,
+            '*/transactions/snap-2/cancel' => Http::response(['error_messages' => ['transaction has been succeed']], 409),
+            '*/transactions/snap-3/status' => Http::response(['status_code' => '404'], 404),
+        ]);
+
+        $this->getJson("/api/donations/{$paid->order_id}?refresh=1")->assertOk()
+            ->assertJsonPath('donation.status', 'paid')
+            ->assertJsonPath('donation.payment_type', 'dana');
+        $this->postJson("/api/donations/{$cancelling->order_id}/cancel")->assertStatus(422);
+        $this->assertSame('paid', $cancelling->fresh()->status);
+        $this->getJson("/api/donations/{$unused->order_id}?refresh=1")->assertJsonPath('donation.status', 'pending');
+        $this->assertSame(100000, $campaign->fresh()->collected_amount);
     }
 
     public function test_webhook_updates_campaign_totals_once_and_refunds(): void

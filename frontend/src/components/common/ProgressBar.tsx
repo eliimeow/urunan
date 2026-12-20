@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Hint } from "@/components/common/Hint";
 import { Progress } from "@/components/ui/progress";
+import { formatNumber } from "@/lib/format";
 
 interface ProgressBarProps {
+  /** Boleh lebih dari 100: bar tampil penuh, angkanya tetap apa adanya. */
   percent: number;
   /** Nama bar untuk pembaca layar. */
   label?: string;
@@ -14,7 +16,7 @@ interface ProgressBarProps {
 export function ProgressBar({
   percent,
   label = "Dana terkumpul",
-  hint = `${percent}% dari target terkumpul`,
+  hint = `${formatNumber(percent)}% dari target terkumpul`,
   className,
 }: ProgressBarProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -40,6 +42,7 @@ export function ProgressBar({
           <Progress
             value={visible ? percent : 0}
             aria-label={label}
+            getAriaValueText={() => `${formatNumber(percent)}%`}
             className="**:data-[slot=progress-indicator]:duration-1400 **:data-[slot=progress-indicator]:ease-out motion-reduce:**:data-[slot=progress-indicator]:transition-none"
           />
         </div>

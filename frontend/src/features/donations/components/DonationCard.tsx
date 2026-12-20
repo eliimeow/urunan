@@ -16,7 +16,7 @@ export function DonationCard({ campaign }: { campaign: Campaign }) {
   const percent = fundingPercent(campaign);
   const open = acceptsDonations(campaign);
   // Dibulatkan ke bawah supaya toples baru penuh saat target tercapai, tetapi donasi pertama tetap terlihat
-  const level = percent === 0 ? 0 : Math.max(1, Math.floor((percent / 100) * JAR_ROWS));
+  const level = percent === 0 ? 0 : Math.min(JAR_ROWS, Math.max(1, Math.floor((percent / 100) * JAR_ROWS)));
 
   return (
     <Card className="gap-0 overflow-hidden py-0">

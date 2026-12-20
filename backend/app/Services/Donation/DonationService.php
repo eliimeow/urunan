@@ -7,6 +7,7 @@ use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\User;
 use App\Services\Midtrans\MidtransClient;
+use App\Services\Midtrans\PaymentInstruction;
 use App\Services\Support\CsvExporter;
 use App\Services\Support\TextSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -22,6 +23,9 @@ class DonationService
 {
     private const PER_PAGE = 15;
     private const PAYMENT_EXPIRY_HOURS = 24;
+
+    /** Kolom kampanye yang ikut dikirim; status dan tenggatnya menentukan boleh tidaknya donasi lagi. */
+    private const CAMPAIGN = 'campaign:id,title,slug,cover_image,status,deadline_at';
 
     public function __construct(
         private MidtransClient $midtrans,
@@ -42,7 +46,7 @@ class DonationService
     }
 
     /**
-     * Catat donasi berstatus pending lalu buat transaksi Snap di Midtrans.
+     * Catat donasi berstatus pending lalu buat tagihannya di Midtrans.
      *
      * @param  array<string, mixed>  $data  Data tervalidasi dari StoreDonationRequest
      */
@@ -69,11 +73,7 @@ class DonationService
         });
 
         try {
-            $snap = $this->midtrans->createSnapTransaction($this->snapPayload($donation, $campaign, $donor, $data['payment_method']));
-            $donation->update([
-                'snap_token' => $snap['token'],
-                'snap_redirect_url' => $snap['redirect_url'] ?? null,
-            ]);
+            $this->requestPayment($donation, $campaign, $donor, $data['payment_method']);
         } catch (Throwable $e) {
             $donation->update(['status' => Donation::STATUS_FAILED]);
 
@@ -127,7 +127,13 @@ class DonationService
         }
 
         // Ditolak Midtrans, biasanya karena sudah dibayar sebelum notifikasinya sampai
-        $this->ensureStillPending($this->settle($donation));
+        $donation = $this->settle($donation);
+        $this->ensureStillPending($donation);
+
+        // Kartunya ditolak: tidak ada yang perlu dibatalkan selain halaman Snap-nya
+        if ($sessionClosed && $donation->midtrans_transaction_status === 'deny') {
+            return $this->payments->closePending($donation, Donation::STATUS_CANCELLED);
+        }
         throw new ApiException('Donasi belum bisa dibatalkan. Silakan coba lagi sebentar lagi.', 502);
     }
 
@@ -175,7 +181,7 @@ class DonationService
     /** @param  string[]|null  $statuses */
     private function ownedBy(User $user, ?array $statuses, ?string $search): Builder
     {
-        return Donation::with(['campaign:id,title,slug,cover_image,status'])
+        return Donation::with([self::CAMPAIGN])
             ->where('user_id', $user->id)
             ->when($statuses !== null, fn ($query) => $query->whereIn('status', $statuses))
             ->when($search !== null, fn ($query) => TextSearch::apply($query, $search, ['order_id', 'message', 'campaign.title']));
@@ -183,50 +189,50 @@ class DonationService
 
     public function findByOrderId(string $orderId): Donation
     {
-        return Donation::with(['campaign:id,title,slug,cover_image'])
+        return Donation::with([self::CAMPAIGN])
             ->where('order_id', $orderId)
             ->firstOrFail();
     }
 
-    /** Tanyakan status terbaru ke Midtrans bila donasi masih pending. */
+    /**
+     * Tanyakan status terbaru ke Midtrans bila donasi masih pending. Midtrans tidak mengirim kabar bila halaman
+     * Snap kedaluwarsa sebelum dibayar, jadi donasi seperti itu ditutup di sini.
+     */
     public function refreshStatus(Donation $donation): Donation
     {
         if ($donation->status !== Donation::STATUS_PENDING) {
             return $donation;
         }
 
-        $payload = $this->midtrans->getTransactionStatus($donation->order_id);
+        $payload = $this->midtrans->getTransactionStatus($donation->order_id, $donation->snap_token);
 
-        return $payload
-            ? $this->payments->sync($donation, $payload)->load(['campaign:id,title,slug,cover_image'])
+        if ($payload) {
+            $donation = $this->payments->sync($donation, $payload)->load([self::CAMPAIGN]);
+        }
+
+        return in_array($donation->midtrans_transaction_status, [null, 'deny'], true) && $donation->expired_at?->isPast()
+            ? $this->payments->closePending($donation, Donation::STATUS_EXPIRED)
             : $donation;
     }
 
     private function pendingQuery(User $user): Builder
     {
-        return Donation::with(['campaign:id,title,slug,cover_image'])
+        return Donation::with([self::CAMPAIGN])
             ->where('user_id', $user->id)
             ->where('status', Donation::STATUS_PENDING)
             ->orderBy('id');
     }
 
-    /**
-     * Cocokkan donasi pending dengan Midtrans. Midtrans tidak mengirim kabar bila halaman Snap kedaluwarsa
-     * sebelum metode bayar dipilih, jadi donasi seperti itu ditutup di sini.
-     */
+    /** Seperti refreshStatus(), tetapi gangguan di Midtrans tidak menggagalkan permintaan pengguna. */
     private function settle(Donation $donation): Donation
     {
         try {
-            $donation = $this->refreshStatus($donation);
+            return $this->refreshStatus($donation);
         } catch (HttpClientException $e) {
             report($e);
 
             return $donation;
         }
-
-        return $donation->midtrans_transaction_status === null && $donation->expired_at?->isPast()
-            ? $this->payments->closePending($donation, Donation::STATUS_EXPIRED)
-            : $donation;
     }
 
     private function ensureNoPending(?Donation $pending): void
@@ -256,11 +262,52 @@ class DonationService
         return 'URN-' . now()->format('YmdHis') . '-' . strtoupper(Str::random(6));
     }
 
-    /** Hanya satu metode yang diaktifkan, jadi Snap langsung membuka pembayarannya tanpa menu pilihan. */
-    private function snapPayload(Donation $donation, Campaign $campaign, User $donor, string $method): array
+    private function requestPayment(Donation $donation, Campaign $campaign, User $donor, string $method): void
     {
-        $frontendUrl = rtrim((string) config('app.frontend_url'), '/');
+        $option = config('midtrans.payment_methods')[$method];
+        $bill = $this->billPayload($donation, $campaign, $donor);
 
+        if (isset($option['charge'])) {
+            $transaction = $this->midtrans->charge($option['charge'] + $bill + [
+                'custom_expiry' => ['expiry_duration' => self::PAYMENT_EXPIRY_HOURS, 'unit' => 'hour'],
+            ]);
+            $donation->update(['payment_instruction' => PaymentInstruction::fromTransaction($transaction, $method)]);
+            $this->payments->sync($donation, $transaction);
+
+            return;
+        }
+
+        $snap = $this->midtrans->createSnapTransaction($bill + ($option['params'] ?? []) + [
+            // Hanya satu metode yang diaktifkan, jadi Snap langsung membuka pembayarannya tanpa menu pilihan
+            'enabled_payments' => [$option['snap']],
+            'callbacks' => [
+                'finish' => rtrim((string) config('app.frontend_url'), '/') . "/donations/{$donation->order_id}",
+            ],
+        ]);
+        $donation->update([
+            'snap_token' => $snap['token'],
+            'snap_redirect_url' => $snap['redirect_url'] ?? null,
+            'payment_instruction' => PaymentInstruction::make($method),
+        ]);
+
+        if ($option['has_code'] ?? false) {
+            $this->requestSnapCode($donation, $option['snap']);
+        }
+    }
+
+    /** Bila gagal, donasinya tetap bisa dibayar di halaman Midtrans. */
+    private function requestSnapCode(Donation $donation, string $snapMethod): void
+    {
+        try {
+            $this->midtrans->chooseSnapMethod($donation->snap_token, $snapMethod);
+            $this->refreshStatus($donation);
+        } catch (HttpClientException $e) {
+            report($e);
+        }
+    }
+
+    private function billPayload(Donation $donation, Campaign $campaign, User $donor): array
+    {
         return [
             'transaction_details' => [
                 'order_id' => $donation->order_id,
@@ -278,10 +325,6 @@ class DonationService
                 'first_name' => $donor->name,
                 'email' => $donor->email,
                 'phone' => $donor->phone ?? '',
-            ],
-            'enabled_payments' => [config('midtrans.payment_methods')[$method]],
-            'callbacks' => [
-                'finish' => "{$frontendUrl}/donations/{$donation->order_id}",
             ],
         ];
     }

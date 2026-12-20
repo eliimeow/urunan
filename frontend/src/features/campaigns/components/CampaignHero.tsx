@@ -7,6 +7,7 @@ import { Reveal } from "@/components/common/Reveal";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { formatNumber } from "@/lib/format";
 import type { Campaign, CampaignEngagement } from "@/types";
 import { categoryArt } from "../category-icon";
 import { campaignPhotos, coverColor, fundingPercent, isPublished } from "../utils";
@@ -138,6 +139,8 @@ function HeroPicture({ campaign }: { campaign: Campaign }) {
 
 /** Angkanya sudah ada di kartu donasi, jadi stiker ini tidak dibacakan. */
 function PercentSticker({ campaign, className }: { campaign: Campaign; className: string }) {
+  const percent = fundingPercent(campaign);
+
   return (
     <div
       aria-hidden="true"
@@ -145,7 +148,8 @@ function PercentSticker({ campaign, className }: { campaign: Campaign; className
     >
       <Starburst className="absolute inset-0 size-full decor-spin text-danger" />
       <span className="relative text-center leading-tight">
-        <span className="block text-2xl font-heading">{fundingPercent(campaign)}%</span>
+        {/* Angka ribuan diperkecil supaya tetap di dalam stiker */}
+        <span className={`block font-heading ${percent < 1000 ? "text-2xl" : "text-base"}`}>{formatNumber(percent)}%</span>
         <span className="block text-xs font-heading">terkumpul</span>
       </span>
     </div>

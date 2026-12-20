@@ -5,7 +5,7 @@ import { Hint } from "@/components/common/Hint";
 import { ProgressBar } from "@/components/common/ProgressBar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { daysRemaining, formatRupiah } from "@/lib/format";
+import { daysRemaining, formatNumber, formatRupiah } from "@/lib/format";
 import type { Campaign } from "@/types";
 import { acceptsDonations, fundingPercent } from "../utils";
 import { CampaignCover } from "./CampaignCover";
@@ -61,7 +61,7 @@ export function CampaignCard({ campaign, manageHref, badge }: CampaignCardProps)
 
             <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3">
               <p className="text-xl font-heading">{formatRupiah(campaign.collected_amount)}</p>
-              <p className="text-sm font-heading">{percent}%</p>
+              <p className="text-sm font-heading">{formatNumber(percent)}%</p>
             </div>
             <p className="text-sm">terkumpul dari {formatRupiah(campaign.target_amount)}</p>
             <div className="mt-2 flex flex-wrap justify-between gap-x-3 text-sm">

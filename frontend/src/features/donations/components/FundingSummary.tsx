@@ -1,6 +1,6 @@
 import { ProgressBar } from "@/components/common/ProgressBar";
 import { fundingPercent } from "@/features/campaigns/utils";
-import { daysRemaining, formatRupiah } from "@/lib/format";
+import { daysRemaining, formatNumber, formatRupiah } from "@/lib/format";
 import type { Campaign } from "@/types";
 
 export function FundingSummary({ campaign }: { campaign: Campaign }) {
@@ -16,7 +16,7 @@ export function FundingSummary({ campaign }: { campaign: Campaign }) {
       </p>
 
       <ProgressBar percent={percent} className="mt-4" />
-      <p className="mt-2 text-sm font-heading">{percent}% terkumpul</p>
+      <p className="mt-2 text-sm font-heading">{formatNumber(percent)}% terkumpul</p>
 
       <div className="mt-1 flex justify-between text-sm font-heading">
         <span>{campaign.donors_count} donatur</span>

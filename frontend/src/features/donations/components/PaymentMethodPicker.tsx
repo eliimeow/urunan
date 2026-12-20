@@ -1,4 +1,4 @@
-import { Check, Landmark, QrCode, Store, Wallet, type LucideIcon } from "lucide-react";
+import { Check, CreditCard, Landmark, QrCode, Store, Wallet, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { PAYMENT_CATEGORIES, type PaymentCategory, type PaymentMethod } from "@/lib/payment-methods";
@@ -8,6 +8,7 @@ const CATEGORY_STYLES: Record<PaymentCategory["id"], { icon: LucideIcon; classNa
   qris: { icon: QrCode, className: "bg-warning" },
   ewallet: { icon: Wallet, className: "bg-highlight" },
   va: { icon: Landmark, className: "bg-info" },
+  card: { icon: CreditCard, className: "bg-main" },
   store: { icon: Store, className: "bg-accent" },
 };
 

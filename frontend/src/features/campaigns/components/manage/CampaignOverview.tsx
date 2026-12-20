@@ -64,7 +64,7 @@ export function CampaignOverview({ campaign }: { campaign: ManagedCampaign }) {
         <Card>
           <CardContent>
             <div className="mb-3 flex flex-wrap justify-between gap-2 text-sm">
-              <span className="font-heading">{percent}% dari target</span>
+              <span className="font-heading">{formatNumber(percent)}% dari target</span>
               <span>Target {formatRupiah(campaign.target_amount)}</span>
             </div>
             <ProgressBar percent={percent} />

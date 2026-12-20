@@ -1,5 +1,15 @@
+import type { PaymentMethod } from "@/lib/payment-methods";
 import type { Campaign } from "./campaign";
 import type { Tier } from "./tier";
+
+/** Cara membayar satu donasi: nomor atau kode bayar, atau gambar QR. */
+export interface PaymentInstruction {
+  method: PaymentMethod["id"];
+  code: string | null;
+  /** Kode perusahaan; hanya untuk Mandiri. */
+  biller_code: string | null;
+  qr_url: string | null;
+}
 
 export interface Donation {
   id: number;
@@ -10,12 +20,14 @@ export interface Donation {
   message: string | null;
   amount: number;
   status: "pending" | "paid" | "failed" | "expired" | "cancelled" | "refunded";
-  snap_token: string | null;
+  /** Halaman pembayaran di Midtrans, untuk metode yang tidak punya kode bayar. */
   snap_redirect_url: string | null;
   payment_type: string | null;
+  payment_instruction: PaymentInstruction | null;
   paid_at: string | null;
+  expired_at: string | null;
   created_at: string;
-  campaign?: Pick<Campaign, "id" | "title" | "slug" | "cover_image" | "status">;
+  campaign?: Pick<Campaign, "id" | "title" | "slug" | "cover_image" | "status" | "deadline_at">;
 }
 
 /** Isi Thank You Card; hanya ada untuk donasi lunas milik pengguna. */
