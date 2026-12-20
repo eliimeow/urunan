@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { AttachmentField } from "@/components/common/AttachmentField";
+import { SelectInput } from "@/components/common/SelectInput";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { CampaignDocument } from "@/types";
 import { uploadDocument } from "../api";
 import { ManagePanelForm, type CampaignActionFormProps } from "./ManagePanelForm";
@@ -41,18 +41,7 @@ export function DocumentUploadForm({ campaignId, run, onSuccess }: CampaignActio
       submitClassName="bg-warning"
       onSubmit={handleSubmit}
     >
-      <NativeSelect
-        value={type}
-        onChange={(e) => setType(e.target.value as CampaignDocument["type"])}
-        aria-label="Jenis dokumen"
-        className="w-full"
-      >
-        {DOCUMENT_TYPES.map((item) => (
-          <NativeSelectOption key={item.value} value={item.value}>
-            {item.label}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
+      <SelectInput label="Jenis dokumen" options={DOCUMENT_TYPES} value={type} onChange={setType} />
       <Input
         placeholder="Judul dokumen"
         value={title}

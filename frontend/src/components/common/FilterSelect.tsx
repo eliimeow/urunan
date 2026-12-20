@@ -1,9 +1,6 @@
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { SelectInput, type SelectOption } from "@/components/common/SelectInput";
 
-export interface FilterOption {
-  value: string;
-  label: string;
-}
+export type FilterOption = SelectOption;
 
 interface FilterSelectProps {
   /** Nama filter untuk pembaca layar. */
@@ -16,15 +13,6 @@ interface FilterSelectProps {
   onChange: (value: string) => void;
 }
 
-export function FilterSelect({ label, allLabel, options, value, onChange }: FilterSelectProps) {
-  return (
-    <NativeSelect value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="w-full sm:w-56">
-      <NativeSelectOption value="">{allLabel}</NativeSelectOption>
-      {options.map((option) => (
-        <NativeSelectOption key={option.value} value={option.value}>
-          {option.label}
-        </NativeSelectOption>
-      ))}
-    </NativeSelect>
-  );
+export function FilterSelect({ allLabel, options, ...select }: FilterSelectProps) {
+  return <SelectInput {...select} options={[{ value: "", label: allLabel }, ...options]} className="sm:w-56" />;
 }

@@ -5,7 +5,6 @@ import { FilterSelect } from "@/components/common/FilterSelect";
 import { PagedList } from "@/components/common/PagedList";
 import { TierBadge } from "@/components/common/TierBadge";
 import { Button } from "@/components/ui/button";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { getTierOptions } from "@/features/donations/api";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useFilterOptions } from "@/hooks/useFilterOptions";
@@ -19,8 +18,14 @@ import { ActionButton, DataRow } from "@/components/common/DataRow";
 import { DetailDialog, Info, InfoGrid, Section, SuspensionAlert } from "@/components/common/DetailDialog";
 import { ExportButton } from "@/components/common/ExportButton";
 import { SearchInput } from "@/components/common/SearchInput";
+import { labelOptions } from "@/components/common/SelectInput";
 import { SuspendDialog } from "./SuspendDialog";
 import { ROLE_LABELS, UserFormDialog } from "./UserFormDialog";
+
+const STATUS_OPTIONS = [
+  { value: "active", label: "Aktif" },
+  { value: "inactive", label: "Disuspend" },
+];
 
 interface UserManagementListProps {
   perform: PerformAction;
@@ -43,19 +48,20 @@ export function UserManagementList({ perform, currentUserId }: UserManagementLis
     <div>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <SearchInput label="Cari pengguna" placeholder="Cari nama atau email..." value={search} onChange={setSearch} />
-        <NativeSelect value={role} onChange={(e) => setRole(e.target.value as UserFilters["role"])} aria-label="Filter peran">
-          <NativeSelectOption value="">Semua peran</NativeSelectOption>
-          {Object.entries(ROLE_LABELS).map(([value, label]) => (
-            <NativeSelectOption key={value} value={value}>
-              {label}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-        <NativeSelect value={status} onChange={(e) => setStatus(e.target.value as UserFilters["status"])} aria-label="Filter status">
-          <NativeSelectOption value="">Semua status</NativeSelectOption>
-          <NativeSelectOption value="active">Aktif</NativeSelectOption>
-          <NativeSelectOption value="inactive">Disuspend</NativeSelectOption>
-        </NativeSelect>
+        <FilterSelect
+          label="Filter peran"
+          allLabel="Semua peran"
+          options={labelOptions(ROLE_LABELS)}
+          value={role}
+          onChange={(next) => setRole(next as UserFilters["role"])}
+        />
+        <FilterSelect
+          label="Filter status"
+          allLabel="Semua status"
+          options={STATUS_OPTIONS}
+          value={status}
+          onChange={(next) => setStatus(next as UserFilters["status"])}
+        />
         <FilterSelect label="Filter tier" allLabel="Semua tier" options={tierOptions} value={tier} onChange={setTier} />
         <ExportButton onExport={() => exportUsers({ q: query, role, status, tier })} />
         <Button onClick={() => setFormUser(null)}>

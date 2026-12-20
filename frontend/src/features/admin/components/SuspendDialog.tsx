@@ -2,10 +2,10 @@ import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/common/Alert";
 import { Field } from "@/components/common/form";
 import { LoadingButton } from "@/components/common/LoadingButton";
+import { SelectInput } from "@/components/common/SelectInput";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { ApiError, getErrorMessage } from "@/lib/errors";
@@ -77,13 +77,7 @@ export function SuspendDialog({ name, description, recipient, allowPermanent = f
           )}
 
           <Field label="Tag pelanggaran">
-            <NativeSelect value={tag} onChange={(e) => setTag(e.target.value as SuspensionTag)} className="w-full">
-              {SUSPENSION_TAGS.map((item) => (
-                <NativeSelectOption key={item.value} value={item.value}>
-                  {item.label}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+            <SelectInput options={SUSPENSION_TAGS} value={tag} onChange={setTag} />
           </Field>
 
           <Field label={`Pesan untuk ${recipient}`} error={reasonError}>

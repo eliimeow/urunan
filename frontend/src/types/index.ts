@@ -1,3 +1,4 @@
+export * from "./activity";
 export * from "./admin";
 export * from "./campaign";
 export * from "./disbursement";

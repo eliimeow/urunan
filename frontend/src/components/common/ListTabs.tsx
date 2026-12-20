@@ -14,7 +14,7 @@ interface FilterControl {
   onChange: (value: string) => void;
 }
 
-/** Satu filter; `param` adalah nama query di backend. Bawaannya select native, atau komponen sendiri lewat `render`. */
+/** Satu filter; `param` adalah nama query di backend. Bawaannya `FilterSelect`, atau komponen sendiri lewat `render`. */
 export type ListFilter = { param: string } & (
   | { label: string; allLabel: string; options: FilterOption[] }
   | { render: (control: FilterControl) => ReactNode }
@@ -58,7 +58,8 @@ interface ListTabsProps {
   filters?: ListFilter[];
   /** Bila diisi, pilihan status hanya yang benar-benar ada datanya. Harus stabil. */
   fetchStatuses?: () => Promise<string[]>;
-  exportCsv: (filters: ListFilters) => Promise<void>;
+  /** Tanpa ini, tombol export tidak tampil. */
+  exportCsv?: (filters: ListFilters) => Promise<void>;
   children: (view: { filters: ListFilters; empty: string }) => ReactNode;
 }
 
@@ -108,7 +109,7 @@ export function ListTabs({ tabs, searchable, filters: defaultFilters = [], fetch
             value={search}
             onChange={setSearch}
           />
-          <ExportButton onExport={() => exportCsv(filters)} />
+          {exportCsv && <ExportButton onExport={() => exportCsv(filters)} />}
         </div>
         {(tabStatuses.length > 1 || selects.length > 0) && (
           <div className="flex flex-col gap-3 sm:flex-row">

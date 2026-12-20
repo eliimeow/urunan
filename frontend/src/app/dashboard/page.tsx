@@ -9,6 +9,7 @@ import { PanelCard } from "@/components/common/PanelCard";
 import { PanelLayout } from "@/components/layout/PanelLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ActivityHistory } from "@/features/activity/components/ActivityHistory";
 import { PasswordForm } from "@/features/auth/components/PasswordForm";
 import { PrivacySettingsPanel } from "@/features/auth/components/PrivacySettingsPanel";
 import { useRequireAuth } from "@/features/auth/useRequireAuth";
@@ -95,6 +96,7 @@ function Dashboard() {
       </div>
       {tab === "history" && <CampaignHistory campaigns={loading || failed ? null : campaigns} />}
       {tab === "withdrawals" && <MyDisbursementHistory />}
+      {tab === "activity" && <ActivityHistory categories={categories} isCampaigner={isCampaigner} />}
       {tab === "privacy" && <PrivacySettingsPanel user={user} />}
       {tab === "account" && (
         <PanelCard title="Akun" className="mt-6">

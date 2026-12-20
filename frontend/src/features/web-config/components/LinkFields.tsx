@@ -1,6 +1,6 @@
 import { useId } from "react";
+import { labelOptions, SelectInput } from "@/components/common/SelectInput";
 import { Field, TextField } from "@/components/common/form";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { LinkTarget } from "@/types";
 
 const TARGET_LABELS: Record<LinkTarget, string> = { internal: "Halaman internal", external: "URL eksternal" };
@@ -53,13 +53,7 @@ interface OptionFieldProps<T extends string> {
 export function OptionField<T extends string>({ label, labels, value, onChange }: OptionFieldProps<T>) {
   return (
     <Field label={label}>
-      <NativeSelect value={value} onChange={(e) => onChange(e.target.value as T)} className="w-full">
-        {(Object.keys(labels) as T[]).map((option) => (
-          <NativeSelectOption key={option} value={option}>
-            {labels[option]}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
+      <SelectInput options={labelOptions(labels)} value={value} onChange={onChange} />
     </Field>
   );
 }

@@ -127,7 +127,6 @@
   }
 
   a[href],
-  select:not(:disabled),
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: var(--cursor-pointer);

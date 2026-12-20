@@ -1,9 +1,9 @@
 import { FormEvent, useState } from "react";
 import { AttachmentField } from "@/components/common/AttachmentField";
 import { DatePicker } from "@/components/common/DatePicker";
+import { SelectInput } from "@/components/common/SelectInput";
 import { Field, SubmitButton, TextField } from "@/components/common/form";
 import { Card, CardContent } from "@/components/ui/card";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { useActionAlert } from "@/hooks/useActionAlert";
 import type { Category } from "@/types";
@@ -75,17 +75,11 @@ export function CreateCampaignForm({ categories, onCreated }: CreateCampaignForm
         {alert}
         <form onSubmit={handleSubmit} className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label="Kategori">
-            <NativeSelect
+            <SelectInput
+              options={categories.map(({ id, name }) => ({ value: String(id), label: name }))}
               value={categoryId}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full"
-            >
-              {categories.map((category) => (
-                <NativeSelectOption key={category.id} value={category.id}>
-                  {category.name}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+              onChange={setSelectedCategory}
+            />
           </Field>
           <TextField
             label="Target Dana (Rp)"

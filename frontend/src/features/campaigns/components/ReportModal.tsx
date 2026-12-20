@@ -4,9 +4,9 @@ import { Alert } from "@/components/common/Alert";
 import { DetailDialog, Section } from "@/components/common/DetailDialog";
 import { Field } from "@/components/common/form";
 import { LoadingButton } from "@/components/common/LoadingButton";
+import { SelectInput } from "@/components/common/SelectInput";
 import { buttonVariants } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/errors";
@@ -81,17 +81,7 @@ export function ReportModal({ campaignId, open, onClose }: ReportModalProps) {
         <Section title="Isi laporan" icon={MessageSquareText} tone="bg-warning">
           <div className="space-y-4 p-4">
             <Field label="Alasan">
-              <NativeSelect
-                value={reason}
-                onChange={(e) => setReason(e.target.value as ReportItem["reason"])}
-                className="w-full"
-              >
-                {REPORT_REASONS.map((item) => (
-                  <NativeSelectOption key={item.value} value={item.value}>
-                    {item.label}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+              <SelectInput options={REPORT_REASONS} value={reason} onChange={setReason} />
             </Field>
             <Field label="Keterangan (opsional)">
               <Textarea

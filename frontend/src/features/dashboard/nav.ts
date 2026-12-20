@@ -3,7 +3,7 @@ import type { PanelEntry } from "@/components/layout/PanelLayout";
 import { historyStatus } from "@/features/campaigns/utils";
 import type { Campaign, User } from "@/types";
 
-const TABS = ["donations", "cards", "kyc", "campaigns", "history", "withdrawals", "privacy", "account"] as const;
+const TABS = ["donations", "cards", "kyc", "campaigns", "history", "withdrawals", "activity", "privacy", "account"] as const;
 
 /** Tab yang hanya berguna bagi penggalang dana. */
 const CAMPAIGNER_TABS: DashboardTab[] = ["campaigns", "history", "withdrawals"];
@@ -55,6 +55,7 @@ export function dashboardItems(user: User, campaigns: Pick<Campaign, "id" | "tit
     label: "Pengaturan",
     icon: Settings,
     items: [
+      { value: "activity", label: "Aktivitas" },
       { value: "privacy", label: "Privasi" },
       { value: "account", label: "Akun" },
     ],

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const SUPPORTED_QUERY =
   "(hover: hover) and (pointer: fine) and (prefers-contrast: no-preference) and (forced-colors: none) and (prefers-reduced-motion: no-preference)";
 
-const CONTROL_SELECTOR = "a[href], button, select, summary, label, input, [role='button']";
+const CONTROL_SELECTOR = "a[href], button, summary, label, input, [role='button']";
 
 const CURSOR_SIZE = 20;
 /** Jarak dari tepi elemen ke tengah garis sudut, cukup agar ring fokus di dalamnya tetap terlihat. */

@@ -4,9 +4,9 @@ import { Alert } from "@/components/common/Alert";
 import { DetailDialog, Section } from "@/components/common/DetailDialog";
 import { Field, PasswordField, TextField } from "@/components/common/form";
 import { LoadingButton } from "@/components/common/LoadingButton";
+import { labelOptions, SelectInput } from "@/components/common/SelectInput";
 import { buttonVariants } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { toast } from "@/components/ui/toast";
 import { ApiError, getErrorMessage } from "@/lib/errors";
 import type { AdminUser, UserInput } from "@/types";
@@ -132,18 +132,7 @@ export function UserFormDialog({ user, currentUserId, onClose, onSaved }: UserFo
               autoComplete="new-password"
             />
             <Field label="Peran" error={errors.role}>
-              <NativeSelect
-                value={form.role}
-                onChange={(e) => set("role", e.target.value as UserInput["role"])}
-                disabled={isSelf}
-                className="w-full"
-              >
-                {Object.entries(ROLE_LABELS).map(([value, label]) => (
-                  <NativeSelectOption key={value} value={value}>
-                    {label}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+              <SelectInput options={labelOptions(ROLE_LABELS)} value={form.role} onChange={(role) => set("role", role)} disabled={isSelf} />
             </Field>
             {isSelf && <p className="text-xs sm:col-span-2">Peran akun Anda sendiri tidak dapat diubah di sini.</p>}
           </div>

@@ -4,12 +4,12 @@ import { Alert } from "@/components/common/Alert";
 import { LoadingState } from "@/components/common/Loading";
 import { ProgressBar } from "@/components/common/ProgressBar";
 import { Reveal } from "@/components/common/Reveal";
+import { SelectInput } from "@/components/common/SelectInput";
 import { StatCard } from "@/components/common/StatCard";
 import { TierBadge } from "@/components/common/TierBadge";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
 import { RANK_COLORS } from "@/features/donations/rank-colors";
 import { getErrorMessage } from "@/lib/errors";
@@ -79,13 +79,7 @@ export function CampaignOverview({ campaign }: { campaign: ManagedCampaign }) {
           </Reveal>
           <div className="flex items-center gap-3">
             {stats && loading && <Spinner aria-label="Memuat data" />}
-            <NativeSelect value={days} onChange={(e) => setDays(Number(e.target.value) as StatsRange)} aria-label="Rentang waktu grafik">
-              {RANGES.map((range) => (
-                <NativeSelectOption key={range.value} value={range.value}>
-                  {range.label}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+            <SelectInput label="Rentang waktu grafik" options={RANGES} value={days} onChange={setDays} className="w-48" />
           </div>
         </div>
 

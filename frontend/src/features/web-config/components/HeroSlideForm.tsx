@@ -5,9 +5,9 @@ import { AttachmentField } from "@/components/common/AttachmentField";
 import { Combobox } from "@/components/common/Combobox";
 import { Field, INVALID_CLASS, TextField } from "@/components/common/form";
 import { LoadingButton } from "@/components/common/LoadingButton";
+import { labelOptions, SelectInput } from "@/components/common/SelectInput";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { resolveAssetUrl } from "@/lib/assets";
@@ -227,18 +227,11 @@ export function HeroSlideForm({ slide, campaigns, onClose, onSaved }: HeroSlideF
           maxLength={120}
         />
         <Field label="Ilustrasi" error={errors.illustration}>
-          <NativeSelect
+          <SelectInput<HeroSlideInput["illustration"]>
+            options={[{ value: "", label: "Tanpa ilustrasi" }, ...labelOptions(ILLUSTRATION_LABELS)]}
             value={form.illustration}
-            onChange={(e) => set("illustration", e.target.value as HeroSlideInput["illustration"])}
-            className="w-full"
-          >
-            <NativeSelectOption value="">Tanpa ilustrasi</NativeSelectOption>
-            {Object.entries(ILLUSTRATION_LABELS).map(([value, label]) => (
-              <NativeSelectOption key={value} value={value}>
-                {label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+            onChange={(illustration) => set("illustration", illustration)}
+          />
         </Field>
         <AttachmentField
           label="Gambar kartu (opsional)"
