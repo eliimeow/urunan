@@ -468,16 +468,37 @@ export function Laurel({ className }: { className?: string }) {
   );
 }
 
-/** Balon percakapan untuk bagian tanya jawab. */
-export function QuestionBubble({ className }: { className?: string }) {
+/** Balon percakapan untuk bagian tanya jawab. `scene`: bergerak dan dijawab balon kedua. */
+export function QuestionBubble({ scene = false, className }: { scene?: boolean; className?: string }) {
   const bubble = "M22 6H158C168 6 174 12 174 22V92C174 102 168 108 158 108H84L50 138V108H22C12 108 6 102 6 92V22C6 12 12 6 22 6Z";
   return (
-    <Art viewBox="0 0 186 150" className={className}>
-      <path d={bubble} transform="translate(7 7)" fill="var(--foreground)" />
-      <path d={bubble} fill="var(--highlight)" />
-      <path d="M72 44C72 22 108 22 108 44C108 58 90 57 90 71" strokeWidth={11} />
-      <circle cx="90" cy="89" r="4" fill="var(--foreground)" />
+    <Art viewBox={scene ? "0 0 190 232" : "0 0 186 150"} className={className}>
+      <g className={cn(scene && "origin-[50px_138px] faq-ask")}>
+        <path d={bubble} transform="translate(7 7)" fill="var(--foreground)" />
+        <path d={bubble} fill="var(--highlight)" />
+        <path d="M72 44C72 22 108 22 108 44C108 58 90 57 90 71" strokeWidth={11} />
+        <circle cx="90" cy="89" r="4" fill="var(--foreground)" />
+      </g>
+      {scene && <AnswerBubble />}
     </Art>
+  );
+}
+
+function AnswerBubble() {
+  const bubble =
+    "M88 134H170C176 134 180 138 180 144V192C180 198 176 202 170 202H166L170 222L142 202H88C82 202 78 198 78 192V144C78 138 82 134 88 134Z";
+  return (
+    <g className="origin-[170px_222px] faq-answer">
+      <path d={bubble} transform="translate(6 6)" fill="var(--foreground)" />
+      <path d={bubble} fill="var(--main)" />
+      {/* Tanpa animasi yang terlihat hanya centangnya */}
+      <g className="faq-typing opacity-0" fill="var(--foreground)" stroke="none">
+        {[106, 129, 152].map((cx, i) => (
+          <circle key={cx} cx={cx} cy="172" r="6.5" className="faq-dot" style={{ animationDelay: `${i * 130}ms` }} />
+        ))}
+      </g>
+      <path d="M110 168L124 182L149 155" strokeWidth={10} className="origin-[129px_168px] faq-check" />
+    </g>
   );
 }
 
@@ -743,6 +764,67 @@ export function ImpactArt({ name, className }: { name: keyof typeof IMPACT_ART; 
   return (
     <Art viewBox="0 0 80 80" className={cn("shrink-0", className)}>
       {IMPACT_ART[name]}
+    </Art>
+  );
+}
+
+const STAT_ART = {
+  /** Tumpukan koin yang meninggi dengan panah naik: uang yang terus terkumpul. */
+  raised: (
+    <>
+      {[2, 4, 6].map((count, column) =>
+        Array.from({ length: count }, (_, i) => (
+          <rect
+            key={`${column}-${i}`}
+            x={4 + column * 26}
+            y={67 - i * 8}
+            width="20"
+            height="8"
+            rx="3"
+            fill="var(--warning)"
+          />
+        ))
+      )}
+      <path d="M6 44L26 26L42 32L70 8M55 6L71 7L70 22" strokeWidth={5} />
+    </>
+  ),
+  /** Sekelompok orang. */
+  donors: (
+    <>
+      <circle cx="19" cy="25" r="9" fill="var(--highlight)" />
+      <path d="M3 66V56C3 45 9 39 19 39S35 45 35 56V66Z" fill="var(--highlight)" />
+      <circle cx="61" cy="25" r="9" fill="var(--info)" />
+      <path d="M45 66V56C45 45 51 39 61 39S77 45 77 56V66Z" fill="var(--info)" />
+      <circle cx="40" cy="31" r="12" fill="var(--warning)" />
+      <path d="M18 75V67C18 54 26 48 40 48S62 54 62 67V75Z" fill="var(--warning)" />
+    </>
+  ),
+  /** Diagram batang dengan hati: seberapa sering orang berdonasi. */
+  donations: (
+    <>
+      <rect x="8" y="55" width="18" height="20" fill="var(--main)" />
+      <rect x="31" y="43" width="18" height="32" fill="var(--main)" />
+      <rect x="54" y="25" width="18" height="50" fill="var(--main)" />
+      <path d="M2 75H78" />
+      <path d={HEART} transform="translate(24 20) scale(0.28)" strokeWidth={13} fill="var(--danger)" />
+    </>
+  ),
+  /** Pengeras suara: kampanye yang sedang disuarakan. */
+  campaigns: (
+    <g transform="rotate(-8 40 40)">
+      <path d="M17 46L23 70H36L30 46Z" fill="var(--warning)" />
+      <path d="M14 28H30V48H14C4 48 4 28 14 28Z" fill="var(--secondary-background)" />
+      <path d="M30 28L60 10V66L30 48Z" fill="var(--accent)" />
+      <path d="M68 24L76 18M70 38H80M68 52L76 58" />
+    </g>
+  ),
+};
+
+/** Gambar untuk angka statistik situs di landing page. */
+export function StatArt({ name, className }: { name: keyof typeof STAT_ART; className?: string }) {
+  return (
+    <Art viewBox="0 0 80 80" className={cn("shrink-0", className)}>
+      {STAT_ART[name]}
     </Art>
   );
 }

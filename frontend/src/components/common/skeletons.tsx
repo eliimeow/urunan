@@ -25,7 +25,7 @@ function Lines({ count, className }: { count: number; className?: string }) {
 export function CampaignCardSkeleton() {
   return (
     <Card className="h-full gap-0 overflow-hidden py-0">
-      <Skeleton className="h-44 w-full rounded-none border-0 border-b-2" />
+      <Skeleton className="h-36 w-full sm:h-44 rounded-none border-0 border-b-2" />
       <div className="space-y-3 p-4">
         <Skeleton className="h-4 w-1/3" />
         <Skeleton className="h-6 w-5/6" />
@@ -35,6 +35,7 @@ export function CampaignCardSkeleton() {
           <Skeleton className="h-10 w-1/3" />
           <Skeleton className="h-10 w-1/4" />
         </div>
+        <Skeleton className="h-9 w-full" />
       </div>
     </Card>
   );
@@ -131,33 +132,28 @@ export function FormSkeleton({ fields = 4 }: { fields?: number }) {
 
 export function CampaignDetailSkeleton() {
   return (
-    <Busy label="Memuat kampanye" className="mx-auto max-w-4xl space-y-6 px-4 py-8">
-      <Skeleton className="h-4 w-40" />
-      <Card>
-        <CardContent className="space-y-4">
-          <Skeleton className="h-9 w-3/4" />
-          <Skeleton className="h-4 w-1/3" />
-          <Skeleton className="aspect-video w-full" />
-          <div className="flex gap-3">
-            <Skeleton className="h-9 w-24" />
-            <Skeleton className="h-9 w-24" />
-            <Skeleton className="h-9 w-24" />
+    <Busy label="Memuat kampanye">
+      <div className="border-b-4 border-border bg-main bg-grid">
+        <div className="mx-auto grid max-w-6xl items-center gap-x-14 gap-y-10 px-4 pt-6 pb-12 lg:grid-cols-[1.15fr_1fr] lg:pb-16">
+          <div className="space-y-5">
+            <Skeleton className="h-9 w-44" />
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-14 w-full max-w-xl" />
+            <Skeleton className="h-20 w-full max-w-md" />
+            <Skeleton className="h-9 w-64" />
           </div>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardContent className="space-y-3">
-          <Skeleton className="h-6 w-1/4" />
-          <Lines count={6} />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardContent className="space-y-3">
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-8 w-1/2" />
-          <Skeleton className="h-11 w-full" />
-        </CardContent>
-      </Card>
+          <Skeleton className="mx-auto aspect-5/4 w-full max-w-sm lg:max-w-lg" />
+        </div>
+      </div>
+      <div className="mx-auto grid max-w-6xl items-start gap-8 px-4 pt-10 pb-32 lg:grid-cols-[1fr_22rem]">
+        <Skeleton className="h-96 w-full lg:col-start-2 lg:row-start-1" />
+        <Card className="lg:col-start-1 lg:row-start-1">
+          <CardContent className="space-y-5">
+            <Skeleton className="h-11 w-2/3" />
+            <Lines count={6} />
+          </CardContent>
+        </Card>
+      </div>
     </Busy>
   );
 }

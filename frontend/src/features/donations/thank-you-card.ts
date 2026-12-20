@@ -1,6 +1,6 @@
 import { Blob as BlobShape, Bolt, Flower, Sparkle, Spiral } from "@/components/common/Decor";
 import type { CardArtName } from "@/components/common/illustrations";
-import type { CategoryIconName } from "@/features/campaigns/category-icon";
+import { categoryArt } from "@/features/campaigns/category-icon";
 import { nodeToPng } from "@/lib/node-to-png";
 import type { ThankYouCard } from "@/types";
 
@@ -73,21 +73,9 @@ const DESIGNS: Record<CardArtName, CardDesign> = {
   },
 };
 
-const ART_BY_ICON: Record<CategoryIconName, CardArtName> = {
-  "graduation-cap": "learning",
-  "book-open": "learning",
-  laptop: "learning",
-  "heart-pulse": "health",
-  siren: "shelter",
-  utensils: "food",
-  home: "home",
-  bus: "care",
-  ellipsis: "care",
-};
-
 /** Desain mengikuti ikon kategori, jadi kategori baru dari admin langsung punya kartu yang cocok. */
 export const cardDesign = (card: ThankYouCard): CardDesign =>
-  DESIGNS[ART_BY_ICON[card.campaign.category_icon as CategoryIconName] ?? "care"];
+  DESIGNS[categoryArt(card.campaign.category_icon)];
 
 const MESSAGES = [
   "Setiap kebaikan memiliki arti. Terima kasih telah menjadi bagian dari perubahan dan membawa harapan bagi mereka yang membutuhkan.",

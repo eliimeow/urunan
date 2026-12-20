@@ -10,6 +10,7 @@ import {
   Utensils,
   type LucideIcon,
 } from "lucide-react";
+import type { CardArtName } from "@/components/common/illustrations";
 import type { Category } from "@/types";
 
 /** Ikon yang bisa dipilih admin; namanya harus sama dengan Category::ICONS (backend). */
@@ -42,3 +43,18 @@ const ICONS: Record<CategoryIconName, LucideIcon> = {
 export function categoryIcon(category: Pick<Category, "icon"> | undefined): LucideIcon {
   return ICONS[category?.icon as CategoryIconName] ?? HandHeart;
 }
+
+const ART_BY_ICON: Record<CategoryIconName, CardArtName> = {
+  "graduation-cap": "learning",
+  "book-open": "learning",
+  laptop: "learning",
+  "heart-pulse": "health",
+  siren: "shelter",
+  utensils: "food",
+  home: "home",
+  bus: "care",
+  ellipsis: "care",
+};
+
+/** Gambar yang mewakili kategori, untuk halaman kampanye dan Thank You Card. */
+export const categoryArt = (icon: string | null | undefined): CardArtName => ART_BY_ICON[icon as CategoryIconName] ?? "care";

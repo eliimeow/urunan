@@ -1,7 +1,10 @@
+import { Quote } from "lucide-react";
 import Link from "next/link";
+import { BubbleTail, Underlined } from "@/components/common/Decor";
 import { Reveal } from "@/components/common/Reveal";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { RANK_COLORS } from "@/features/donations/rank-colors";
 import { formatRupiah, formatTimeAgo } from "@/lib/format";
@@ -10,6 +13,7 @@ import type { LeaderboardEntry, RecentDonation } from "@/types";
 
 const MAX_MESSAGES = 4;
 const MAX_DONORS = 5;
+const BUBBLE_COLORS = ["text-highlight", "text-warning", "text-info", "text-accent"];
 
 interface CommunitySectionProps {
   donations: RecentDonation[];
@@ -26,29 +30,41 @@ export function CommunitySection({ donations, topDonors }: CommunitySectionProps
       {messages.length > 0 && (
         <div className="min-w-0">
           <Reveal as="h2" from="left" className="text-3xl">
-            Pesan dari donatur
+            Pesan dari <Underlined className="text-highlight">donatur</Underlined>
           </Reveal>
-          <ul className="mt-6 grid gap-5 sm:grid-cols-2">
+          <ul className="mt-10 grid gap-x-6 gap-y-8 sm:grid-cols-2">
             {messages.map((donation, i) => (
-              <Reveal as="li" key={donation.id} from={i % 2 === 0 ? "left" : "below"}>
-                <Card size="sm" className="h-full gap-3 px-4">
-                  <div className="flex items-center gap-3">
-                    <UserAvatar name={donation.donor_name} size="sm" />
-                    <div className="min-w-0">
-                      <p className="truncate font-heading">{donation.donor_name}</p>
-                      <p className="text-xs">
-                        {formatRupiah(donation.amount)}, {formatTimeAgo(donation.paid_at)}
-                      </p>
-                    </div>
+              <Reveal as="li" key={donation.id} from={i % 2 === 0 ? "left" : "below"} className="flex min-w-0 flex-col">
+                {/* bg-current: warna balon dan ekornya cukup diatur satu kelas */}
+                <div
+                  className={cn(
+                    "relative flex-1 rounded-base border-2 border-border bg-current p-5 shadow-shadow transition-[rotate] duration-300 hover:rotate-0 motion-reduce:transition-none",
+                    i % 2 === 0 ? "-rotate-1" : "rotate-1",
+                    BUBBLE_COLORS[i % BUBBLE_COLORS.length]
+                  )}
+                >
+                  <div className="flex gap-3 text-foreground">
+                    <Quote className="size-7 shrink-0 fill-secondary-background" aria-hidden="true" />
+                    <p className="line-clamp-4 min-w-0 text-xl leading-snug font-heading break-words">{donation.message}</p>
                   </div>
-                  <p className="line-clamp-3 break-words">&ldquo;{donation.message}&rdquo;</p>
-                  <Link
-                    href={`/campaigns/${donation.campaign.slug}`}
-                    className="mt-auto line-clamp-1 text-sm underline underline-offset-4 hover:bg-main"
-                  >
-                    {donation.campaign.title}
-                  </Link>
-                </Card>
+                  <BubbleTail className="left-6" />
+                </div>
+                <div className="mt-8 flex items-center gap-3">
+                  <UserAvatar name={donation.donor_name} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <p className="max-w-full truncate font-heading">{donation.donor_name}</p>
+                      <Badge className="bg-main font-heading">{formatRupiah(donation.amount)}</Badge>
+                      <p className="text-xs">{formatTimeAgo(donation.paid_at)}</p>
+                    </div>
+                    <Link
+                      href={`/campaigns/${donation.campaign.slug}`}
+                      className="mt-1 block truncate py-0.5 text-sm underline underline-offset-4 hover:bg-main"
+                    >
+                      {donation.campaign.title}
+                    </Link>
+                  </div>
+                </div>
               </Reveal>
             ))}
           </ul>
@@ -61,8 +77,8 @@ export function CommunitySection({ donations, topDonors }: CommunitySectionProps
             Donatur teratas
           </Reveal>
           <Reveal from="right" className="mt-6">
-            <Card className="gap-0 py-0">
-              <ol className="divide-y-2 divide-border">
+            <Card className="gap-0 overflow-hidden py-0">
+              <ol className="row-hover divide-y-2 divide-border">
                 {topDonors.slice(0, MAX_DONORS).map((donor) => (
                   <li key={donor.rank_no} className="flex items-center gap-3 px-4 py-3">
                     <Badge variant="neutral" className={cn("font-heading", RANK_COLORS[donor.rank_no])}>
@@ -78,8 +94,8 @@ export function CommunitySection({ donations, topDonors }: CommunitySectionProps
             </Card>
           </Reveal>
           <Reveal from="below" className="mt-5">
-            <Link href="/leaderboard" className="inline-block text-sm text-link">
-              Lihat leaderboard lengkap
+            <Link href="/leaderboard" className={cn(buttonVariants({ variant: "neutral" }), "h-11 w-full")}>
+              Lihat Leaderboard
             </Link>
           </Reveal>
         </div>

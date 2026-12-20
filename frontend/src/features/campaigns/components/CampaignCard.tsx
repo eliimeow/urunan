@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Hint } from "@/components/common/Hint";
@@ -6,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { daysRemaining, formatRupiah } from "@/lib/format";
 import type { Campaign } from "@/types";
-import { fundingPercent } from "../utils";
+import { acceptsDonations, fundingPercent } from "../utils";
 import { CampaignCover } from "./CampaignCover";
 
 interface CampaignCardProps {
@@ -20,6 +21,7 @@ interface CampaignCardProps {
 export function CampaignCard({ campaign, manageHref, badge }: CampaignCardProps) {
   const percent = fundingPercent(campaign);
   const daysLeft = daysRemaining(campaign.deadline_at);
+  const action = manageHref ? "Kelola Kampanye" : acceptsDonations(campaign) ? "Baca & Bantu" : "Lihat Kampanye";
 
   return (
     <Link
@@ -31,7 +33,7 @@ export function CampaignCard({ campaign, manageHref, badge }: CampaignCardProps)
     >
       <Card className="h-full gap-0 overflow-hidden py-0 transition-all group-hover:translate-x-boxShadowX group-hover:translate-y-boxShadowY group-hover:shadow-none">
         <div className="relative">
-          <CampaignCover campaign={campaign} className="h-44" />
+          <CampaignCover campaign={campaign} className="h-36 sm:h-44" />
           <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
             {badge}
             {campaign.category && <Badge variant="neutral">{campaign.category.name}</Badge>}
@@ -57,17 +59,24 @@ export function CampaignCard({ campaign, manageHref, badge }: CampaignCardProps)
           <div className="mt-auto pt-4">
             <ProgressBar percent={percent} />
 
-            <div className="mt-3 flex items-end justify-between text-sm">
-              <div>
-                <p>Terkumpul {percent}%</p>
-                <p className="text-base font-heading">{formatRupiah(campaign.collected_amount)}</p>
-              </div>
-              <div className="text-right">
-                <p>{campaign.donors_count} donatur</p>
-                <p className="font-heading">{daysLeft > 0 ? `${daysLeft} hari lagi` : "Berakhir"}</p>
-              </div>
+            <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3">
+              <p className="text-xl font-heading">{formatRupiah(campaign.collected_amount)}</p>
+              <p className="text-sm font-heading">{percent}%</p>
+            </div>
+            <p className="text-sm">terkumpul dari {formatRupiah(campaign.target_amount)}</p>
+            <div className="mt-2 flex flex-wrap justify-between gap-x-3 text-sm">
+              <p>{campaign.donors_count} donatur</p>
+              <p className="font-heading">{daysLeft > 0 ? `${daysLeft} hari lagi` : "Berakhir"}</p>
             </div>
           </div>
+        </div>
+
+        <div className="flex items-center justify-between border-t-2 border-border px-4 py-3 text-sm font-heading transition-colors group-hover:bg-main">
+          {action}
+          <ArrowRight
+            className="size-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
+            aria-hidden="true"
+          />
         </div>
       </Card>
     </Link>

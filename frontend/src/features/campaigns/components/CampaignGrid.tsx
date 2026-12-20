@@ -1,15 +1,34 @@
 import { PagedList } from "@/components/common/PagedList";
 import { columnFrom } from "@/components/common/Reveal";
 import { CampaignGridSkeleton } from "@/components/common/skeletons";
+import { Button } from "@/components/ui/button";
 import type { PagedListState } from "@/hooks/usePagedList";
 import type { Campaign } from "@/types";
 import { CampaignCard } from "./CampaignCard";
 
-export function CampaignGrid({ list }: { list: PagedListState<Campaign> }) {
+interface CampaignGridProps {
+  list: PagedListState<Campaign>;
+  /** Diisi saat pencarian atau kategori sedang dipakai, untuk kembali ke semua kampanye. */
+  onResetFilters?: () => void;
+}
+
+export function CampaignGrid({ list, onResetFilters }: CampaignGridProps) {
   return (
     <PagedList
       list={list}
-      emptyText="Belum ada kampanye yang sesuai dengan pencarian Anda."
+      emptyText={
+        onResetFilters ? (
+          <>
+            <p className="text-lg font-heading">Kampanye tidak ditemukan</p>
+            <p className="mt-1">Coba kata kunci yang lebih umum atau kategori lain.</p>
+            <Button onClick={onResetFilters} className="mt-5 h-11">
+              Lihat Semua Kampanye
+            </Button>
+          </>
+        ) : (
+          "Belum ada kampanye yang sedang berjalan. Silakan kembali lagi nanti."
+        )
+      }
       skeleton={<CampaignGridSkeleton />}
       className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
       itemFrom={columnFrom}

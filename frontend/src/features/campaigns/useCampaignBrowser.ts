@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { usePagedList } from "@/hooks/usePagedList";
 import type { Category } from "@/types";
 import { getCampaigns, getCategories } from "./api";
@@ -9,9 +10,11 @@ export function useCampaignBrowser() {
   const [category, setCategory] = useState("");
   const [search, setSearch] = useState("");
 
+  const query = useDebouncedValue(search.trim());
+
   const fetchPage = useCallback(
-    (page: number) => getCampaigns({ category, search, page }),
-    [category, search]
+    (page: number) => getCampaigns({ category, search: query, page }),
+    [category, query]
   );
   const list = usePagedList(fetchPage);
 
@@ -32,12 +35,18 @@ export function useCampaignBrowser() {
     list.setPage(1);
   }
 
+  function resetFilters() {
+    setCategory("");
+    changeSearch("");
+  }
+
   return {
     categories,
     category,
     setCategory: changeCategory,
     search,
     setSearch: changeSearch,
+    resetFilters,
     list,
   };
 }

@@ -19,7 +19,7 @@ import { ImpactStats } from "@/features/home/components/ImpactStats";
 import { useLoad } from "@/hooks/useLoad";
 
 export default function HomePage() {
-  const { categories, category, setCategory, search, setSearch, list } = useCampaignBrowser();
+  const { categories, category, setCategory, search, setSearch, resetFilters, list } = useCampaignBrowser();
   // Bagian pelengkap: bila gagal dimuat cukup disembunyikan, daftar kampanye tetap tampil
   const home = useLoad(getHome);
   const leaderboard = useLoad(useCallback(() => getLeaderboard("all"), []));
@@ -34,7 +34,10 @@ export default function HomePage() {
         <Reveal as="h2" from="left" className="text-3xl">
           Siapa yang ingin <Underlined className="text-main">Anda bantu?</Underlined>
         </Reveal>
-        <div className="mt-9 mb-8">
+        <Reveal as="p" from="left" className="mt-6 leading-relaxed">
+          Setiap kampanye sudah ditinjau admin. Baca ceritanya, lalu bantu mulai dari Rp5.000.
+        </Reveal>
+        <div className="mt-6 mb-8">
           <CampaignFilters
             categories={categories}
             category={category}
@@ -43,7 +46,7 @@ export default function HomePage() {
             onSearchChange={setSearch}
           />
         </div>
-        <CampaignGrid list={list} />
+        <CampaignGrid list={list} onResetFilters={search || category ? resetFilters : undefined} />
       </section>
 
       <HowItWorks />

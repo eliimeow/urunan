@@ -31,7 +31,7 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
   return (
     <tbody
       data-slot="table-body"
-      className={cn("table-hover [&_tr:last-child]:border-0", className)}
+      className={cn("row-hover [&_tr:last-child]:border-0", className)}
       {...props}
     />
   )

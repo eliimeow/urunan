@@ -138,6 +138,17 @@ export function CornerArcs(props: ShapeProps) {
   );
 }
 
+/** Ekor balon percakapan beserta bayangannya; menempel di tepi bawah kotak `border-2 shadow-shadow` sewarna. */
+export function BubbleTail({ className }: { className?: string }) {
+  const tail = "M2 0V20L26 0";
+  return (
+    <Shape viewBox="0 0 32 24" strokeWidth={2} className={cn("absolute top-full h-6 w-8", className)}>
+      <path d={tail} transform="translate(4 4)" fill="var(--border)" />
+      <path d={tail} />
+    </Shape>
+  );
+}
+
 /** Kisi titik; satu elemen dengan latar berulang, bukan satu elemen per titik. */
 export function Dots({ className }: { className?: string }) {
   return <span aria-hidden="true" className={cn("pointer-events-none block bg-dots", className)} />;

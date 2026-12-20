@@ -1,3 +1,4 @@
+import { resolveAssetUrl } from "@/lib/assets";
 import type { Campaign } from "@/types";
 
 /** Persentase dana terkumpul, dibatasi maksimal 100. */
@@ -30,6 +31,14 @@ export function historyStatus(campaign: Pick<Campaign, "status" | "active_suspen
     default:
       return null;
   }
+}
+
+/** URL semua foto tanpa duplikat; sampul bisa juga merupakan salah satu foto galeri. */
+export function campaignPhotos(campaign: Pick<Campaign, "cover_image" | "images">): string[] {
+  const paths = [campaign.cover_image, ...(campaign.images ?? []).map((image) => image.path)];
+  return Array.from(new Set(paths))
+    .map(resolveAssetUrl)
+    .filter((url): url is string => url !== null);
 }
 
 const COVER_COLORS = ["bg-info", "bg-warning", "bg-accent", "bg-main"];

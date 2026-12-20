@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Reveal } from "@/components/common/Reveal";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { QuestionBubble } from "@/components/common/illustrations";
@@ -14,8 +15,14 @@ export function FaqSection({ faqs }: { faqs: Faq[] }) {
           <Reveal as="h2" from="left" className="text-3xl text-balance">
             Pertanyaan yang sering diajukan
           </Reveal>
-          <Reveal from="left" className="mt-8 hidden w-44 -rotate-3 lg:block">
-            <QuestionBubble />
+          <Reveal from="left" className="mt-8 hidden w-48 -rotate-3 lg:block">
+            <QuestionBubble scene />
+          </Reveal>
+          <Reveal as="p" from="left" className="mt-4 lg:mt-8">
+            Belum terjawab?{" "}
+            <Link href="/contact" className="text-link">
+              Hubungi kami
+            </Link>
           </Reveal>
         </div>
         <Accordion className="space-y-4">
@@ -23,7 +30,7 @@ export function FaqSection({ faqs }: { faqs: Faq[] }) {
             <Reveal key={faq.question} from="right">
               <AccordionItem value={faq.question}>
                 {/* ring-inset: item memotong isi yang keluar, termasuk penanda fokus */}
-                <AccordionTrigger className="gap-4 focus-visible:ring-inset">{faq.question}</AccordionTrigger>
+                <AccordionTrigger className="gap-4 bg-main/35 hover:bg-main/75 focus-visible:ring-inset data-panel-open:bg-main">{faq.question}</AccordionTrigger>
                 <AccordionContent className="text-base leading-relaxed">{faq.answer}</AccordionContent>
               </AccordionItem>
             </Reveal>

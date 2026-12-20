@@ -1,18 +1,12 @@
 import { useState } from "react";
-import { resolveAssetUrl } from "@/lib/assets";
 import { cn } from "@/lib/utils";
 import type { Campaign } from "@/types";
-import { coverColor } from "../utils";
+import { campaignPhotos, coverColor } from "../utils";
 
 /** Gambar utama beserta thumbnail bila kampanye punya lebih dari satu foto. */
 export function CampaignGallery({ campaign }: { campaign: Campaign }) {
   const [selected, setSelected] = useState(0);
-
-  // Sampul bisa juga merupakan salah satu foto galeri
-  const paths = [campaign.cover_image, ...(campaign.images ?? []).map((image) => image.path)];
-  const urls = Array.from(new Set(paths))
-    .map(resolveAssetUrl)
-    .filter((url): url is string => url !== null);
+  const urls = campaignPhotos(campaign);
   const activeUrl = urls[selected] ?? urls[0];
 
   return (

@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { Dots, Sparkle, Starburst } from "@/components/common/Decor";
+import type { ComponentProps } from "react";
+import { StatArt } from "@/components/common/illustrations";
 import { Reveal } from "@/components/common/Reveal";
 import { cn } from "@/lib/utils";
 import { useCountUp } from "@/hooks/useCountUp";
@@ -9,72 +9,58 @@ import type { HomeData } from "@/types";
 /** Angka dampak dari database, naik dari 0 saat terlihat. */
 export function ImpactStats({ stats }: { stats: HomeData["stats"] | undefined }) {
   return (
-    <section aria-label="Dampak Urunan" className="relative border-b-4 border-border bg-secondary-background">
-      <Dots className="absolute top-8 right-6 hidden h-32 w-16 min-[1400px]:block" />
-      <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-x-4 gap-y-8 px-4 py-10 lg:grid-cols-4">
+    <section aria-label="Dampak Urunan" className="border-b-4 border-border bg-secondary-background">
+      <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-4 px-4 py-10 sm:grid-cols-3 lg:grid-cols-[1.5fr_1fr_1fr_1fr] lg:gap-5">
+        {/* Total donasi paling penting, jadi kotaknya paling besar dan satu-satunya yang berwarna */}
         <Stat
           label="Donasi terkumpul"
           value={stats?.total_raised}
           format={formatRupiah}
-          mark={<Starburst className="size-11 text-warning" />}
+          art="raised"
+          className="col-span-full bg-main lg:col-span-1"
+          valueClassName="text-3xl sm:text-4xl"
         />
         <Stat
           label="Donatur"
           value={stats?.donors_count}
-          mark={
-            <>
-              <Disc className="bg-highlight" />
-              <Disc className="-ml-4 bg-info" />
-            </>
-          }
+          art="donors"
         />
         <Stat
           label="Kali donasi"
           value={stats?.donations_count}
-          mark={
-            <span className="flex h-10 items-end">
-              <Bar className="h-4 bg-main" />
-              <Bar className="h-7 bg-main" />
-              <Bar className="h-10 bg-main" />
-            </span>
-          }
+          art="donations"
         />
         <Stat
           label="Kampanye sedang berjalan"
           value={stats?.active_campaigns}
-          mark={<Sparkle className="size-11 text-accent" />}
+          art="campaigns"
+          className="col-span-2 sm:col-span-1"
         />
       </dl>
     </section>
   );
 }
 
-const Disc = ({ className }: { className: string }) => (
-  <span className={cn("size-10 rounded-full border-3 border-border", className)} />
-);
-
-const Bar = ({ className }: { className: string }) => (
-  <span className={cn("-mr-[3px] w-4 border-3 border-border", className)} />
-);
-
 interface StatProps {
   label: string;
-  /** Bentuk geometris kecil di atas angka. */
-  mark: ReactNode;
+  art: ComponentProps<typeof StatArt>["name"];
   value: number | undefined;
   format?: (value: number) => string;
+  className?: string;
+  valueClassName?: string;
 }
 
-function Stat({ label, mark, value, format = formatNumber }: StatProps) {
+function Stat({ label, art, value, format = formatNumber, className, valueClassName }: StatProps) {
   const counter = useCountUp<HTMLElement>(value ?? 0);
 
   return (
-    <Reveal from="scale" className="flex flex-col-reverse justify-end">
+    <Reveal
+      from="scale"
+      className={cn("flex flex-col-reverse justify-end rounded-base border-2 border-border p-4 shadow-shadow sm:p-5", className)}
+    >
       <dt className="text-sm">{label}</dt>
-      <dd ref={counter.ref} className="text-xl font-heading tabular-nums sm:text-3xl">
-        <span aria-hidden="true" className="mb-3 flex h-11 items-center">
-          {mark}
-        </span>
+      <dd ref={counter.ref} className={cn("text-3xl font-heading tabular-nums", valueClassName)}>
+        <StatArt name={art} className="mb-3 size-16" />
         {value === undefined ? "–" : format(counter.value)}
       </dd>
     </Reveal>

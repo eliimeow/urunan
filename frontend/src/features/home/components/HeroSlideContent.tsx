@@ -51,7 +51,11 @@ export function HeroSlideContent({ slide }: { slide: HeroSlide }) {
               label={cta.label}
               target={cta.target}
               href={cta.href}
-              className={cn(buttonVariants({ variant: i === 0 ? "default" : "neutral", size: "lg" }), i === 0 && "bg-warning")}
+              className={cn(
+                buttonVariants({ variant: i === 0 ? "default" : "neutral", size: "lg" }),
+                "h-13 flex-1 px-4 text-base sm:flex-none sm:px-8",
+                i === 0 && "bg-warning"
+              )}
             />
           ))}
         </Reveal>
@@ -133,7 +137,7 @@ function HeroCard({ slide }: { slide: HeroSlide }) {
                   label={cta.label}
                   target={cta.target}
                   href={cta.href}
-                  className={cn(buttonVariants({ variant: i === 0 ? "default" : "neutral" }), "flex-1", i === 0 && "bg-warning")}
+                  className={cn(buttonVariants({ variant: i === 0 ? "default" : "neutral" }), "h-11 flex-1", i === 0 && "bg-warning")}
                 />
               ))}
             </div>
