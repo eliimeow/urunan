@@ -16,13 +16,13 @@ class UpdateCampaignRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'category_id' => ['sometimes', 'exists:categories,id'],
+            'category_id' => ['sometimes', 'integer', 'exists:categories,id'],
             'title' => ['sometimes', 'string', 'max:160'],
             'short_description' => ['sometimes', 'string', 'max:300'],
-            'story' => ['sometimes', 'string'],
+            'story' => ['sometimes', 'string', 'max:20000'],
             'target_amount' => ['sometimes', 'integer', 'min:10000'],
             'deadline_at' => ['sometimes', 'date', 'after:today'],
-            'cover_image' => ['nullable', 'image', 'max:4096'],
+            'cover_image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ];
     }
 }

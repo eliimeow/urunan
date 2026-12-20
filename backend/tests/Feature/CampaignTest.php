@@ -211,6 +211,41 @@ class CampaignTest extends TestCase
         $this->postJson($url, ['reason' => 'salah'])->assertJsonValidationErrors('reason');
     }
 
+    public function test_report_records_logged_in_reporter_and_needs_visible_campaign(): void
+    {
+        $student = $this->verifiedStudent();
+        $reporter = $this->makeUser();
+        $draft = $this->makeCampaign($student, ['status' => 'draft']);
+
+        $this->postJson("/api/campaigns/{$draft->id}/report", ['reason' => 'fraud'])->assertNotFound();
+        $this->withToken($reporter->createToken('web')->plainTextToken)
+            ->postJson("/api/campaigns/{$this->makeCampaign($student)->id}/report", ['reason' => 'fraud'])->assertCreated()
+            ->assertJsonPath('report.reporter_name', $reporter->name)
+            ->assertJsonPath('report.reporter_email', $reporter->email);
+    }
+
+    public function test_search_treats_wildcards_as_text(): void
+    {
+        $owner = $this->verifiedStudent();
+        $match = $this->makeCampaign($owner, ['title' => 'Diskon 50% Obat']);
+        $this->makeCampaign($owner, ['title' => 'Biaya UKT']);
+
+        foreach (['50%' => 1, '%' => 1, '_' => 0, 'OBAT' => 1, (string) $match->id => 0] as $search => $count) {
+            $this->getJson('/api/campaigns?search=' . urlencode($search))->assertOk()->assertJsonCount($count, 'data');
+        }
+    }
+
+    public function test_create_rejects_invalid_category_and_cover(): void
+    {
+        $this->actingAsUser($this->verifiedStudent());
+
+        foreach (['abc', '1e30', 999999] as $category) {
+            $this->postJson('/api/campaigns', $this->payload(['category_id' => $category]))->assertJsonValidationErrors('category_id');
+        }
+        $svg = UploadedFile::fake()->createWithContent('sampul.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>');
+        $this->postJson('/api/campaigns', $this->payload(['cover_image' => $svg]))->assertJsonValidationErrors('cover_image');
+    }
+
     public function test_create_requires_role_and_verified_profile(): void
     {
         $this->postJson('/api/campaigns', [])->assertStatus(401);
@@ -248,6 +283,21 @@ class CampaignTest extends TestCase
             ->assertJsonPath('campaign.status', 'draft')->assertJsonPath('campaign.cover_image', null);
         $this->getJson('/api/my/campaigns')->assertOk()->assertJsonCount(2, 'campaigns')
             ->assertJsonStructure(['campaigns' => [['category', 'user' => ['student_profile']]]]);
+    }
+
+    public function test_generated_slug_and_document_title_fit_their_columns(): void
+    {
+        $this->actingAsUser($this->verifiedStudent());
+
+        // Di slug, "@" menjadi "-at-", jadi hasilnya bisa jauh lebih panjang dari judulnya
+        $campaign = $this->postJson('/api/campaigns', $this->payload(['title' => str_repeat('@', 160)]))->assertCreated()->json('campaign');
+        $this->assertLessThanOrEqual(190, strlen($campaign['slug']));
+
+        // Tanpa judul, dokumen memakai nama berkasnya
+        $upload = fn (string $name) => $this->post("/api/campaigns/{$campaign['id']}/documents", ['type' => 'receipt', 'file' => $this->fakeImage($name)], self::JSON)
+            ->assertCreated()->json('document.title');
+        $this->assertSame(str_repeat('a', 150), $upload(str_repeat('a', 200) . '.png'));
+        $this->assertSame('rusak?.png', $upload("rusak\xff.png"));
     }
 
     public function test_update_checks_owner_and_resubmits_rejected_campaign(): void

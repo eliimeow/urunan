@@ -19,6 +19,11 @@ export function usePagedList<T>(fetchPage: (page: number) => Promise<Page<T>>) {
     try {
       const result = await fetchPage(page);
       if (request !== latestRequest.current) return;
+      // Halaman terakhir menghilang setelah baris terakhirnya dihapus atau pindah tab; mundur alih-alih tampil kosong
+      if (page > result.meta.last_page) {
+        setPage(result.meta.last_page);
+        return;
+      }
       setData(result);
       setError(null);
     } catch (err) {

@@ -98,6 +98,9 @@ class AuthService
 
     public function issueToken(User $user, string $name = 'web'): string
     {
+        // Server tidak punya penjadwal, jadi token yang kedaluwarsa dibersihkan saat pemiliknya masuk lagi
+        $user->tokens()->where('created_at', '<', now()->subMinutes(config('sanctum.expiration')))->delete();
+
         return $user->createToken($name)->plainTextToken;
     }
 }

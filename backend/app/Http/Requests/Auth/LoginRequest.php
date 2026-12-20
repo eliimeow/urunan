@@ -12,7 +12,8 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email'],
+            // Panjangnya diperiksa lebih dulu agar pemeriksa format email tidak memproses teks raksasa
+            'email' => ['bail', 'required', 'string', 'max:190', 'email'],
             'password' => ['required', 'string'],
         ];
     }

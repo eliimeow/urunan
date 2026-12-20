@@ -15,7 +15,7 @@ Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Larav
 - **Dampak Kontribusiku** (di atas Riwayat Donasi): total donasi, kampanye unik yang dibantu, dan jumlah donasi dari `/api/my/donations/impact`. Hanya donasi lunas (`paid`) milik pengguna yang dihitung.
 - **Tier donatur**: 8 tingkat dari total donasi lunas. Nama dan nominal minimumnya hanya diatur di `backend/config/tiers.php`; `TierService` menghitungnya langsung dari tabel `donations`, jadi refund ikut menurunkan tier. Badge (`TierBadge`) tampil di leaderboard, profil, daftar donatur kampanye, dan Kelola Pengguna, tetapi tidak di marquee. Donasi yang namanya disembunyikan tidak menampilkan tier.
 - **Pengaturan privasi** (`/dashboard?tab=privacy`): setiap pengguna bisa menyembunyikan badge tier, menyembunyikan diri dari leaderboard, atau menyamarkan namanya menjadi "Orang Baik" di semua donasinya (termasuk yang sudah lewat) dan di leaderboard. Admin tetap melihat nama aslinya.
-- **Pengaturan akun** (`/dashboard?tab=account`): reset password dengan memasukkan password saat ini; sesi di perangkat lain ikut dikeluarkan. Akun yang dibuat lewat Google (`users.has_password = false`) bisa langsung membuat password pertamanya.
+- **Pengaturan akun** (`/dashboard?tab=account`): reset password dengan memasukkan password saat ini; sesi di perangkat lain ikut dikeluarkan. Akun Google yang belum punya password (`users.has_password = false`) bisa langsung membuat password pertamanya.
 - **Aktivitas** (`/dashboard?tab=activity`): donasi, suka, tidak suka, kampanye yang dibuat, dan kabar yang ditulis pengguna dalam satu daftar, dengan tab per jenis, filter kategori kampanye, dan pencarian. Dibaca langsung dari tabel asalnya (`ActivityService`), jadi suka yang dibatalkan ikut hilang.
 - **Mahasiswa**: pengajuan verifikasi (KTM + selfie), membuat kampanye, galeri, kabar terbaru, dokumen pendukung, dan permintaan pencairan dana.
   - **Kelola kampanye** (`/dashboard/campaigns/{id}`): grafik jumlah donasi dan donatur, donatur tertinggi, daftar donatur, tab **Kelola** (catatan, foto, dan bukti dalam satu halaman), pencairan, dan riwayat penarikan kampanye itu. Donasi anonim dihitung sebagai satu orang dan tidak masuk peringkat.
@@ -104,6 +104,8 @@ Di Google Cloud Console (OAuth Client ID) tambahkan:
 - Authorized JavaScript origin: `http://localhost:3000`
 - Jika aplikasi berstatus *Testing*, daftarkan email Anda di *Test users*.
 
+Akun dengan email yang sama otomatis terhubung. Bila email itu belum pernah diverifikasi, password lamanya dinonaktifkan dan sesi lainnya dikeluarkan, karena pendaftaran biasa tidak membuktikan siapa pemilik emailnya.
+
 ## Deployment ke Coolify
 `docker-compose.yml` menjalankan tiga service: `frontend` (port 3000), `backend` (port 80), dan `postgres` dengan volume `postgres_data`. Migrasi berjalan otomatis setiap backend dinyalakan.
 
@@ -147,9 +149,12 @@ Alur request: **Route → FormRequest → Controller → Service → Model**.
 | `Services/WebConfig` | Konfigurasi situs yang dikelola admin (hero, pengumuman, kategori, FAQ, pesan donasi) |
 | `Services/Support` | Penyimpanan file (PostgreSQL) dan audit log |
 | `Services/Admin` | Manajemen pengguna, suspend, banding, dan statistik admin |
-| `Http/Middleware` | `EnsureRole` (peran) dan `RestrictSuspendedAccounts` (batasi akun suspend) |
-| `Exceptions/ApiException` | Pelanggaran aturan bisnis yang dikirim sebagai JSON |
+| `Http/Middleware` | `EnsureRole` (peran), `RestrictSuspendedAccounts` (batasi akun suspend), dan `EnsureValidEncoding` (tolak teks yang rusak) |
+| `Exceptions` | `ApiException` untuk pelanggaran aturan bisnis; `Handler` menjadikan semua error API sebagai JSON tanpa detail teknis |
+| `Providers/RouteServiceProvider` | Batas permintaan per menit. Batas khusus, misalnya untuk laporan dan webhook, ada di route-nya |
 | `Models` | Relasi serta konstanta status (`Campaign::STATUS_ACTIVE`) |
+
+Sesi login berlaku 30 hari (`config/sanctum.php`).
 
 ### Frontend (`frontend/src`)
 

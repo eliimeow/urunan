@@ -19,9 +19,10 @@ Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/campaigns', [CampaignController::class, 'index']);
 Route::get('/campaigns/{slug}', [CampaignController::class, 'show']);
 Route::get('/campaigns/{campaign}/donations', [CampaignController::class, 'donations']);
-Route::post('/campaigns/{campaign}/view', [CampaignEngagementController::class, 'view']);
-Route::post('/campaigns/{campaign}/report', [ReportController::class, 'store']);
 Route::get('/fundraisers/{user}', [FundraiserController::class, 'show']);
+// Bisa ditulis tanpa login, jadi batasnya lebih ketat daripada membaca
+Route::post('/campaigns/{campaign}/view', [CampaignEngagementController::class, 'view'])->middleware('throttle:60,1,view');
+Route::post('/campaigns/{campaign}/report', [ReportController::class, 'store'])->middleware('throttle:10,1,report');
 
 // Suka / tidak suka wajib login; "role" tanpa parameter menolak akun nonaktif
 Route::middleware(['auth:sanctum', 'role'])
@@ -30,7 +31,6 @@ Route::middleware(['auth:sanctum', 'role'])
 // Mahasiswa (penggalang dana) & admin
 Route::middleware(['auth:sanctum', 'role:student,admin'])->group(function () {
     Route::get('/my/campaigns', [MyCampaignController::class, 'index']);
-    // Sebelum {campaign} agar "history" tidak dibaca sebagai ID
     Route::get('/my/campaigns/history', [MyCampaignController::class, 'history']);
     Route::get('/my/campaigns/history/export', [MyCampaignController::class, 'exportHistory']);
     Route::get('/my/campaigns/{campaign}', [MyCampaignController::class, 'show']);

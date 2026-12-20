@@ -2,6 +2,7 @@
 
 namespace App\Services\Midtrans;
 
+use App\Exceptions\PaymentRejectedException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -19,8 +20,9 @@ class MidtransClient
 
         $data = (array) $this->http()->post(rtrim(config('midtrans.core_api_url'), '/') . '/charge', $payload)->json();
 
-        if (!in_array((string) ($data['status_code'] ?? ''), ['200', '201'], true)) {
-            throw new RuntimeException($data['validation_messages'][0] ?? $data['status_message'] ?? 'Gagal membuat tagihan Midtrans.');
+        $code = (string) ($data['status_code'] ?? '');
+        if (!in_array($code, ['200', '201'], true)) {
+            throw $this->rejection($code, $data['validation_messages'][0] ?? $data['status_message'] ?? null);
         }
 
         return $data;
@@ -34,7 +36,7 @@ class MidtransClient
         $response = $this->http()->post(config('midtrans.snap_api_url'), $payload);
 
         if (!$response->successful()) {
-            throw new RuntimeException($response->json('error_messages.0') ?? 'Gagal membuat transaksi Midtrans.');
+            throw $this->rejection((string) $response->status(), $response->json('error_messages.0'));
         }
 
         $data = $response->json();
@@ -101,6 +103,11 @@ class MidtransClient
 
     public function verifySignature(array $payload): bool
     {
+        // Dengan kunci kosong, siapa pun bisa menghitung sendiri signature yang cocok
+        if (!$this->isConfigured()) {
+            return false;
+        }
+
         $expected = hash(
             'sha512',
             ($payload['order_id'] ?? '') .
@@ -110,6 +117,14 @@ class MidtransClient
         );
 
         return hash_equals($expected, (string) ($payload['signature_key'] ?? ''));
+    }
+
+    /** Hanya penolakan (4xx) yang boleh dilihat donatur, kecuali soal kunci server (401). */
+    private function rejection(string $code, ?string $message): RuntimeException
+    {
+        return $message !== null && str_starts_with($code, '4') && $code !== '401'
+            ? new PaymentRejectedException($message)
+            : new RuntimeException("Midtrans gagal membuat tagihan (kode {$code}): {$message}");
     }
 
     private function ensureConfigured(): void

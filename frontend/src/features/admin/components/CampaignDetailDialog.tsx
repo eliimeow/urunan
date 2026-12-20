@@ -6,18 +6,12 @@ import { StatusBadge } from "@/components/common/StatusBadge";
 import { openCampaignDocument } from "@/features/campaigns/api";
 import { CampaignGallery } from "@/features/campaigns/components/CampaignGallery";
 import { CampaignOverviewSections, CampaignStorySections } from "@/features/campaigns/components/CampaignInfoSections";
+import { documentTypeLabel } from "@/features/campaigns/components/DocumentUploadForm";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
-import type { AdminCampaignDetail, CampaignDocument } from "@/types";
+import type { AdminCampaignDetail } from "@/types";
 import { getCampaignDetail } from "../api";
 import { DetailDialog, FileRow, Info, InfoGrid, Section, SuspensionAlert, TextBlock } from "@/components/common/DetailDialog";
-
-const DOCUMENT_TYPES: Record<CampaignDocument["type"], string> = {
-  medical: "Medis",
-  receipt: "Kuitansi",
-  supporting: "Pendukung",
-  other: "Lainnya",
-};
 
 interface CampaignDetailDialogProps {
   campaignId: number;
@@ -113,7 +107,7 @@ function CampaignBody({ campaign }: { campaign: AdminCampaignDetail }) {
             {documents.map((document) => (
               <FileRow
                 key={document.id}
-                label={`${document.title || "Tanpa judul"} (${DOCUMENT_TYPES[document.type]})`}
+                label={`${document.title || "Tanpa judul"} (${documentTypeLabel(document.type)})`}
                 onOpen={() => openCampaignDocument(document.id)}
               />
             ))}

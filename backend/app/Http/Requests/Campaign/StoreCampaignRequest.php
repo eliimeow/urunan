@@ -18,13 +18,13 @@ class StoreCampaignRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'category_id' => ['required', Rule::exists('categories', 'id')->where('is_active', true)],
+            'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where('is_active', true)],
             'title' => ['required', 'string', 'max:160'],
             'short_description' => ['required', 'string', 'max:300'],
-            'story' => ['required', 'string'],
+            'story' => ['required', 'string', 'max:20000'],
             'target_amount' => ['required', 'integer', 'min:10000'],
             'deadline_at' => ['required', 'date', 'after:today'],
-            'cover_image' => ['nullable', 'image', 'max:4096'],
+            'cover_image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'submit_for_review' => ['sometimes', 'boolean'],
         ];
     }

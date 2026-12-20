@@ -9,14 +9,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
 import { ApiError, getErrorMessage } from "@/lib/errors";
+import { ROLE_LABELS } from "@/lib/role";
 import type { AdminUser, UserInput } from "@/types";
 import { createUser, updateUser } from "../api";
-
-export const ROLE_LABELS: Record<AdminUser["role"], string> = {
-  donor: "Donatur",
-  student: "Mahasiswa",
-  admin: "Admin",
-};
 
 /** Tombol kirimnya di kaki dialog, di luar elemen form. */
 const FORM_ID = "user-form";

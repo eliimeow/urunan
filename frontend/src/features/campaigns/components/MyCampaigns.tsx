@@ -1,15 +1,21 @@
 import { Plus, X } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Alert } from "@/components/common/Alert";
 import { STEP_ART } from "@/components/common/illustrations";
 import { columnFrom, Reveal } from "@/components/common/Reveal";
+import { FormSkeleton } from "@/components/common/skeletons";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import type { Campaign, Category } from "@/types";
 import { historyStatus } from "../utils";
 import { CampaignCard } from "./CampaignCard";
-import { CreateCampaignForm } from "./CreateCampaignForm";
+
+// Form dan kalendernya baru diunduh saat mahasiswa membuat kampanye; donatur tidak pernah memerlukannya
+const CreateCampaignForm = dynamic(() => import("./CreateCampaignForm").then((module) => module.CreateCampaignForm), {
+  loading: () => <FormSkeleton />,
+});
 
 interface MyCampaignsProps {
   campaigns: Campaign[];

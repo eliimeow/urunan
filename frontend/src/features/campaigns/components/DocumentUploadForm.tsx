@@ -43,7 +43,8 @@ export function DocumentUploadForm({ campaignId, run, onSuccess }: CampaignActio
     >
       <SelectInput label="Jenis dokumen" options={DOCUMENT_TYPES} value={type} onChange={setType} />
       <Input
-        placeholder="Judul dokumen"
+        placeholder="Judul dokumen (opsional)"
+        maxLength={150}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
       />

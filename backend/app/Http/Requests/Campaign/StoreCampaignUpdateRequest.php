@@ -17,8 +17,8 @@ class StoreCampaignUpdateRequest extends FormRequest
     {
         return [
             'title' => ['required', 'string', 'max:160'],
-            'content' => ['required', 'string'],
-            'image' => ['nullable', 'image', 'max:4096'],
+            'content' => ['required', 'string', 'max:5000'],
+            'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ];
     }
 }

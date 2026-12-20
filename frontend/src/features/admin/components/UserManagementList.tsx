@@ -10,6 +10,7 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useFilterOptions } from "@/hooks/useFilterOptions";
 import { usePagedList } from "@/hooks/usePagedList";
 import { formatDateTime, formatRupiah } from "@/lib/format";
+import { ROLE_LABELS } from "@/lib/role";
 import { tagLabel } from "@/lib/suspension";
 import type { AdminUser } from "@/types";
 import { deleteUser, exportUsers, getUsers, suspendUser, unsuspendUser, type UserFilters } from "../api";
@@ -20,7 +21,7 @@ import { ExportButton } from "@/components/common/ExportButton";
 import { SearchInput } from "@/components/common/SearchInput";
 import { labelOptions } from "@/components/common/SelectInput";
 import { SuspendDialog } from "./SuspendDialog";
-import { ROLE_LABELS, UserFormDialog } from "./UserFormDialog";
+import { UserFormDialog } from "./UserFormDialog";
 
 const STATUS_OPTIONS = [
   { value: "active", label: "Aktif" },

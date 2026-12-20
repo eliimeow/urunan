@@ -233,6 +233,7 @@ CREATE TABLE donations (
   UNIQUE KEY donations_order_id_unique (order_id),
   KEY donations_campaign_status_paid_index (campaign_id, status, paid_at),
   KEY donations_status_created_index (status, created_at),
+  KEY donations_status_paid_index (status, paid_at, id),
   KEY donations_user_index (user_id),
 
   -- index untuk leaderboard (all-time & per periode)

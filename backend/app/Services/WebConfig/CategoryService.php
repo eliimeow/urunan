@@ -58,7 +58,8 @@ class CategoryService
 
     private function uniqueSlug(string $name): string
     {
-        $slug = Str::slug($name) ?: 'kategori';
+        // Dibatasi karena simbol bisa memanjang di slug ("@" menjadi "at"); kolomnya 100 karakter
+        $slug = Str::limit(Str::slug($name), 90, '') ?: 'kategori';
 
         return Category::where('slug', $slug)->exists() ? $slug . '-' . Str::lower(Str::random(5)) : $slug;
     }

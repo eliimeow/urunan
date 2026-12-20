@@ -9,6 +9,9 @@ export interface MessageResponse {
   message: string;
 }
 
+/** Salah password, dan pemeriksaan sesi AuthProvider: halaman publik tetap bisa dibuka walau sesinya habis. */
+const HANDLES_OWN_401 = ["/api/auth/login", "/api/auth/me"];
+
 const GET_TIMEOUT_MS = 20_000;
 const DOWNLOAD_TIMEOUT_MS = 120_000;
 
@@ -35,7 +38,7 @@ function connectionError(error: unknown): Error {
   return new Error(
     timedOut
       ? "Server terlalu lama merespons. Silakan coba lagi."
-      : "Tidak dapat terhubung ke server. Pastikan backend berjalan."
+      : "Tidak dapat terhubung ke server. Periksa koneksi internet Anda, lalu coba lagi."
   );
 }
 
@@ -62,7 +65,7 @@ async function request<T>(path: string, options: RequestInit = {}, tokenOverride
   });
 
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && token && !tokenOverride && !path.startsWith("/api/auth/login")) {
+  if (res.status === 401 && token && !tokenOverride && !HANDLES_OWN_401.includes(path)) {
     // Token login sudah tidak berlaku (kedaluwarsa atau dicabut): bersihkan dan minta masuk lagi
     endExpiredSession();
   }

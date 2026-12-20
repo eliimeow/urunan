@@ -109,6 +109,7 @@ export function CreateCampaignForm({ categories, onCreated }: CreateCampaignForm
             <Textarea
               required
               rows={4}
+              maxLength={20000}
               value={story}
               onChange={(e) => setStory(e.target.value)}
             />

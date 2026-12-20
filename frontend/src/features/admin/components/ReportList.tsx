@@ -54,7 +54,7 @@ function ReportRows({ perform, filters, empty }: { perform: PerformAction; filte
         renderItem={(report) => (
           <DataRow
             key={report.id}
-            title={`[${report.reason}] ${report.campaign?.title}`}
+            title={`[${reasonLabel(report.reason)}] ${report.campaign?.title}`}
             meta={report.detail || "-"}
             status={report.status}
             onOpen={() => setDetail(report)}

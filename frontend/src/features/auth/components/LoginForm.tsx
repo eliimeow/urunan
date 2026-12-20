@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { FormEvent, useState, type ReactNode } from "react";
+import { FormEvent, useEffect, useState, type ReactNode } from "react";
 import { Alert } from "@/components/common/Alert";
 import { Asterisk, Underlined } from "@/components/common/Decor";
 import { PasswordField, TextField } from "@/components/common/form";
@@ -46,7 +46,7 @@ const REDIRECT_ERRORS: Record<string, string> = {
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { loginWithToken } = useAuth();
+  const { user, loginWithToken } = useAuth();
 
   const [mode, setMode] = useState<Mode>("login");
   const [name, setName] = useState("");
@@ -61,6 +61,11 @@ export function LoginForm() {
 
   const copy = COPY[mode];
   const next = safeNext(searchParams.get("next"));
+
+  // Berlaku juga bagi yang ternyata masih masuk, misalnya setelah server sempat tidak bisa dihubungi
+  useEffect(() => {
+    if (user) router.replace(next);
+  }, [user, next, router]);
 
   function handleModeChange(nextMode: Mode) {
     setMode(nextMode);
@@ -84,7 +89,6 @@ export function LoginForm() {
         title: mode === "login" ? "Berhasil masuk" : "Akun berhasil dibuat",
         description: "Selamat datang di Urunan!",
       });
-      router.push(next);
     } catch (err) {
       // Akun disuspend: lanjut ke halaman yang menjelaskan alasannya dan menyediakan banding
       if (err instanceof ApiError && err.data.code === "account_suspended" && typeof err.data.appeal_token === "string") {
@@ -143,6 +147,7 @@ export function LoginForm() {
                       label="Nama Lengkap"
                       type="text"
                       required
+                      maxLength={120}
                       value={name}
                       onChange={setName}
                       placeholder="Contoh: Siti Aminah"
@@ -150,6 +155,7 @@ export function LoginForm() {
                     <TextField
                       label="No. HP / WhatsApp (opsional)"
                       type="tel"
+                      maxLength={20}
                       value={phone}
                       onChange={setPhone}
                       placeholder="0812xxxxxxxx"
@@ -160,6 +166,7 @@ export function LoginForm() {
                   label="Email"
                   type="email"
                   required
+                  maxLength={190}
                   value={email}
                   onChange={setEmail}
                   placeholder="nama@email.com"
@@ -168,6 +175,7 @@ export function LoginForm() {
                   label="Password"
                   required
                   minLength={8}
+                  maxLength={mode === "register" ? 100 : undefined}
                   value={password}
                   onChange={setPassword}
                   placeholder="Minimal 8 karakter"

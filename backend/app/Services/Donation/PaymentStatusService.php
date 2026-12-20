@@ -17,7 +17,7 @@ class PaymentStatusService
     {
     }
 
-    /** Proses webhook. Semua notifikasi dicatat, termasuk yang ditolak. */
+    /** Proses webhook. Semua notifikasi dicatat, termasuk yang signature-nya salah. */
     public function handleNotification(array $payload): void
     {
         $orderId = (string) ($payload['order_id'] ?? '');
@@ -26,8 +26,8 @@ class PaymentStatusService
         $notification = MidtransNotification::create([
             'order_id' => $orderId ?: 'UNKNOWN',
             'transaction_status' => $payload['transaction_status'] ?? null,
-            'status_code' => isset($payload['status_code']) ? (string) $payload['status_code'] : null,
-            'gross_amount' => isset($payload['gross_amount']) ? (string) $payload['gross_amount'] : null,
+            'status_code' => $payload['status_code'] ?? null,
+            'gross_amount' => $payload['gross_amount'] ?? null,
             'signature_valid' => $signatureValid,
             'payload' => $payload,
             'created_at' => now(),

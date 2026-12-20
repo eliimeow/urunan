@@ -39,6 +39,7 @@ export function CampaignUpdateForm({ campaignId, run, onSuccess }: CampaignActio
       <Textarea
         required
         rows={2}
+        maxLength={5000}
         placeholder="Tulis perkembangan kondisi..."
         value={content}
         onChange={(e) => setContent(e.target.value)}

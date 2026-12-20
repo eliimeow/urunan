@@ -15,6 +15,7 @@ export function CampaignCover({ campaign, className }: { campaign: Campaign; cla
         <img
           src={url}
           alt={campaign.title}
+          loading="lazy"
           className="h-full w-full object-cover transition-transform duration-400 group-hover:scale-105 motion-reduce:transition-none"
         />
       ) : (

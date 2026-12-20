@@ -38,7 +38,7 @@ class UserController extends Controller
         ]);
 
         return [
-            $this->filter($request, 'q'),
+            $this->searchFilter($request),
             $this->filter($request, 'role'),
             $this->filter($request, 'status'),
             $this->filter($request, 'tier'),

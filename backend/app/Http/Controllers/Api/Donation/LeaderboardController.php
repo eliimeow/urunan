@@ -15,7 +15,7 @@ class LeaderboardController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        if ($request->string('period', 'all')->toString() === 'month') {
+        if ($this->filter($request, 'period') === 'month') {
             return response()->json(['period' => 'month', 'leaderboard' => $this->leaderboard->currentMonth()]);
         }
 

@@ -12,8 +12,8 @@ return [
 
     'guard' => ['web'],
 
-    // Token tidak kedaluwarsa otomatis (null)
-    'expiration' => null,
+    // Dalam menit. Setelah 30 hari pengguna masuk lagi, agar token yang bocor tidak berlaku selamanya
+    'expiration' => 60 * 24 * 30,
 
     'middleware' => [
         'verify_csrf_token' => App\Http\Middleware\VerifyCsrfToken::class,

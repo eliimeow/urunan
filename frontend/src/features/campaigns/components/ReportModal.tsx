@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { useAuth } from "@/features/auth/AuthProvider";
 import { getErrorMessage } from "@/lib/errors";
 import { REPORT_REASONS } from "@/lib/report";
 import type { ReportItem } from "@/types";
@@ -25,6 +26,7 @@ interface ReportModalProps {
 
 /** Tetap terpasang saat tertutup agar isi laporan tidak hilang. */
 export function ReportModal({ campaignId, open, onClose }: ReportModalProps) {
+  const { user } = useAuth();
   const [reason, setReason] = useState<ReportItem["reason"]>("fraud");
   const [detail, setDetail] = useState("");
   const [sending, setSending] = useState(false);
@@ -92,6 +94,7 @@ export function ReportModal({ campaignId, open, onClose }: ReportModalProps) {
                 placeholder="Bagian mana yang janggal? Sertakan bukti atau tautan bila ada."
               />
             </Field>
+            {user && <p className="text-xs">Nama dan email akun Anda ikut dikirim, dan hanya dilihat admin.</p>}
           </div>
         </Section>
       </form>

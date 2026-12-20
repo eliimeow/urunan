@@ -3,9 +3,8 @@ import { TierBadge } from "@/components/common/TierBadge";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/format";
+import { ROLE_LABELS } from "@/lib/role";
 import type { Tier, User } from "@/types";
-
-const ROLE_LABELS: Record<User["role"], string> = { donor: "Donatur", student: "Mahasiswa", admin: "Admin" };
 
 interface MemberCardProps {
   user: User;

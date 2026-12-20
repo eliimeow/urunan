@@ -23,6 +23,7 @@ import { MyImpact } from "@/features/donations/components/MyImpact";
 import { MyTierBadge } from "@/features/donations/components/MyTierBadge";
 import { ThankYouCardCollection } from "@/features/donations/components/ThankYouCardCollection";
 import { StudentVerificationForm } from "@/features/students/components/StudentVerificationForm";
+import { ROLE_LABELS } from "@/lib/role";
 
 export default function DashboardPage() {
   return (
@@ -63,7 +64,7 @@ function Dashboard() {
       art={<StudyDesk />}
       description={
         <div className="flex flex-wrap items-center gap-2">
-          Peran: <Badge className="bg-warning uppercase">{user.role}</Badge>
+          Peran: <Badge className="bg-warning uppercase">{ROLE_LABELS[user.role]}</Badge>
           <MyTierBadge />
         </div>
       }

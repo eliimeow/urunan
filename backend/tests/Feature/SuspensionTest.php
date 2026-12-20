@@ -104,10 +104,12 @@ class SuspensionTest extends TestCase
         $google->shouldReceive('getEmail')->andReturn($user->email);
         $google->shouldReceive('getName')->andReturn('X');
         $google->shouldReceive('getAvatar')->andReturn(null);
+        $google->shouldReceive('getRaw')->andReturn(['email_verified' => true]);
         Socialite::shouldReceive('driver->stateless->user')->andReturn($google);
 
-        $location = $this->get('/api/auth/google/callback')->assertRedirect()->headers->get('Location');
-        $this->assertStringContainsString('/auth/callback?suspended=1&token=', $location);
+        $location = $this->withUnencryptedCookie('google_login_state', 'abc')->get('/api/auth/google/callback?state=abc')
+            ->assertRedirect()->headers->get('Location');
+        $this->assertStringContainsString('/auth/callback#suspended=1&token=', $location);
     }
 
     public function test_user_can_submit_and_withdraw_appeal(): void

@@ -14,10 +14,12 @@ class Controller extends BaseController
 {
     use AuthorizesRequests, DispatchesJobs, ValidatesRequests;
 
-    /** Nilai filter opsional dari query string; null bila kosong. */
+    /** Nilai filter opsional dari query string; null bila kosong atau bukan teks (`?category[]=`). */
     protected function filter(Request $request, string $key): ?string
     {
-        return $request->filled($key) ? $request->string($key)->toString() : null;
+        $value = $request->input($key);
+
+        return is_string($value) && trim($value) !== '' ? $value : null;
     }
 
     /** Kata kunci pencarian dari `?q=`; null bila kosong. */

@@ -11,7 +11,7 @@ import { reactToCampaign, recordCampaignView } from "./api";
 export function useCampaignEngagement(campaign: Campaign, initial: CampaignEngagement) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const [engagement, setEngagement] = useState(initial);
   const [views, setViews] = useState(campaign.views_count);
   const [reacting, setReacting] = useState(false);
@@ -52,7 +52,7 @@ export function useCampaignEngagement(campaign: Campaign, initial: CampaignEngag
         await navigator.share({ title: campaign.title, text: campaign.short_description, url });
       } else {
         await navigator.clipboard.writeText(url);
-        toast.add({ type: "success", title: "Tautan disalin", description: "Siap dibagikan ke temanmu." });
+        toast.add({ type: "success", title: "Tautan disalin", description: "Siap dibagikan ke teman Anda." });
       }
     } catch (err) {
       // Pengguna menutup dialog bagikan
@@ -61,5 +61,8 @@ export function useCampaignEngagement(campaign: Campaign, initial: CampaignEngag
     }
   }
 
-  return { engagement, views, reacting, react, share };
+  // Selama sesi dimuat, pengguna yang sudah masuk belum bisa dibedakan dari tamu
+  const canReact = !loading && !reacting;
+
+  return { engagement, views, canReact, react, share };
 }

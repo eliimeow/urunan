@@ -3,6 +3,7 @@
 namespace App\Services\Donation;
 
 use App\Exceptions\ApiException;
+use App\Exceptions\PaymentRejectedException;
 use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\User;
@@ -12,7 +13,6 @@ use App\Services\Support\CsvExporter;
 use App\Services\Support\TextSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -23,6 +23,7 @@ class DonationService
 {
     private const PER_PAGE = 15;
     private const PAYMENT_EXPIRY_HOURS = 24;
+    private const GATEWAY_DOWN = 'Layanan pembayaran sedang tidak bisa dihubungi. Silakan coba lagi nanti.';
 
     /** Kolom kampanye yang ikut dikirim; status dan tenggatnya menentukan boleh tidaknya donasi lagi. */
     private const CAMPAIGN = 'campaign:id,title,slug,cover_image,status,deadline_at';
@@ -78,9 +79,8 @@ class DonationService
             $donation->update(['status' => Donation::STATUS_FAILED]);
 
             report($e);
-            $message = $e instanceof ConnectionException
-                ? 'Layanan pembayaran sedang tidak bisa dihubungi. Silakan coba lagi nanti.'
-                : $e->getMessage();
+            // Pesan lain bisa memuat detail internal, misalnya SQL atau nama konfigurasi
+            $message = $e instanceof PaymentRejectedException ? $e->getMessage() : self::GATEWAY_DOWN;
 
             throw new ApiException($message, 502, ['order_id' => $donation->order_id]);
         }
@@ -110,7 +110,7 @@ class DonationService
             $result = $this->midtrans->cancelTransaction($donation->order_id);
         } catch (HttpClientException $e) {
             report($e);
-            throw new ApiException('Layanan pembayaran sedang tidak bisa dihubungi. Silakan coba lagi nanti.', 502);
+            throw new ApiException(self::GATEWAY_DOWN, 502);
         }
 
         $code = (string) ($result['status_code'] ?? '');

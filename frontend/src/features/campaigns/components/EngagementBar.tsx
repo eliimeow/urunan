@@ -10,7 +10,7 @@ interface EngagementBarProps {
 }
 
 export function EngagementBar({ campaign, initial }: EngagementBarProps) {
-  const { engagement, views, reacting, react, share } = useCampaignEngagement(campaign, initial);
+  const { engagement, views, canReact, react, share } = useCampaignEngagement(campaign, initial);
   const liked = engagement.my_reaction === "like";
   const disliked = engagement.my_reaction === "dislike";
 
@@ -24,7 +24,7 @@ export function EngagementBar({ campaign, initial }: EngagementBarProps) {
         size="sm"
         aria-label={`Suka (${engagement.likes_count})`}
         aria-pressed={liked}
-        disabled={reacting}
+        disabled={!canReact}
         onClick={() => react("like")}
         className={liked ? "bg-main" : "bg-secondary-background"}
       >
@@ -35,7 +35,7 @@ export function EngagementBar({ campaign, initial }: EngagementBarProps) {
         size="sm"
         aria-label={`Tidak suka (${engagement.dislikes_count})`}
         aria-pressed={disliked}
-        disabled={reacting}
+        disabled={!canReact}
         onClick={() => react("dislike")}
         className={disliked ? "bg-danger" : "bg-secondary-background"}
       >

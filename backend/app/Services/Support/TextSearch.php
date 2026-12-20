@@ -5,15 +5,16 @@ namespace App\Services\Support;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
-/** Pencarian teks untuk daftar di panel admin dan riwayat pengguna. */
+/** Pencarian teks untuk daftar kampanye, panel admin, dan riwayat pengguna. */
 class TextSearch
 {
     /**
      * Cocokkan sebagian teks tanpa membedakan huruf besar, atau nomor ("4" maupun "#4") pada `$idColumn`.
      *
      * @param  string[]  $columns  Kolom sendiri ("title") atau milik relasi ("user.name")
+     * @param  string|null  $idColumn  Null bila nomornya tidak perlu ikut dicari
      */
-    public static function apply(Builder $query, string $search, array $columns, string $idColumn = 'id'): Builder
+    public static function apply(Builder $query, string $search, array $columns, ?string $idColumn = 'id'): Builder
     {
         $like = '%' . preg_replace('/[!%_]/', '!$0', mb_strtolower($search)) . '%';
         // Bukan backslash: SQLite tidak punya escape bawaan, dan PDO PostgreSQL salah membaca '\'
@@ -28,7 +29,7 @@ class TextSearch
                 }
             }
             // Maksimal 18 digit agar tidak melampaui bigint
-            if (preg_match('/^#?(\d{1,18})$/', $search, $number)) {
+            if ($idColumn !== null && preg_match('/^#?(\d{1,18})$/', $search, $number)) {
                 $q->orWhere($q->qualifyColumn($idColumn), (int) $number[1]);
             }
         });

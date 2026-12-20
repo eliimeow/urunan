@@ -157,6 +157,33 @@ class DonationTest extends TestCase
         $response->assertExactJson(['message' => 'Ditolak Midtrans', 'order_id' => $donation->order_id]);
     }
 
+    /** @dataProvider internalFailureProvider */
+    public function test_donate_hides_internal_errors(array $config, int $status, array $body): void
+    {
+        config($config);
+        Http::fake(['*' => Http::response($body, $status)]);
+        $campaign = $this->makeCampaign($this->verifiedStudent());
+
+        foreach (['bca', 'dana'] as $method) {
+            $this->actingAsRole('donor');
+            $this->postJson("/api/campaigns/{$campaign->id}/donate", ['amount' => 25000, 'payment_method' => $method])
+                ->assertStatus(502)
+                ->assertJsonPath('message', 'Layanan pembayaran sedang tidak bisa dihubungi. Silakan coba lagi nanti.');
+        }
+        $this->assertSame(2, Donation::where('status', 'failed')->count());
+    }
+
+    public function internalFailureProvider(): array
+    {
+        $message = 'Access denied, please check client or server key';
+
+        return [
+            'kunci belum diisi' => [['midtrans.server_key' => ''], 200, []],
+            'kunci salah' => [[], 401, ['status_code' => '401', 'status_message' => $message, 'error_messages' => [$message]]],
+            'Midtrans error' => [[], 500, []],
+        ];
+    }
+
     public function test_donate_guards(): void
     {
         $owner = $this->verifiedStudent();
@@ -486,6 +513,26 @@ class DonationTest extends TestCase
         $this->assertSame(3, MidtransNotification::count());
         $this->assertDatabaseHas('midtrans_notifications', ['order_id' => 'UNKNOWN', 'signature_valid' => false]);
         $this->assertSame(0, MidtransNotification::whereNotNull('processed_at')->count());
+    }
+
+    public function test_webhook_is_never_trusted_without_server_key(): void
+    {
+        config(['midtrans.server_key' => '']);
+        $donation = $this->makeDonation($this->makeCampaign($this->verifiedStudent()), $this->makeUser());
+
+        $this->notify($donation->order_id, 'settlement', ['signature_key' => hash('sha512', "{$donation->order_id}20050000.00")])
+            ->assertStatus(400);
+        $this->assertSame('pending', $donation->fresh()->status);
+    }
+
+    public function test_webhook_rejects_malformed_payload_before_recording_it(): void
+    {
+        foreach (['order_id' => ['x'], 'transaction_status' => str_repeat('x', 31), 'gross_amount' => ['1']] as $field => $value) {
+            $this->notify('URN-1', 'settlement', [$field => $value])->assertStatus(422)->assertJsonValidationErrors($field);
+        }
+        $this->notify(str_repeat('x', 65), 'settlement')->assertStatus(422);
+
+        $this->assertSame(0, MidtransNotification::count());
     }
 
     public function test_late_notifications_do_not_count_donation_twice(): void

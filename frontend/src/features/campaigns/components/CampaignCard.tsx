@@ -29,7 +29,7 @@ export function CampaignCard({ campaign, manageHref, badge }: CampaignCardProps)
       target={manageHref ? "_blank" : undefined}
       aria-label={manageHref ? `Kelola ${campaign.title} (membuka tab baru)` : undefined}
       data-cursor-outline="content"
-      className="group rounded-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+      className="group min-w-0 rounded-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
     >
       <Card className="h-full gap-0 overflow-hidden py-0 transition-all group-hover:translate-x-boxShadowX group-hover:translate-y-boxShadowY group-hover:shadow-none">
         <div className="relative">
@@ -43,7 +43,7 @@ export function CampaignCard({ campaign, manageHref, badge }: CampaignCardProps)
 
         <div className="flex flex-1 flex-col p-4">
           <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
-            <span>{campaign.user?.name}</span>
+            <span className="min-w-0">{campaign.user?.name}</span>
             {campaign.user?.student_profile?.verification_status === "approved" && (
               <Hint label="KTM dan identitas sudah diperiksa admin">
                 <span>

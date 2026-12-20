@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api\Donation;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Donation\MidtransNotificationRequest;
 use App\Services\Donation\PaymentStatusService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 class MidtransWebhookController extends Controller
 {
@@ -13,7 +13,7 @@ class MidtransWebhookController extends Controller
     {
     }
 
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(MidtransNotificationRequest $request): JsonResponse
     {
         $this->payments->handleNotification($request->all());
 

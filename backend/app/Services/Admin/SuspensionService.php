@@ -17,9 +17,9 @@ class SuspensionService
 
     public function suspend(User $admin, User $user, string $tag, string $reason, bool $permanent): UserSuspension
     {
-        $this->guard->assertCanRemoveAdminPower($admin, $user, 'men-suspend');
-
         return DB::transaction(function () use ($admin, $user, $tag, $reason, $permanent) {
+            $this->guard->assertCanRemoveAdminPower($admin, $user, 'men-suspend');
+
             $locked = User::lockForUpdate()->findOrFail($user->id);
             if (!$locked->is_active) {
                 throw new ApiException('Pengguna ini sudah disuspend.', 409);

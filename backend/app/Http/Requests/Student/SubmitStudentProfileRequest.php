@@ -30,8 +30,8 @@ class SubmitStudentProfileRequest extends FormRequest
             'bank_name' => ['required', 'string', 'max:60'],
             'account_number' => ['required', 'string', 'max:60'],
             'account_holder' => ['required', 'string', 'max:120'],
-            'ktm' => [$fileRequirement, 'image', 'max:4096'],
-            'selfie' => [$fileRequirement, 'image', 'max:4096'],
+            'ktm' => [$fileRequirement, 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'selfie' => [$fileRequirement, 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ];
     }
 
@@ -43,7 +43,7 @@ class SubmitStudentProfileRequest extends FormRequest
             'university.unique' => 'NIM ini sudah terdaftar di universitas tersebut.',
             'entry_year.*' => 'Tahun Masuk tidak valid.',
             'campus_email.email' => 'Format Email Kampus tidak valid.',
-            'image' => ':attribute harus berupa gambar JPG atau PNG.',
+            'mimes' => ':attribute harus berupa gambar JPG, PNG, atau WebP.',
             'ktm.max' => ':attribute maksimal 4 MB.',
             'selfie.max' => ':attribute maksimal 4 MB.',
             'uploaded' => ':attribute gagal diunggah. Ukurannya mungkin terlalu besar.',

@@ -37,9 +37,10 @@ export function UpdateList({ campaignId, updates, run, onSuccess }: UpdateListPr
 
   async function save(input: { title: string; content: string }) {
     if (!editing) return;
-    const saved = await run(() => editCampaignUpdate(campaignId, editing.id, input), "Gagal menyimpan catatan.");
+    // Bila gagal, dialog tetap terbuka agar isiannya tidak hilang
+    if (!(await run(() => editCampaignUpdate(campaignId, editing.id, input), "Gagal menyimpan catatan."))) return;
     setEditing(null);
-    if (saved) await onSuccess();
+    await onSuccess();
   }
 
   if (updates.length === 0) return <p className="text-sm">Belum ada catatan yang dipublikasikan.</p>;
@@ -103,6 +104,7 @@ function EditDialog({ update, onSave, onClose }: EditDialogProps) {
     e.preventDefault();
     setSaving(true);
     await onSave({ title, content });
+    setSaving(false);
   }
 
   return (
@@ -115,7 +117,7 @@ function EditDialog({ update, onSave, onClose }: EditDialogProps) {
         <form onSubmit={handleSubmit} className="space-y-4">
           <TextField label="Judul" required maxLength={160} value={title} onChange={setTitle} />
           <Field label="Isi">
-            <Textarea required rows={6} value={content} onChange={(e) => setContent(e.target.value)} />
+            <Textarea required rows={6} maxLength={5000} value={content} onChange={(e) => setContent(e.target.value)} />
           </Field>
           <DialogFooter>
             <Button type="button" variant="neutral" disabled={saving} onClick={onClose}>

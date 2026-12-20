@@ -19,9 +19,9 @@ export function FundraiserHeader({ fundraiser }: { fundraiser: Fundraiser }) {
       <CardContent>
         <div className="flex flex-wrap items-center gap-5">
           <UserAvatar name={fundraiser.name} src={fundraiser.avatar} className="size-20" />
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="text-2xl md:text-3xl">{fundraiser.name}</h1>
+              <h1 className="min-w-0 text-2xl md:text-3xl">{fundraiser.name}</h1>
               {fundraiser.tier && <TierBadge tier={fundraiser.tier} />}
             </div>
             {student && (

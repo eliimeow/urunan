@@ -19,7 +19,7 @@ function validate(input: PasswordInput, hasPassword: boolean): Errors {
   return errors;
 }
 
-/** Akun yang dibuat lewat Google belum punya password, jadi tidak dimintai password saat ini. */
+/** Akun yang hanya masuk lewat Google belum punya password, jadi tidak dimintai password saat ini. */
 export function PasswordForm({ user }: { user: User }) {
   const { updateUser } = useAuth();
   const [input, setInput] = useState(EMPTY);
@@ -69,7 +69,7 @@ export function PasswordForm({ user }: { user: User }) {
         <p className="mt-1 text-sm">
           {user.has_password
             ? "Setelah password diganti, perangkat lain yang masih masuk akan dikeluarkan."
-            : "Akun Anda dibuat lewat Google. Buat password agar bisa masuk dengan email juga."}
+            : "Akun Anda masuk lewat Google dan belum punya password. Buat password agar bisa masuk dengan email juga."}
         </p>
       </div>
       {/* Memberi tahu pengelola password akun mana yang diperbarui */}

@@ -10,7 +10,7 @@ class StoreReportRequest extends FormRequest
     {
         return [
             'reporter_name' => ['nullable', 'string', 'max:120'],
-            'reporter_email' => ['nullable', 'email', 'max:190'],
+            'reporter_email' => ['bail', 'nullable', 'string', 'max:190', 'email'],
             'reason' => ['required', 'in:fraud,false_info,inappropriate,duplicate,other'],
             'detail' => ['nullable', 'string', 'max:2000'],
         ];

@@ -43,8 +43,6 @@ class CampaignService
     /** Daftar kampanye publik dengan filter kategori, pencarian, dan unggulan. */
     public function browse(?string $categorySlug, ?string $search, bool $featuredOnly): LengthAwarePaginator
     {
-        $search = trim((string) $search);
-
         return Campaign::with([
             'category:id,name,slug,icon',
             'user:id,name,avatar',
@@ -53,12 +51,7 @@ class CampaignService
             ->whereIn('status', Campaign::PUBLIC_STATUSES)
             ->when($categorySlug !== null, fn ($query) => $query
                 ->whereHas('category', fn ($category) => $category->where('slug', $categorySlug)))
-            ->when($search !== '', function ($query) use ($search) {
-                $needle = '%' . mb_strtolower($search) . '%';
-                $query->where(fn ($match) => $match
-                    ->whereRaw('LOWER(title) LIKE ?', [$needle])
-                    ->orWhereRaw('LOWER(short_description) LIKE ?', [$needle]));
-            })
+            ->when($search !== null, fn ($query) => TextSearch::apply($query, $search, ['title', 'short_description'], null))
             ->when($featuredOnly, fn ($query) => $query->where('is_featured', true))
             ->orderByDesc('is_featured')
             ->orderByDesc('published_at')
@@ -242,9 +235,10 @@ class CampaignService
         return CampaignDocument::create([
             'campaign_id' => $campaign->id,
             'type' => $type,
-            'title' => $title ?? $file->getClientOriginalName(),
+            // Nama berkas dari perangkat pengguna bisa lebih panjang dari kolomnya, atau bukan UTF-8
+            'title' => $title ?? mb_substr(mb_scrub($file->getClientOriginalName()), 0, 150),
             'file_path' => $this->files->storePrivate($file, "campaign-documents/{$campaign->id}"),
-            'mime_type' => $file->getClientMimeType(),
+            'mime_type' => $file->getMimeType(),
             'file_size' => $file->getSize(),
         ]);
     }
@@ -298,6 +292,7 @@ class CampaignService
 
     private function generateSlug(string $title): string
     {
-        return Str::slug($title) . '-' . Str::lower(Str::random(5));
+        // Simbol dan huruf non-Latin bisa memanjang di slug ("@" menjadi "at"); kolomnya 190 karakter
+        return Str::limit(Str::slug($title), 180, '') . '-' . Str::lower(Str::random(5));
     }
 }

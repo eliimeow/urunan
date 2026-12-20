@@ -142,6 +142,8 @@ class AppealService
     public function review(User $admin, SuspensionAppeal $appeal, string $action, ?string $response): SuspensionAppeal
     {
         return DB::transaction(function () use ($admin, $appeal, $action, $response) {
+            // Urutan kunci selalu pengguna lalu banding, sama dengan lift(), agar tidak deadlock
+            User::whereKey($appeal->user_id)->lockForUpdate()->first();
             $locked = SuspensionAppeal::lockForUpdate()->findOrFail($appeal->id);
             if ($locked->status !== SuspensionAppeal::STATUS_PENDING) {
                 throw new ApiException('Banding ini sudah diproses.', 409);

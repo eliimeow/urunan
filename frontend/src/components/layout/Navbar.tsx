@@ -11,6 +11,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { ROLE_LABELS } from "@/lib/role";
 
 export function Navbar() {
   const { user, loading, logout } = useAuth();
@@ -51,9 +52,7 @@ export function Navbar() {
             <Link href="/profile" aria-label={`Profil ${user.name}`} className="flex items-center gap-2 text-sm">
               <UserAvatar name={user.name} src={user.avatar} size="sm" />
               <span className="hidden max-w-30 truncate font-heading lg:inline">{user.name}</span>
-              <Badge className="hidden uppercase lg:inline-flex">
-                {user.role === "student" ? "Mahasiswa" : user.role}
-              </Badge>
+              <Badge className="hidden uppercase lg:inline-flex">{ROLE_LABELS[user.role]}</Badge>
             </Link>
             <Hint label="Keluar dari akun ini" side="bottom">
               <Button variant="neutral" size="sm" onClick={handleLogout}>

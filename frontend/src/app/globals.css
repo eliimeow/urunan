@@ -115,6 +115,8 @@
     font-family: var(--base-font-family);
     /* Spasi bawaan Plus Jakarta Sans terlalu rapat di ukuran kecil */
     word-spacing: 0.08em;
+    /* Teks pengguna yang panjang tanpa spasi turun baris, bukan keluar dari kotaknya */
+    overflow-wrap: break-word;
   }
 
   h1,

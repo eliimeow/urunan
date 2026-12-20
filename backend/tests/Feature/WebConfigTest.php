@@ -156,6 +156,9 @@ class WebConfigTest extends TestCase
         $this->postJson(self::URL . '/categories', $input)->assertJsonValidationErrors('name');
         $this->postJson(self::URL . '/categories', ['name' => 'Lain', 'icon' => 'tidak-ada'] + $input)->assertJsonValidationErrors('icon');
 
+        $this->postJson(self::URL . '/categories', ['name' => str_repeat('@', 80)] + $input)->assertCreated();
+        $this->assertLessThanOrEqual(100, strlen(Category::latest('id')->value('slug')));
+
         $category = Category::where('slug', 'alat-kuliah')->firstOrFail();
         $this->putJson(self::URL . "/categories/{$category->id}", ['name' => 'Perangkat', 'is_active' => false] + $input)->assertOk();
         $this->assertSame('alat-kuliah', $category->refresh()->slug);
@@ -164,7 +167,7 @@ class WebConfigTest extends TestCase
         $this->deleteJson(self::URL . "/categories/{$used->id}")->assertStatus(409);
         $this->deleteJson(self::URL . "/categories/{$category->id}")->assertOk();
         $this->assertSame(
-            ['category.created', 'category.updated', 'category.deleted'],
+            ['category.created', 'category.created', 'category.updated', 'category.deleted'],
             AuditLog::orderBy('id')->pluck('action')->all()
         );
     }

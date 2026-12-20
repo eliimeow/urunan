@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { ApiError } from "@/lib/errors";
 import { getStoredToken, setStoredToken } from "@/lib/token-storage";
 import type { User } from "@/types";
 import * as authApi from "./api";
@@ -9,7 +10,9 @@ interface AuthContextValue {
   user: User | null;
   token: string | null;
   loading: boolean;
+  /** Melempar error bila data penggunanya gagal dimuat. */
   loginWithToken: (token: string) => Promise<void>;
+  /** Memuat ulang data pengguna; data lama tetap dipakai bila gagal. */
   refreshUser: () => Promise<void>;
   /** Mengganti data pengguna di sesi tanpa memuat ulang dari server. */
   updateUser: (user: User) => void;
@@ -23,26 +26,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const refreshUser = useCallback(async () => {
-    const activeToken = getStoredToken();
-    if (!activeToken) {
-      setUser(null);
-      setToken(null);
-      setLoading(false);
-      return;
-    }
+  const clearSession = useCallback(() => {
+    setStoredToken(null);
+    setUser(null);
+    setToken(null);
+  }, []);
 
+  const loadUser = useCallback(async () => {
+    const storedToken = getStoredToken();
     try {
-      setUser(await authApi.getCurrentUser());
-      setToken(activeToken);
-    } catch {
-      setStoredToken(null);
-      setUser(null);
-      setToken(null);
+      setUser(storedToken ? await authApi.getCurrentUser() : null);
+      setToken(storedToken);
+    } catch (error) {
+      // Gangguan sesaat, misalnya server sedang dinyalakan ulang, tidak boleh mengeluarkan pengguna
+      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) clearSession();
+      throw error;
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [clearSession]);
+
+  const refreshUser = useCallback(() => loadUser().catch(() => {}), [loadUser]);
 
   useEffect(() => {
     refreshUser();
@@ -51,11 +55,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const loginWithToken = useCallback(
     async (newToken: string) => {
       setStoredToken(newToken);
-      setToken(newToken);
       setLoading(true);
-      await refreshUser();
+      await loadUser();
     },
-    [refreshUser]
+    [loadUser]
   );
 
   const logout = useCallback(async () => {
@@ -66,11 +69,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore logout error
     } finally {
-      setStoredToken(null);
-      setUser(null);
-      setToken(null);
+      clearSession();
     }
-  }, [token]);
+  }, [token, clearSession]);
 
   return (
     <AuthContext.Provider value={{ user, token, loading, loginWithToken, refreshUser, updateUser: setUser, logout }}>

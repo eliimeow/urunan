@@ -1,4 +1,5 @@
 import { HandCoins, Receipt, Users, Wallet } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { Alert } from "@/components/common/Alert";
 import { LoadingState } from "@/components/common/Loading";
@@ -18,7 +19,11 @@ import { cn } from "@/lib/utils";
 import type { CampaignStats, ManagedCampaign, TopDonor } from "@/types";
 import { getCampaignStats, type StatsRange } from "../../api";
 import { fundingPercent } from "../../utils";
-import { DonationCharts } from "./DonationCharts";
+
+// Library grafiknya besar, jadi diunduh terpisah agar tidak menahan bagian halaman yang lain
+const DonationCharts = dynamic(() => import("./DonationCharts").then((module) => module.DonationCharts), {
+  loading: () => <LoadingState label="Memuat grafik..." />,
+});
 
 const RANGES: { value: StatsRange; label: string }[] = [
   { value: 7, label: "7 hari terakhir" },

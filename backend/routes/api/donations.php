@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/leaderboard', [LeaderboardController::class, 'index']);
 Route::get('/tiers', [TierController::class, 'index']);
 
-// Dipanggil oleh Midtrans; keasliannya diperiksa lewat signature SHA-512
-Route::post('/midtrans/webhook', MidtransWebhookController::class);
+// Dipanggil oleh Midtrans; keasliannya diperiksa lewat signature SHA-512. Dibatasi karena setiap panggilan dicatat
+Route::post('/midtrans/webhook', MidtransWebhookController::class)->middleware('throttle:120,1,midtrans');
 
 // Donasi wajib login
 Route::middleware('auth:sanctum')->group(function () {
