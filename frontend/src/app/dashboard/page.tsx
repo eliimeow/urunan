@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { CampaignGridSkeleton, FormSkeleton, PanelSkeleton } from "@/components/common/skeletons";
 import { Alert } from "@/components/common/Alert";
-import { FriendsLifting } from "@/components/common/illustrations";
+import { StudyDesk } from "@/components/common/illustrations";
 import { PanelCard } from "@/components/common/PanelCard";
 import { PanelLayout } from "@/components/layout/PanelLayout";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +20,7 @@ import { MyDisbursementHistory } from "@/features/disbursements/components/MyDis
 import { DonationHistory } from "@/features/donations/components/DonationHistory";
 import { MyImpact } from "@/features/donations/components/MyImpact";
 import { MyTierBadge } from "@/features/donations/components/MyTierBadge";
+import { ThankYouCardCollection } from "@/features/donations/components/ThankYouCardCollection";
 import { StudentVerificationForm } from "@/features/students/components/StudentVerificationForm";
 
 export default function DashboardPage() {
@@ -58,7 +59,7 @@ function Dashboard() {
       value={tab}
       onChange={(value) => router.push(dashboardHref(value))}
       title={`Halo, ${user.name}`}
-      art={<FriendsLifting />}
+      art={<StudyDesk />}
       description={
         <div className="flex flex-wrap items-center gap-2">
           Peran: <Badge className="bg-warning uppercase">{user.role}</Badge>
@@ -79,6 +80,7 @@ function Dashboard() {
         <MyImpact name={user.name} />
         <DonationHistory />
       </div>
+      {tab === "cards" && <ThankYouCardCollection />}
       <div hidden={tab !== "kyc"}>
         {failed ? null : loading ? (
           <div className="mt-6">

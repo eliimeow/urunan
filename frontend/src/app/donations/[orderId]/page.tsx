@@ -8,11 +8,12 @@ import { Reveal } from "@/components/common/Reveal";
 import { DonationStatusSkeleton } from "@/components/common/skeletons";
 import { useRequireAuth } from "@/features/auth/useRequireAuth";
 import { DonationStatusCard } from "@/features/donations/components/DonationStatusCard";
+import { ThankYouCardSection } from "@/features/donations/components/ThankYouCardSection";
 import { useDonationStatus } from "@/features/donations/useDonationStatus";
 
 function DonationStatusContent() {
   const { orderId } = useParams<{ orderId: string }>();
-  useRequireAuth();
+  const { user } = useRequireAuth();
   const searchParams = useSearchParams();
   const { donation, loading, error, refresh } = useDonationStatus(
     orderId,
@@ -44,6 +45,8 @@ function DonationStatusContent() {
           </Alert>
         </div>
       )}
+      {/* Statusnya dari backend, bukan dari alamat redirect; `user_id` karena admin juga bisa membuka halaman ini */}
+      {donation.status === "paid" && donation.user_id === user?.id && <ThankYouCardSection orderId={donation.order_id} />}
       <Reveal>
         <DonationStatusCard donation={donation} refreshing={loading} onRefresh={refresh} />
       </Reveal>

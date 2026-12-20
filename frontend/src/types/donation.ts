@@ -18,6 +18,25 @@ export interface Donation {
   campaign?: Pick<Campaign, "id" | "title" | "slug" | "cover_image" | "status">;
 }
 
+/** Isi Thank You Card; hanya ada untuk donasi lunas milik pengguna. */
+export interface ThankYouCard {
+  id: number;
+  order_id: string;
+  donor_name: string;
+  /** Donasinya anonim, atau nama disembunyikan di pengaturan. */
+  is_name_hidden: boolean;
+  amount: number;
+  paid_at: string;
+  /** Null bila disembunyikan di pengaturan. */
+  tier: Tier | null;
+  campaign: {
+    title: string;
+    /** Null bila halaman kampanyenya tidak bisa dibuka publik. */
+    slug: string | null;
+    category_icon: string | null;
+  };
+}
+
 /** Ringkasan donasi lunas milik pengguna. */
 export interface DonationImpact {
   total_donated: number;

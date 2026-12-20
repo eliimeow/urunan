@@ -16,4 +16,19 @@ return [
     'snap_js_url' => $isProduction
         ? 'https://app.midtrans.com/snap/snap.js'
         : 'https://app.sandbox.midtrans.com/snap/snap.js',
+
+    // Pilihan di halaman donasi => kode `enabled_payments` milik Snap.
+    // Logo dan kategorinya di frontend/src/lib/payment-methods.ts.
+    'payment_methods' => [
+        'qris' => 'other_qris',
+        'ovo' => 'ovo',
+        'dana' => 'dana',
+        'bca' => 'bca_va',
+        'bni' => 'bni_va',
+        'bri' => 'bri_va',
+        'mandiri' => 'echannel',
+        'permata' => 'permata_va',
+        'alfamart' => 'alfamart',
+        'indomaret' => 'indomaret',
+    ],
 ];

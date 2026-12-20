@@ -1,6 +1,7 @@
 import { API_URL } from "./config";
 import { ApiError } from "./errors";
 import { currentPath, loginHref } from "./login-redirect";
+import { saveBlob } from "./save-blob";
 import { getStoredToken, setStoredToken } from "./token-storage";
 
 /** Bentuk umum respons untuk aksi yang mengubah data. */
@@ -107,12 +108,7 @@ async function fetchFile(path: string): Promise<Blob> {
 
 /** Simpan file privat ke folder unduhan pengguna. */
 export async function downloadPrivateFile(path: string, filename: string): Promise<void> {
-  const url = URL.createObjectURL(await fetchFile(path));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  saveBlob(await fetchFile(path), filename);
 }
 
 /**

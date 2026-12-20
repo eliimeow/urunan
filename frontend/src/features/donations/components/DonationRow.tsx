@@ -1,16 +1,19 @@
-import { CreditCard, HandHeart, MessageSquareText } from "lucide-react";
+import { CreditCard, Gift, HandHeart, MessageSquareText } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { DataRow } from "@/components/common/DataRow";
 import { DetailDialog, Info, InfoGrid, Section, TextBlock } from "@/components/common/DetailDialog";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { formatDateTime, formatRupiah } from "@/lib/format";
 import type { Donation } from "@/types";
+import { CancelDonationButton } from "./CancelDonationButton";
 import { DonorVisibility } from "./DonorVisibility";
+import { ThankYouCardDialog } from "./ThankYouCardDialog";
 
 /** Satu donasi milik pengguna; klik untuk info lengkapnya. */
-export function DonationRow({ donation }: { donation: Donation }) {
+export function DonationRow({ donation, onChanged }: { donation: Donation; onChanged: () => void }) {
   const [open, setOpen] = useState(false);
+  const [cardOpen, setCardOpen] = useState(false);
   const { campaign } = donation;
   const title = campaign?.title ?? "Kampanye tidak tersedia";
   const transactionHref = `/donations/${donation.order_id}`;
@@ -29,11 +32,21 @@ export function DonationRow({ donation }: { donation: Donation }) {
         onOpen={() => setOpen(true)}
       >
         {pending && (
-          <Link href={transactionHref} className={buttonVariants({ size: "xs" })}>
-            Selesaikan Pembayaran
-          </Link>
+          <>
+            <Link href={transactionHref} className={buttonVariants({ size: "xs" })}>
+              Selesaikan Pembayaran
+            </Link>
+            <CancelDonationButton donation={donation} size="xs" onSettled={onChanged} />
+          </>
+        )}
+        {donation.status === "paid" && (
+          <Button size="xs" variant="neutral" onClick={() => setCardOpen(true)}>
+            <Gift aria-hidden="true" /> Lihat Thank You Card
+          </Button>
         )}
       </DataRow>
+
+      {cardOpen && <ThankYouCardDialog orderId={donation.order_id} onClose={() => setCardOpen(false)} />}
 
       {open && (
         <DetailDialog

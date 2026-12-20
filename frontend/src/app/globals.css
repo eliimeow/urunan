@@ -449,7 +449,7 @@
   }
 }
 
-/* Lebihnya 2.5rem supaya mahkota dan starburst ikut tersembunyi di balik panggung */
+/* Lebihnya 2.5rem supaya mahkota dan laurel ikut tersembunyi di balik panggung */
 @keyframes podium-stand {
   from {
     transform: translateY(calc(100% + 2.5rem));
@@ -491,6 +491,87 @@
 @utility crown-drop {
   @media (prefers-reduced-motion: no-preference) {
     animation: crown-drop 900ms ease-out calc(var(--podium-delay) + 1600ms) backwards;
+  }
+}
+
+/* Laurel juara 1 tumbuh dari pangkal ke ujung setelah mahkotanya mendarat, lalu berayun pelan */
+@keyframes laurel-leaf {
+  from {
+    transform: scale(0) rotate(60deg);
+  }
+}
+
+@keyframes laurel-sway {
+  50% {
+    transform: rotate(-4deg);
+  }
+}
+
+@utility laurel-leaf {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: laurel-leaf 600ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--podium-delay) + 2300ms + var(--leaf-delay)) backwards;
+  }
+}
+
+@utility laurel-sway {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: laurel-sway 3.6s ease-in-out infinite;
+  }
+}
+
+/* Meja belajar di kepala dashboard (StudyDesk): mengangguk mengikuti musik, uap kopi, dan notifikasi bergantian */
+@keyframes desk-nod {
+  25% {
+    transform: translateY(3px) rotate(-3deg);
+  }
+  75% {
+    transform: translateY(3px) rotate(3deg);
+  }
+}
+
+@keyframes desk-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes desk-notice {
+  0%,
+  72% {
+    transform: none;
+  }
+  77%,
+  90% {
+    transform: scale(0);
+  }
+  96% {
+    transform: scale(1.18) rotate(-6deg);
+  }
+}
+
+@utility desk-nod {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: desk-nod 2.4s ease-in-out infinite;
+  }
+}
+
+@utility desk-steam {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: desk-steam 2.8s ease-in-out infinite;
+  }
+}
+
+@utility desk-notice {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: desk-notice 6s ease-in-out infinite;
   }
 }
 
@@ -549,6 +630,375 @@
 @utility card-drop {
   @media (prefers-reduced-motion: no-preference) {
     animation: card-drop 1800ms ease-in-out backwards;
+  }
+}
+
+/* Konfeti sekali jalan saat Thank You Card dibuka; arah dan giliran tiap keping lewat --confetti-to dan animation-delay */
+@keyframes card-confetti {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  20% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+    transform: var(--confetti-to) rotate(200deg);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(70px) var(--confetti-to) rotate(420deg);
+  }
+}
+
+@utility card-confetti {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: card-confetti 1900ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+/*
+ * Adegan celengan di halaman donasi (PiggyBank). Semuanya satu cerita dengan durasi yang sama: koin
+ * dilepas (16%), masuk lubang (24-31%), celengan melompat dua kali (35-66%) lalu bergoyang, dan tangan
+ * datang lagi. Badannya diam selama koin masuk, karena garis potong koin tidak ikut bergerak.
+ * Naik memakai ease-out dan turun ease-in supaya lompatannya terasa berbobot.
+ */
+@keyframes piggy-hand {
+  0%,
+  16% {
+    transform: none;
+  }
+  30%,
+  82% {
+    transform: translate(230px, -230px);
+  }
+  96%,
+  to {
+    transform: none;
+  }
+}
+
+@keyframes piggy-coin {
+  0%,
+  16% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: ease-in;
+  }
+  20% {
+    transform: translateY(32px) scaleX(0.15);
+    animation-timing-function: linear;
+  }
+  24% {
+    transform: translateY(76px);
+  }
+  31% {
+    opacity: 1;
+    transform: translateY(140px);
+  }
+  31.1%,
+  82% {
+    opacity: 0;
+    transform: translate(230px, -230px);
+  }
+  84% {
+    opacity: 1;
+  }
+  96%,
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes piggy-hop {
+  0%,
+  16% {
+    transform: none;
+  }
+  8% {
+    transform: scale(1.02, 0.98);
+  }
+  20% {
+    transform: scale(0.98, 1.03);
+  }
+  24%,
+  31% {
+    transform: none;
+  }
+  35% {
+    transform: scale(1.1, 0.86);
+    animation-timing-function: ease-out;
+  }
+  42% {
+    transform: translateY(-56px) scale(0.95, 1.07);
+    animation-timing-function: ease-in;
+  }
+  50% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  53% {
+    transform: scale(1.09, 0.89);
+    animation-timing-function: ease-out;
+  }
+  60% {
+    transform: translateY(-32px) scale(0.98, 1.03) rotate(5deg);
+    animation-timing-function: ease-in;
+  }
+  66% {
+    transform: scale(1.05, 0.94);
+  }
+  71% {
+    transform: rotate(-4deg);
+  }
+  76% {
+    transform: rotate(4deg);
+  }
+  81% {
+    transform: rotate(-2deg);
+  }
+  86%,
+  to {
+    transform: none;
+  }
+}
+
+/* Telinga dan tangan tertinggal sedikit dari badan, jadi gerakannya tidak kaku */
+@keyframes piggy-ear {
+  0%,
+  5%,
+  11%,
+  18% {
+    transform: none;
+  }
+  8% {
+    transform: rotate(-10deg);
+  }
+  27% {
+    transform: rotate(10deg);
+  }
+  34% {
+    transform: rotate(-12deg);
+  }
+  43% {
+    transform: rotate(-24deg);
+  }
+  52% {
+    transform: rotate(14deg);
+  }
+  61% {
+    transform: rotate(-18deg);
+  }
+  68% {
+    transform: rotate(10deg);
+  }
+  76% {
+    transform: rotate(-6deg);
+  }
+  84%,
+  to {
+    transform: none;
+  }
+}
+
+@keyframes piggy-arm {
+  0%,
+  28% {
+    transform: rotate(-72deg);
+  }
+  33% {
+    transform: rotate(-84deg);
+  }
+  42% {
+    transform: rotate(6deg);
+  }
+  51% {
+    transform: rotate(-26deg);
+  }
+  60% {
+    transform: rotate(8deg);
+  }
+  66% {
+    transform: rotate(-22deg);
+  }
+  71% {
+    transform: none;
+  }
+  76% {
+    transform: rotate(-18deg);
+  }
+  81% {
+    transform: none;
+  }
+  90%,
+  to {
+    transform: rotate(-72deg);
+  }
+}
+
+@keyframes piggy-blink {
+  0%,
+  5%,
+  10%,
+  90%,
+  95%,
+  to {
+    transform: none;
+  }
+  7.5%,
+  92.5% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes piggy-arch {
+  0%,
+  29% {
+    transform: none;
+  }
+  35% {
+    transform: scale(1.05);
+  }
+  42% {
+    transform: scale(0.985);
+  }
+  48%,
+  to {
+    transform: none;
+  }
+}
+
+@keyframes piggy-wait {
+  0%,
+  30% {
+    opacity: 1;
+  }
+  30.1%,
+  87% {
+    opacity: 0;
+  }
+  87.1%,
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes piggy-happy {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  30.1%,
+  87% {
+    opacity: 1;
+  }
+  87.1%,
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes piggy-heart {
+  0%,
+  33% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  35% {
+    opacity: 1;
+  }
+  46% {
+    opacity: 1;
+    transform: var(--heart-to) scale(1.2);
+  }
+  74% {
+    opacity: 1;
+    transform: translateY(-14px) var(--heart-to);
+  }
+  84%,
+  to {
+    opacity: 0;
+    transform: translateY(-40px) var(--heart-to) scale(0.6);
+  }
+}
+
+@utility piggy-hand {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: piggy-hand 5s ease-in-out infinite;
+  }
+}
+
+@utility piggy-coin {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: piggy-coin 5s ease-in-out infinite;
+  }
+}
+
+@utility piggy-hop {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: piggy-hop 5s ease-in-out infinite;
+  }
+}
+
+@utility piggy-ear {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: piggy-ear 5s ease-in-out infinite;
+  }
+}
+
+@utility piggy-arm {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: piggy-arm 5s ease-in-out infinite;
+  }
+}
+
+@utility piggy-blink {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: piggy-blink 5s ease-in-out infinite;
+  }
+}
+
+@utility piggy-arch {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: piggy-arch 5s ease-in-out infinite;
+  }
+}
+
+@utility piggy-wait {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: piggy-wait 5s linear infinite;
+  }
+}
+
+@utility piggy-happy {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: piggy-happy 5s linear infinite;
+  }
+}
+
+@utility piggy-heart {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: piggy-heart 5s ease-out infinite;
+  }
+}
+
+/* Koin yang masuk ke toples (CoinJar), lalu menghilang di antara koin lainnya */
+@keyframes coin-drop {
+  0% {
+    opacity: 1;
+    transform: translateY(-90px);
+  }
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility coin-drop {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: coin-drop 700ms ease-in;
   }
 }
 

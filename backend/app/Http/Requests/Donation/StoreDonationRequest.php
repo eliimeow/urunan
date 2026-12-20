@@ -4,6 +4,7 @@ namespace App\Http\Requests\Donation;
 
 use App\Services\Donation\DonationService;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreDonationRequest extends FormRequest
 {
@@ -21,6 +22,7 @@ class StoreDonationRequest extends FormRequest
     {
         return [
             'amount' => ['required', 'integer', 'min:' . self::MIN_AMOUNT, 'max:1000000000'],
+            'payment_method' => ['required', Rule::in(array_keys(config('midtrans.payment_methods')))],
             'is_anonymous' => ['sometimes', 'boolean'],
             'message' => ['nullable', 'string', 'max:500'],
         ];

@@ -21,13 +21,13 @@ class DonationTest extends TestCase
         $campaign = $this->makeCampaign($this->verifiedStudent());
         $this->actingAsRole('donor');
 
-        $this->postJson("/api/campaigns/{$campaign->id}/donate", ['amount' => 4999])
+        $this->postJson("/api/campaigns/{$campaign->id}/donate", ['amount' => 4999, 'payment_method' => 'qris'])
             ->assertStatus(422)
             ->assertJsonPath('errors.amount.0', 'Minimal donasi Rp 5.000.');
         $this->assertSame(0, $campaign->donations()->count());
 
         // Tepat di batas minimum lolos validasi
-        $response = $this->postJson("/api/campaigns/{$campaign->id}/donate", ['amount' => 5000]);
+        $response = $this->postJson("/api/campaigns/{$campaign->id}/donate", ['amount' => 5000, 'payment_method' => 'qris']);
         $this->assertNotSame(422, $response->status());
     }
 
@@ -37,7 +37,7 @@ class DonationTest extends TestCase
         $campaign = $this->makeCampaign($this->verifiedStudent());
         $donor = $this->actingAsRole('donor');
 
-        $orderId = $this->postJson("/api/campaigns/{$campaign->id}/donate", ['amount' => 25000, 'is_anonymous' => true, 'message' => 'Semangat'])
+        $orderId = $this->postJson("/api/campaigns/{$campaign->id}/donate", ['amount' => 25000, 'payment_method' => 'mandiri', 'is_anonymous' => true, 'message' => 'Semangat'])
             ->assertCreated()
             ->assertJsonPath('snap_token', 'snap-1')
             ->assertJsonPath('snap_redirect_url', 'https://pay.test/1')
@@ -53,6 +53,7 @@ class DonationTest extends TestCase
             'transaction_details' => ['order_id' => $orderId, 'gross_amount' => 25000],
             'item_details' => [['id' => "CMP-{$campaign->id}", 'price' => 25000, 'quantity' => 1, 'name' => 'Bantu Biaya Obat']],
             'customer_details' => ['first_name' => $donor->name, 'email' => $donor->email, 'phone' => ''],
+            'enabled_payments' => ['echannel'],
             'callbacks' => ['finish' => "http://frontend.test/donations/{$orderId}"],
         ] && $request->hasHeader('Authorization', 'Basic ' . base64_encode('test-server-key:')));
     }
@@ -63,7 +64,7 @@ class DonationTest extends TestCase
         $campaign = $this->makeCampaign($this->verifiedStudent());
         $this->actingAsRole('donor');
 
-        $response = $this->postJson("/api/campaigns/{$campaign->id}/donate", ['amount' => 25000])->assertStatus(502);
+        $response = $this->postJson("/api/campaigns/{$campaign->id}/donate", ['amount' => 25000, 'payment_method' => 'bca'])->assertStatus(502);
 
         $donation = Donation::firstOrFail();
         $this->assertSame('failed', $donation->status);
@@ -80,12 +81,112 @@ class DonationTest extends TestCase
         $this->postJson("/api/campaigns/{$active->id}/donate", ['amount' => 5000])->assertStatus(401);
         $this->actingAsRole('donor');
         $this->postJson("/api/campaigns/{$active->id}/donate", ['amount' => 999])->assertJsonValidationErrors('amount');
+        foreach ([[], ['payment_method' => 'credit_card']] as $method) {
+            $this->postJson("/api/campaigns/{$active->id}/donate", ['amount' => 5000] + $method)
+                ->assertStatus(422)->assertJsonValidationErrors('payment_method');
+        }
         // Status kampanye diperiksa lebih dulu daripada validasi input
         $this->postJson("/api/campaigns/{$draft->id}/donate", [])->assertStatus(422)
             ->assertExactJson(['message' => 'Kampanye ini sedang tidak aktif menerima donasi.']);
         $this->postJson("/api/campaigns/{$late->id}/donate", [])->assertStatus(422)
             ->assertExactJson(['message' => 'Batas waktu kampanye telah berakhir.']);
         $this->assertSame(0, Donation::count());
+    }
+
+    public function test_pending_donation_blocks_new_one_until_cancelled(): void
+    {
+        $this->fakeMidtrans(['status_code' => '404'], ['status_code' => '404']);
+        $campaign = $this->makeCampaign($this->verifiedStudent());
+        $other = $this->makeCampaign($this->verifiedStudent());
+        $this->makeDonation($campaign, $this->makeUser());
+        $this->actingAsRole('donor');
+        $donate = fn ($target) => $this->postJson("/api/campaigns/{$target->id}/donate", ['amount' => 25000, 'payment_method' => 'qris']);
+
+        // Donasi pending milik orang lain tidak menahan
+        $this->getJson('/api/my/donations/pending')->assertOk()->assertExactJson(['donation' => null]);
+        $orderId = $donate($campaign)->assertCreated()->json('donation.order_id');
+
+        $donate($other)->assertStatus(409)->assertJsonPath('order_id', $orderId);
+        $this->assertSame(0, $other->donations()->count());
+        $this->getJson('/api/my/donations/pending')->assertJsonPath('donation.order_id', $orderId)
+            ->assertJsonPath('donation.campaign.slug', $campaign->slug);
+
+        $this->postJson("/api/donations/{$orderId}/cancel")->assertOk()->assertJsonPath('donation.status', 'cancelled');
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/snap/v1/transactions/snap-1/cancel'));
+        $this->postJson("/api/donations/{$orderId}/cancel")->assertStatus(422);
+        $donate($other)->assertCreated();
+    }
+
+    public function test_only_owner_can_cancel(): void
+    {
+        Http::fake();
+        $donation = $this->makeDonation($this->makeCampaign($this->verifiedStudent()), $this->makeUser());
+
+        $this->postJson("/api/donations/{$donation->order_id}/cancel")->assertUnauthorized();
+        foreach (['donor', 'admin'] as $role) {
+            $this->actingAsRole($role);
+            $this->postJson("/api/donations/{$donation->order_id}/cancel")->assertForbidden();
+        }
+        $this->assertSame('pending', $donation->fresh()->status);
+        Http::assertNothingSent();
+    }
+
+    public function test_cancel_follows_midtrans_transaction(): void
+    {
+        $campaign = $this->makeCampaign($this->verifiedStudent());
+        $donation = $this->makeDonation($campaign, $this->actingAsRole('donor'), ['snap_token' => 'snap-1']);
+        $this->fakeMidtrans(['status_code' => '200', 'transaction_status' => 'cancel'], [], 'Transaction is on progress');
+
+        $this->postJson("/api/donations/{$donation->order_id}/cancel")->assertOk()->assertJsonPath('donation.status', 'cancelled');
+
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), "/v2/{$donation->order_id}/cancel") && $request->body() === '');
+
+        // Notifikasi yang terlambat tidak membuatnya menunggu lagi, tetapi uang yang masuk tetap tercatat
+        $this->notify($donation->order_id, 'pending')->assertOk();
+        $this->assertSame('cancelled', $donation->fresh()->status);
+        $this->notify($donation->order_id, 'settlement')->assertOk();
+        $this->assertSame('paid', $donation->fresh()->status);
+        $this->assertSame(50000, $campaign->fresh()->collected_amount);
+    }
+
+    public function test_cancel_keeps_donation_that_was_already_paid(): void
+    {
+        $campaign = $this->makeCampaign($this->verifiedStudent());
+        $donation = $this->makeDonation($campaign, $this->actingAsRole('donor'), ['snap_token' => 'snap-1']);
+        $this->fakeMidtrans(['status_code' => '412'], ['status_code' => '200', 'transaction_status' => 'settlement'], 'Transaction is on progress');
+
+        $this->postJson("/api/donations/{$donation->order_id}/cancel")->assertStatus(422)
+            ->assertExactJson(['message' => 'Pembayaran donasi ini sudah diterima, jadi tidak bisa dibatalkan.']);
+        $this->assertSame('paid', $donation->fresh()->status);
+        $this->assertSame(50000, $campaign->fresh()->collected_amount);
+    }
+
+    public function test_cancel_fails_safely_when_midtrans_is_down(): void
+    {
+        $donation = $this->makeDonation($this->makeCampaign($this->verifiedStudent()), $this->actingAsRole('donor'), ['snap_token' => 'snap-1']);
+        Http::fake(['*' => Http::response([], 500)]);
+
+        $this->postJson("/api/donations/{$donation->order_id}/cancel")->assertStatus(502);
+        $this->assertSame('pending', $donation->fresh()->status);
+    }
+
+    public function test_paid_or_overdue_donations_stop_blocking(): void
+    {
+        $campaign = $this->makeCampaign($this->verifiedStudent());
+        $donor = $this->actingAsRole('donor');
+        $paid = $this->makeDonation($campaign, $donor, ['expired_at' => now()->addHour()]);
+        $unused = $this->makeDonation($campaign, $donor, ['expired_at' => now()->subHour()]);
+        $chosen = $this->makeDonation($campaign, $donor, ['expired_at' => now()->subHour()]);
+        Http::fake([
+            "*/{$paid->order_id}/status" => Http::response(['transaction_status' => 'settlement']),
+            "*/{$unused->order_id}/status" => Http::response(['status_code' => '404']),
+            "*/{$chosen->order_id}/status" => Http::response(['transaction_status' => 'pending']),
+        ]);
+
+        // Tagihan yang metodenya sudah dipilih masih bisa dibayar, jadi tetap menahan
+        $this->getJson('/api/my/donations/pending')->assertJsonPath('donation.order_id', $chosen->order_id);
+        $this->assertSame('paid', $paid->fresh()->status);
+        $this->assertSame('expired', $unused->fresh()->status);
     }
 
     public function test_history_and_detail_access(): void
@@ -289,6 +390,18 @@ class DonationTest extends TestCase
 
         $this->assertSame('paid', $donation->fresh()->status);
         $this->assertSame(50000, $campaign->fresh()->collected_amount);
+    }
+
+    private function fakeMidtrans(array $cancel, array $status, ?string $sessionError = null): void
+    {
+        Http::fake([
+            '*/snap/v1/transactions' => Http::response(['token' => 'snap-1'], 201),
+            '*/snap/v1/transactions/*/cancel' => $sessionError
+                ? Http::response(['error_messages' => [$sessionError]], 400)
+                : Http::response(['canceled_at' => now()->toIso8601String()]),
+            '*/v2/*/cancel' => Http::response($cancel),
+            '*/v2/*/status' => Http::response($status),
+        ]);
     }
 
     private function notify(string $orderId, string $status, array $extra = []): TestResponse

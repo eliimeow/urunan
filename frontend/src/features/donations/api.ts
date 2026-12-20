@@ -1,12 +1,14 @@
 import { api } from "@/lib/api-client";
 import { filteredList } from "@/lib/filtered-list";
 import { fromPaginator } from "@/lib/pagination";
-import type { Donation, DonationImpact, LeaderboardEntry, MyTier, PageMeta, Tier, TierChange } from "@/types";
+import type { PaymentMethod } from "@/lib/payment-methods";
+import type { Donation, DonationImpact, LeaderboardEntry, MyTier, PageMeta, ThankYouCard, Tier, TierChange } from "@/types";
 
 export type LeaderboardPeriod = "all" | "month";
 
 export interface DonateInput {
   amount: number;
+  payment_method: PaymentMethod["id"];
   is_anonymous: boolean;
   message: string | null;
 }
@@ -27,6 +29,18 @@ export const myDonations = filteredList<Donation, { data: Donation[] } & PageMet
   "riwayat-donasi",
   fromPaginator
 );
+
+/** Donasi yang harus diselesaikan atau dibatalkan dulu; null bila boleh berdonasi. */
+export const getPendingDonation = () =>
+  api.get<{ donation: Donation | null }>("/api/my/donations/pending").then((res) => res.donation);
+
+export const cancelDonation = (orderId: string) => api.post(`/api/donations/${orderId}/cancel`);
+
+export const getThankYouCard = (orderId: string) =>
+  api.get<{ card: ThankYouCard }>(`/api/donations/${orderId}/thank-you-card`).then((res) => res.card);
+
+export const myThankYouCards = (page: number) =>
+  api.get<{ data: ThankYouCard[] } & PageMeta>(`/api/my/thank-you-cards?page=${page}`).then(fromPaginator);
 
 export const getMyImpact = () =>
   api.get<{ impact: DonationImpact }>("/api/my/donations/impact").then((res) => res.impact);

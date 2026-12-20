@@ -43,7 +43,7 @@ function DonationRows({ filters, empty }: { filters: ListFilters; empty: string 
           </Link>
         </>
       }
-      renderItem={(donation) => <DonationRow key={donation.id} donation={donation} />}
+      renderItem={(donation) => <DonationRow key={donation.id} donation={donation} onChanged={list.reload} />}
     />
   );
 }

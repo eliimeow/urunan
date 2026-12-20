@@ -52,6 +52,7 @@ return [
         'name' => 'Nama',
         'note' => 'Catatan',
         'password' => 'Password',
+        'payment_method' => 'Metode pembayaran',
         'phone' => 'No. HP',
         'proof' => 'Bukti transfer',
         'reason' => 'Alasan',

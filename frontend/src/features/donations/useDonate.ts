@@ -1,12 +1,12 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { getErrorMessage } from "@/lib/errors";
+import { ApiError, getErrorMessage } from "@/lib/errors";
 import type { Campaign } from "@/types";
 import { donate, type DonateInput } from "./api";
 import { openSnapPopup } from "./midtrans-snap";
 
 /** Alur donasi: buat transaksi, popup Snap, lalu halaman redirect sebagai cadangan. */
-export function useDonate(campaign: Campaign) {
+export function useDonate(campaign: Campaign, onBlocked: () => void) {
   const router = useRouter();
   const [donating, setDonating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +34,8 @@ export function useDonate(campaign: Campaign) {
         goToStatus();
       }
     } catch (err) {
-      setError(getErrorMessage(err, "Gagal memproses donasi."));
+      if (err instanceof ApiError && err.status === 409) onBlocked();
+      else setError(getErrorMessage(err, "Gagal memproses donasi."));
     } finally {
       setDonating(false);
     }

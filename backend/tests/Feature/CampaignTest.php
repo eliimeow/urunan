@@ -71,7 +71,7 @@ class CampaignTest extends TestCase
         $response = $this->getJson("/api/campaigns/{$campaign->id}/donations")->assertOk()
             ->assertJsonPath('total', 2)
             ->assertJsonPath('data.0.donor_name', 'Siti')
-            ->assertJsonPath('data.1.donor_name', 'Hamba Allah');
+            ->assertJsonPath('data.1.donor_name', 'Orang Baik');
 
         $this->assertSame(
             ['id', 'donor_name', 'is_anonymous', 'amount', 'message', 'paid_at', 'tier'],

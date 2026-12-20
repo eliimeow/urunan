@@ -198,7 +198,7 @@ CREATE TABLE campaign_updates (
 -- ---------------------------------------------------------------------
 -- 7. DONATIONS
 --    - user_id WAJIB (donatur harus login)
---    - is_anonymous = 1 -> di publik tampil "Hamba Allah" dan TIDAK ikut
+--    - is_anonymous = 1 -> di publik tampil "Orang Baik" dan TIDAK ikut
 --      leaderboard. Data tetap tersimpan internal (audit, refund, rekonsiliasi)
 --    - order_id UNIQUE = kunci idempotensi webhook Midtrans
 --    - status 'paid' = hasil pemetaan dari settlement/capture Midtrans

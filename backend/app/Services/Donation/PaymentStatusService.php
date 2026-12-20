@@ -76,6 +76,14 @@ class PaymentStatusService
         });
     }
 
+    /** Tutup donasi yang tidak punya transaksi di Midtrans, kecuali statusnya sudah berubah lebih dulu. */
+    public function closePending(Donation $donation, string $status): Donation
+    {
+        Donation::whereKey($donation->id)->where('status', Donation::STATUS_PENDING)->update(['status' => $status]);
+
+        return $donation->refresh();
+    }
+
     private function mapStatus(string $transactionStatus, string $fraudStatus): string
     {
         return match ($transactionStatus) {
@@ -91,12 +99,18 @@ class PaymentStatusService
 
     /**
      * Notifikasi Midtrans bisa datang terlambat atau tidak berurutan. Donasi lunas hanya
-     * boleh dibatalkan atau direfund, dan sesudah itu statusnya final.
+     * boleh dibatalkan atau direfund, dan sesudah itu statusnya final. Donasi yang sudah ditutup
+     * tidak boleh kembali menunggu, karena akan menahan donasi berikutnya.
      */
     private function canTransition(Donation $donation, string $newStatus): bool
     {
         if ($donation->status === Donation::STATUS_PAID) {
             return $newStatus === Donation::STATUS_PAID || in_array($newStatus, Donation::REVERSED_STATUSES, true);
+        }
+
+        $isClosed = in_array($donation->status, [Donation::STATUS_CANCELLED, Donation::STATUS_EXPIRED], true);
+        if ($isClosed && $newStatus === Donation::STATUS_PENDING) {
+            return false;
         }
 
         $wasReversed = $donation->paid_at !== null && in_array($donation->status, Donation::REVERSED_STATUSES, true);

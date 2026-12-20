@@ -162,28 +162,34 @@ export function CampaignDetailSkeleton() {
   );
 }
 
+export function DonationFormSkeleton() {
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
+      <div className="space-y-6">
+        <FormSkeleton fields={2} />
+        <FormSkeleton fields={4} />
+      </div>
+      <FormSkeleton fields={2} />
+    </div>
+  );
+}
+
 export function DonateSkeleton() {
   return (
-    <Busy label="Memuat kampanye" className="mx-auto max-w-xl px-4 py-8">
-      <Skeleton className="mb-4 h-4 w-40" />
-      <Card>
-        <CardContent className="space-y-6">
-          <div className="flex items-center gap-4">
-            <Skeleton className="size-20 shrink-0" />
-            <div className="flex-1 space-y-2">
-              <Skeleton className="h-6 w-full" />
-              <Skeleton className="h-4 w-1/2" />
-            </div>
+    <Busy label="Memuat kampanye">
+      <div className="border-b-4 border-border bg-highlight bg-grid">
+        <div className="mx-auto grid max-w-5xl items-center gap-12 px-4 pt-6 pb-10 md:grid-cols-[1.2fr_1fr] md:pb-14">
+          <div className="space-y-6">
+            <Skeleton className="h-9 w-48" />
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-52 w-full" />
           </div>
-          <div className="grid grid-cols-3 gap-3">
-            {Array.from({ length: 6 }, (_, i) => (
-              <Skeleton key={i} className="h-11" />
-            ))}
-          </div>
-          <Skeleton className="h-11 w-full" />
-          <Skeleton className="h-11 w-full" />
-        </CardContent>
-      </Card>
+          <Skeleton className="hidden aspect-4/3 w-full md:block" />
+        </div>
+      </div>
+      <div className="mx-auto max-w-5xl px-4 pt-10 pb-32">
+        <DonationFormSkeleton />
+      </div>
     </Busy>
   );
 }
@@ -222,6 +228,15 @@ export function FundraiserSkeleton() {
       </Card>
       <Skeleton className="mt-10 mb-4 h-7 w-32" />
       <CampaignGridSkeleton count={3} />
+    </Busy>
+  );
+}
+
+/** Seukuran ThankYouCardView. */
+export function ThankYouCardSkeleton() {
+  return (
+    <Busy label="Memuat kartu">
+      <Skeleton className="aspect-[360/590] w-full" />
     </Busy>
   );
 }

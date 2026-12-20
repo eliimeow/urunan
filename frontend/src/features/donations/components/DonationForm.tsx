@@ -1,124 +1,137 @@
-import { Info } from "lucide-react";
-import { FormEvent, useState } from "react";
+import { Info, ShieldCheck } from "lucide-react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Alert } from "@/components/common/Alert";
 import { Field } from "@/components/common/form";
 import { Hint } from "@/components/common/Hint";
 import { LoadingButton } from "@/components/common/LoadingButton";
-import { Button } from "@/components/ui/button";
+import { Reveal } from "@/components/common/Reveal";
+import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { formatRupiah } from "@/lib/format";
+import { PAYMENT_METHODS } from "@/lib/payment-methods";
 import { cn } from "@/lib/utils";
-import type { Campaign } from "@/types";
+import type { Campaign, User } from "@/types";
 import { useDonate } from "../useDonate";
+import { AmountPicker } from "./AmountPicker";
+import { DonationReceipt } from "./DonationReceipt";
+import { PaymentMethodPicker } from "./PaymentMethodPicker";
 
-/** Harus sama dengan MIN_AMOUNT di StoreDonationRequest (backend). */
-const MIN_AMOUNT = 5000;
-const PRESET_AMOUNTS = [25000, 50000, 100000, 250000];
-const PAYMENT_METHODS = ["QRIS", "BCA", "BNI", "BRI", "OVO", "DANA"];
+/** Harus sama dengan batas di StoreDonationRequest (backend). */
+const MIN_AMOUNT = 5_000;
+const MAX_AMOUNT = 1_000_000_000;
 
-export function DonationForm({ campaign }: { campaign: Campaign }) {
-  const { submit, donating, error, setError } = useDonate(campaign);
-  const [amount, setAmount] = useState(50000);
+function amountProblem(amount: number): string | undefined {
+  if (amount < MIN_AMOUNT) return `Minimal donasi ${formatRupiah(MIN_AMOUNT)}.`;
+  if (amount > MAX_AMOUNT) return `Maksimal donasi ${formatRupiah(MAX_AMOUNT)}.`;
+  return undefined;
+}
+
+interface DonationFormProps {
+  campaign: Campaign;
+  user: User;
+  /** Ternyata masih ada donasi lain yang menunggu pembayaran, misalnya dibuat di tab lain. */
+  onBlocked: () => void;
+}
+
+export function DonationForm({ campaign, user, onBlocked }: DonationFormProps) {
+  const { submit, donating, error, setError } = useDonate(campaign, onBlocked);
+  const [amount, setAmount] = useState(50_000);
+  const [method, setMethod] = useState(PAYMENT_METHODS[0]);
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [message, setMessage] = useState("");
-  const belowMinimum = amount < MIN_AMOUNT;
+  const amountError = amountProblem(amount);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    submit({ amount, is_anonymous: isAnonymous, message: message.trim() || null });
+    if (amountError) return;
+    submit({ amount, payment_method: method.id, is_anonymous: isAnonymous, message: message.trim() || null });
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-6 space-y-5 border-t-2 border-border pt-5">
-      <div>
-        <p className="mb-2 text-sm font-heading">
-          Pilih Nominal Donasi
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          {PRESET_AMOUNTS.map((preset) => (
-            <Button
-              key={preset}
-              variant="noShadow"
-              aria-pressed={amount === preset}
-              onClick={() => setAmount(preset)}
-              className={cn(amount !== preset && "bg-secondary-background hover:bg-background")}
-            >
-              {formatRupiah(preset)}
-            </Button>
-          ))}
+    <form onSubmit={handleSubmit} noValidate className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+      <div className="min-w-0 space-y-6">
+        <Step number={1} title="Pilih Nominal" tone="bg-main">
+          <AmountPicker amount={amount} onChange={setAmount} error={amountError} />
+        </Step>
+
+        <Step number={2} title="Pilih Metode Pembayaran" tone="bg-info">
+          <PaymentMethodPicker value={method} onChange={setMethod} />
+        </Step>
+
+        <Step number={3} title="Tulis Dukungan" tone="bg-highlight">
+          <Field label="Doa / Pesan Dukungan (opsional)">
+            <Textarea
+              rows={3}
+              maxLength={500}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Semoga lekas membaik dan lancar kuliahnya..."
+            />
+          </Field>
+          <div className="mt-4 flex items-center gap-2">
+            <label className="flex cursor-pointer items-center gap-3 text-sm">
+              <Checkbox checked={isAnonymous} onCheckedChange={setIsAnonymous} />
+              Sembunyikan nama saya (tampil sebagai Orang Baik)
+            </label>
+            <Hint label="Donasi anonim tidak dihitung di leaderboard">
+              <button type="button" aria-label="Info donasi anonim" className="shrink-0">
+                <Info className="size-4" />
+              </button>
+            </Hint>
+          </div>
+        </Step>
+      </div>
+
+      <Reveal from="right" className="min-w-0">
+        <div className="lg:sticky lg:top-23">
+          <DonationReceipt amount={amount} method={method} donorName={isAnonymous || user.hide_name ? "Orang Baik" : user.name}>
+            {error && (
+              <Alert tone="error" onDismiss={() => setError(null)} className="mt-0">
+                {error}
+              </Alert>
+            )}
+            <LoadingButton type="submit" size="lg" loading={donating} disabled={Boolean(amountError)} className="w-full">
+              {donating ? "Menyiapkan pembayaran..." : "Donasi Sekarang"}
+            </LoadingButton>
+            <p className="flex items-center justify-center gap-2 text-xs">
+              <ShieldCheck className="size-4 shrink-0" aria-hidden="true" /> Pembayaran aman via Midtrans
+            </p>
+          </DonationReceipt>
         </div>
-        <label htmlFor="donation-custom-amount" className="mt-4 mb-2 block text-sm font-heading">
-          Atau masukkan nominal lain (Rp)
-        </label>
-        <Input
-          id="donation-custom-amount"
-          type="number"
-          min={MIN_AMOUNT}
-          step={1}
-          required
-          aria-describedby="donation-amount-hint"
-          aria-invalid={belowMinimum}
-          value={amount}
-          onChange={(e) => setAmount(Number(e.target.value))}
-        />
-        <p
-          id="donation-amount-hint"
-          className={cn("mt-2 text-xs", belowMinimum && "font-heading text-red-700")}
-        >
-          Minimal donasi {formatRupiah(MIN_AMOUNT)}
-        </p>
-      </div>
-
-      <Field label="Doa / Pesan Dukungan (opsional)">
-        <Textarea
-          rows={2}
-          maxLength={500}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          placeholder="Semoga lekas membaik dan lancar kuliahnya..."
-        />
-      </Field>
-
-      <div className="flex items-center gap-2">
-        <label className="flex cursor-pointer items-center gap-3 text-sm">
-          <Checkbox checked={isAnonymous} onCheckedChange={setIsAnonymous} />
-          Sembunyikan nama saya (tampil sebagai Hamba Allah)
-        </label>
-        <Hint label="Donasi anonim tidak dihitung di leaderboard">
-          <button type="button" aria-label="Info donasi anonim" className="shrink-0">
-            <Info className="size-4" />
-          </button>
-        </Hint>
-      </div>
-
-      {error && (
-        <Alert tone="error" onDismiss={() => setError(null)}>
-          {error}
-        </Alert>
-      )}
-
-      <LoadingButton
-        type="submit"
-        size="lg"
-        loading={donating}
-        disabled={campaign.status !== "active" || belowMinimum}
-        className="w-full"
-      >
-        {donating ? "Menyiapkan Midtrans..." : `Donasi ${formatRupiah(amount)}`}
-      </LoadingButton>
-
-      <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-        {PAYMENT_METHODS.map((name) => (
-          <img
-            key={name}
-            src={`/images/payment/${name.toLowerCase()}.svg`}
-            alt={name}
-            className="h-4"
-          />
-        ))}
-      </div>
+      </Reveal>
     </form>
+  );
+}
+
+interface StepProps {
+  number: number;
+  title: string;
+  /** Warna latar nomornya. */
+  tone: string;
+  children: ReactNode;
+}
+
+function Step({ number, title, tone, children }: StepProps) {
+  return (
+    <Reveal from="left">
+      <Card>
+        <CardContent>
+          <div className="mb-5 flex items-center gap-3">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "flex size-10 shrink-0 -rotate-6 items-center justify-center rounded-base border-2 border-border text-lg font-heading shadow-shadow",
+                tone
+              )}
+            >
+              {number}
+            </span>
+            <h2 className="text-xl">{title}</h2>
+          </div>
+          {children}
+        </CardContent>
+      </Card>
+    </Reveal>
   );
 }

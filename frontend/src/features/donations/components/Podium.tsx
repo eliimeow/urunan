@@ -1,6 +1,5 @@
 import type { CSSProperties } from "react";
-import { Starburst } from "@/components/common/Decor";
-import { Crown, FriendsLifting } from "@/components/common/illustrations";
+import { Crown, FriendsLifting, Laurel } from "@/components/common/illustrations";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -37,7 +36,7 @@ export function Podium({ entries, loading }: { entries: LeaderboardEntry[]; load
             <div className={cn("relative", donor.rank_no === 1 ? "mb-5" : "mb-1.5")}>
               {donor.rank_no === 1 && (
                 <>
-                  <Starburst className="absolute -inset-4 decor-spin text-highlight" />
+                  <Laurel className="absolute -inset-4.5" />
                   <Crown className="absolute -top-6 left-1/2 z-10 w-9 -translate-x-1/2 crown-drop" />
                 </>
               )}

@@ -33,7 +33,7 @@ class WebSettingStore
             ],
             [
                 'question' => 'Bisakah berdonasi tanpa menampilkan nama?',
-                'answer' => 'Bisa. Pilih donasi anonim saat mengisi nominal. Di halaman publik nama Anda tampil sebagai “Hamba Allah” dan tidak masuk leaderboard.',
+                'answer' => 'Bisa. Pilih donasi anonim saat mengisi nominal. Di halaman publik nama Anda tampil sebagai “Orang Baik” dan tidak masuk leaderboard.',
             ],
             [
                 'question' => 'Berapa lama batas waktu pembayarannya?',

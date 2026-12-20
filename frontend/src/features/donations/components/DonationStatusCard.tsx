@@ -7,10 +7,12 @@ import { Reveal } from "@/components/common/Reveal";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useAuth } from "@/features/auth/AuthProvider";
 import { formatDate, formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Donation } from "@/types";
 import type { DonationDetail } from "../api";
+import { CancelDonationButton } from "./CancelDonationButton";
 import { DonorVisibility } from "./DonorVisibility";
 import { TierUpNotice } from "./TierUpNotice";
 
@@ -33,6 +35,7 @@ interface DonationStatusCardProps {
 }
 
 export function DonationStatusCard({ donation, refreshing, onRefresh }: DonationStatusCardProps) {
+  const { user } = useAuth();
   const statusAlert = STATUS_ALERTS[donation.status];
 
   return (
@@ -81,6 +84,7 @@ export function DonationStatusCard({ donation, refreshing, onRefresh }: Donation
                   Lanjutkan Bayar
                 </a>
               )}
+              {donation.user_id === user?.id && <CancelDonationButton donation={donation} onSettled={onRefresh} />}
             </>
           )}
           <Link href="/dashboard" className={buttonVariants({ variant: "neutral" })}>

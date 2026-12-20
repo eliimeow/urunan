@@ -18,7 +18,7 @@ class Donation extends Model
     public const REVERSED_STATUSES = [self::STATUS_CANCELLED, self::STATUS_REFUNDED];
 
     /** Pengganti nama donatur yang disembunyikan. */
-    public const HIDDEN_NAME = 'Hamba Allah';
+    public const HIDDEN_NAME = 'Orang Baik';
 
     protected $fillable = [
         'order_id',

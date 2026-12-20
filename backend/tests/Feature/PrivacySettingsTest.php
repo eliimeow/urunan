@@ -71,10 +71,10 @@ class PrivacySettingsTest extends TestCase
         }
         $names = array_column($this->getJson("/api/campaigns/{$this->campaign->id}/donations")->json('data'), 'donor_name');
         sort($names);
-        $this->assertSame(['Hamba Allah', 'Hamba Allah', 'Sari'], $names);
+        $this->assertSame(['Orang Baik', 'Orang Baik', 'Sari'], $names);
 
         foreach (['all', 'month'] as $period) {
-            $this->assertSame([1, null, 'Hamba Allah', 90000], $this->leaderboard($period)[0], $period);
+            $this->assertSame([1, null, 'Orang Baik', 90000], $this->leaderboard($period)[0], $period);
         }
     }
 
@@ -89,7 +89,7 @@ class PrivacySettingsTest extends TestCase
             $this->putJson('/api/auth/settings', ['hide_name' => $hidden])->assertOk();
 
             $names = array_column($this->getJson("/api/campaigns/{$this->campaign->id}/donations")->json('data'), 'donor_name', 'id');
-            $this->assertSame('Hamba Allah', $names[$anonymous->id]);
+            $this->assertSame('Orang Baik', $names[$anonymous->id]);
             // Donasi yang dibuat dengan nama mengikuti pengaturan
             $this->assertSame($hidden ? 0 : 2, count(array_keys($names, 'Budi')));
             $this->assertTrue($anonymous->fresh()->is_anonymous);

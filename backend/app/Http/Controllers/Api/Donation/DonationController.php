@@ -23,6 +23,23 @@ class DonationController extends Controller
         return response()->json($this->donations->historyOf($request->user(), $this->statusFilter($request), $this->searchFilter($request)));
     }
 
+    /** Donasi yang menahan donasi baru; null bila pengguna boleh berdonasi. */
+    public function pending(Request $request): JsonResponse
+    {
+        return response()->json(['donation' => $this->donations->pendingOf($request->user())]);
+    }
+
+    public function cancel(string $orderId): JsonResponse
+    {
+        $donation = $this->donations->findByOrderId($orderId);
+        $this->authorize('cancel', $donation);
+
+        return response()->json([
+            'message' => 'Donasi dibatalkan.',
+            'donation' => $this->donations->cancel($donation),
+        ]);
+    }
+
     public function impact(Request $request): JsonResponse
     {
         return response()->json(['impact' => $this->donations->impactOf($request->user())]);

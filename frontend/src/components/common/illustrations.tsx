@@ -1,4 +1,4 @@
-import type { ReactNode, SVGProps } from "react";
+import type { CSSProperties, ReactNode, SVGProps } from "react";
 import { Starburst } from "@/components/common/Decor";
 import { cn } from "@/lib/utils";
 
@@ -162,6 +162,54 @@ export function FriendsLifting({ className }: { className?: string }) {
   );
 }
 
+/** Balon notifikasi berekor ke kanan bawah; pusatnya di titik nol. */
+const NOTICE = "M-36-30H36C42-30 46-26 46-20V18C46 24 42 28 36 28H22L30 46L2 28H-36C-42 28-46 24-46 18V-20C-46-26-42-30-36-30Z";
+
+/** Mahasiswa belajar di depan laptop sambil menerima notifikasi donasi dan dukungan. Berdiri di tepi bawah pembungkusnya. */
+export function StudyDesk({ className }: { className?: string }) {
+  return (
+    <Art viewBox="0 0 440 290" strokeWidth={5} className={cn("w-full", className)}>
+      <path d="M128 290V250C128 216 162 202 220 202S312 216 312 250V290Z" fill="var(--warning)" />
+      <g className="origin-[220px_200px] desk-nod">
+        <circle cx="220" cy="142" r="47" fill="#d9925f" />
+        <path d="M173 142C164 102 188 82 220 84C254 80 278 104 267 142C260 122 242 114 222 119C204 112 184 121 173 142Z" fill="var(--foreground)" />
+        <path d="M169 140C164 66 276 66 271 140" strokeWidth={17} />
+        <path d="M169 140C164 66 276 66 271 140" stroke="var(--accent)" strokeWidth={8} />
+        <rect x="156" y="126" width="22" height="40" rx="10" fill="var(--highlight)" />
+        <rect x="262" y="126" width="22" height="40" rx="10" fill="var(--highlight)" />
+        <path d="M196 148C199 140 209 140 212 148M228 148C231 140 241 140 244 148" />
+        <path d="M207 161C211 172 229 172 233 161Z" fill="var(--secondary-background)" strokeWidth={4} />
+      </g>
+
+      <rect x="136" y="196" width="168" height="90" rx="10" fill="var(--secondary-background)" />
+      <path d={HEART} transform="translate(220 240) scale(0.4)" strokeWidth={12} fill="var(--danger)" />
+      <rect x="112" y="278" width="216" height="12" rx="5" fill="var(--info)" />
+
+      <rect x="10" y="264" width="94" height="26" rx="4" fill="var(--info)" />
+      <rect x="20" y="238" width="80" height="26" rx="4" fill="var(--danger)" />
+      <rect x="12" y="214" width="88" height="24" rx="4" fill="var(--secondary-background)" />
+      <GraduationCap transform="translate(56 190) rotate(-5) scale(0.85)" />
+
+      <path d="M404 250H412C426 250 426 276 412 276H404" strokeWidth={8} />
+      <path d="M352 238H406V278C406 286 402 290 394 290H364C356 290 352 286 352 278Z" fill="var(--highlight)" />
+      <path className="desk-steam" d="M368 224C360 214 376 208 368 198M390 224C382 214 398 208 390 198" />
+
+      <g transform="translate(96 78)">
+        <g className="desk-notice">
+          <path d={NOTICE} fill="var(--secondary-background)" />
+          <Coin cx={0} cy={-1} r={21} />
+        </g>
+      </g>
+      <g transform="translate(346 92)">
+        <g className="desk-notice [animation-delay:-3s]">
+          <path d={NOTICE} transform="scale(-1 1)" fill="var(--accent)" />
+          <path d={HEART} transform="scale(0.36)" strokeWidth={13} fill="var(--danger)" />
+        </g>
+      </g>
+    </Art>
+  );
+}
+
 const JAR_COINS: [number, number][] = [
   [78, 272],
   [114, 273],
@@ -200,6 +248,162 @@ export function DonationJar({ className }: { className?: string }) {
   );
 }
 
+/** Hati yang berhamburan dari lubang celengan; `to` adalah tempat berhentinya. */
+const PIGGY_HEARTS = [
+  { to: "translate(-134px, -62px) rotate(-18deg)", size: 0.42, fill: "var(--danger)" },
+  { to: "translate(-66px, -124px) rotate(-8deg)", size: 0.3, fill: "var(--highlight)" },
+  { to: "translate(140px, -78px) rotate(16deg)", size: 0.38, fill: "var(--danger)" },
+  { to: "translate(176px, -14px) rotate(24deg)", size: 0.26, fill: "var(--warning)" },
+];
+
+/** Lapisan gapura dari luar ke dalam; denyutnya merambat dari dalam ke luar. */
+const PIGGY_ARCHES = [
+  { inset: 0, fill: "var(--warning)", delay: "180ms" },
+  { inset: 30, fill: "var(--accent)", delay: "90ms" },
+  { inset: 60, fill: "var(--secondary-background)", delay: "0ms" },
+];
+
+/** Telinga dan tangan digambar sekali di kiri, lalu dicerminkan. */
+const PIGGY_SIDES = [undefined, "translate(400 0) scale(-1 1)"];
+
+/**
+ * Celengan yang diberi koin: menunggu penasaran, meregang menyambut koin, lalu melompat dan bersorak.
+ * Berdiri di tepi bawah pembungkusnya. `scene` menambahkan gapura dan tangan pemberi koin, untuk ukuran besar.
+ */
+export function PiggyBank({ scene = false, className }: { scene?: boolean; className?: string }) {
+  return (
+    <Art viewBox="0 0 400 400" className={className}>
+      {scene &&
+        PIGGY_ARCHES.map(({ inset, fill, delay }) => (
+          <path
+            key={inset}
+            d={`M${inset} 400V200A${200 - inset} ${200 - inset} 0 0 1 ${400 - inset} 200V400Z`}
+            fill={fill}
+            className="origin-[200px_400px] piggy-arch"
+            style={{ animationDelay: delay }}
+          />
+        ))}
+
+      <g className="origin-[200px_400px] piggy-hop">
+        {PIGGY_SIDES.map((side) => (
+          <g key={side ?? "left"} transform={side}>
+            <g className="origin-[116px_212px] piggy-ear">
+              <path d="M84 236C58 200 56 164 66 146C98 144 134 162 152 188Z" fill="var(--main)" />
+              <path d="M92 208C80 190 78 176 81 165C98 166 114 174 125 186Z" fill="var(--highlight)" strokeWidth={3} />
+            </g>
+            <path className="origin-[100px_300px] piggy-arm" d="M88 312C64 296 42 272 36 254C32 236 50 226 64 236C82 250 98 268 110 288Z" fill="var(--main)" />
+            <path d="M124 350V388C124 395 128 398 134 398H164C170 398 174 395 174 388V350Z" fill="var(--main)" />
+          </g>
+        ))}
+        <ellipse cx="208" cy="290" rx="136" ry="100" fill="var(--foreground)" />
+        <ellipse cx="200" cy="282" rx="136" ry="100" fill="var(--main)" />
+        <path d="M296 230C308 244 315 258 318 274" stroke="var(--secondary-background)" strokeWidth={9} />
+        <rect x="164" y="192" width="72" height="13" rx="6.5" fill="var(--foreground)" />
+
+        <g fill="var(--danger)" stroke="none">
+          <ellipse cx="106" cy="302" rx="18" ry="11" />
+          <ellipse cx="294" cy="302" rx="18" ry="11" />
+        </g>
+        <ellipse cx="200" cy="288" rx="44" ry="29" fill="var(--highlight)" />
+        <path d="M186 282V294M214 282V294" strokeWidth={9} />
+
+        {/* Menunggu: mata melirik ke koin, mulut melongo */}
+        <g className="piggy-wait opacity-0">
+          <g className="origin-[200px_254px] piggy-blink">
+            <g fill="var(--secondary-background)">
+              <circle cx="138" cy="254" r="21" />
+              <circle cx="262" cy="254" r="21" />
+            </g>
+            <g fill="var(--foreground)" stroke="none">
+              <circle cx="143" cy="245" r="11" />
+              <circle cx="257" cy="245" r="11" />
+            </g>
+            <g fill="var(--secondary-background)" stroke="none">
+              <circle cx="147" cy="241" r="3.5" />
+              <circle cx="261" cy="241" r="3.5" />
+            </g>
+          </g>
+          <ellipse cx="200" cy="342" rx="13" ry="14" fill="var(--foreground)" />
+        </g>
+        {/* Senang: keadaan ini juga yang tampil bila gerakan dikurangi */}
+        <g className="piggy-happy">
+          <path d="M116 262C122 238 152 238 158 262M242 262C248 238 278 238 284 262" strokeWidth={9} />
+          <path d="M160 328H240C238 356 222 370 200 370S162 356 160 328Z" fill="var(--foreground)" />
+          <path d="M178 360C186 346 214 346 222 360C212 368 188 368 178 360Z" fill="var(--danger)" stroke="none" />
+        </g>
+      </g>
+
+      {/* Di depan badan, tetapi dipotong di tengah lubang: koinnya tampak masuk ke dalam, bukan ke belakang */}
+      <clipPath id="piggy-slot">
+        <rect x="-600" y="-600" width="1600" height="799" />
+      </clipPath>
+      <g clipPath="url(#piggy-slot)">
+        <g className="origin-[200px_92px] piggy-coin">
+          <Coin cx={200} cy={92} r={30} />
+        </g>
+      </g>
+      {scene && (
+        <g className="piggy-hand">
+          {/* Lengannya dibuat panjang supaya ujungnya terpotong tepi section */}
+          <path d="M537-134L285 46" strokeWidth={64} strokeLinecap="butt" />
+          <path d="M537-134L288 44" stroke="var(--info)" strokeWidth={56} strokeLinecap="butt" />
+          <path
+            d="M269 18C247 24 229 40 219 58C213 70 225 80 237 72L253 62C243 76 233 88 231 100C230 114 247 118 255 106L271 84C289 84 307 72 311 58Z"
+            fill="#f2b98a"
+          />
+          <path d="M263 12L317 66" strokeWidth={22} />
+          <path d="M263 12L317 66" stroke="var(--secondary-background)" strokeWidth={14} />
+        </g>
+      )}
+
+      <g transform="translate(200 196)">
+        {PIGGY_HEARTS.map(({ to, size, fill }) => (
+          <g key={to} className="piggy-heart [transform:var(--heart-to)]" style={{ "--heart-to": to } as CSSProperties}>
+            <path d={HEART} transform={`scale(${size})`} strokeWidth={4 / size} fill={fill} />
+          </g>
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+/** Tumpukan koin setinggi `count`; alasnya selalu di tepi bawah supaya beberapa tumpukan sejajar. */
+export function CoinStack({ count, className }: { count: number; className?: string }) {
+  return (
+    <Art viewBox="0 0 80 90" className={className}>
+      {Array.from({ length: count }, (_, i) => (
+        <path key={i} d="M12 70V80C12 92 68 92 68 80V70" transform={`translate(0 ${-13 * i})`} fill="var(--warning)" />
+      ))}
+      <ellipse cx="40" cy={70 - 13 * (count - 1)} rx="28" ry="10" fill="var(--warning)" />
+    </Art>
+  );
+}
+
+/** Baris koin di dalam CoinJar, dari dasar ke atas. */
+const COIN_JAR_ROWS: { cy: number; cxs: number[] }[] = [
+  { cy: 158, cxs: [42, 67, 92, 117] },
+  { cy: 138, cxs: [54, 79, 104] },
+  { cy: 118, cxs: [42, 67, 92, 117] },
+  { cy: 98, cxs: [54, 79, 104] },
+  { cy: 78, cxs: [42, 67, 92, 117] },
+];
+
+/** Toples terbuka yang terisi `level` baris koin (1 sampai 5). Sekeping koin jatuh setiap `dropKey` berubah. */
+export function CoinJar({ level, dropKey, className }: { level: number; dropKey: number; className?: string }) {
+  return (
+    <Art viewBox="0 0 160 180" className={className}>
+      <rect x="18" y="48" width="124" height="128" rx="24" fill="var(--secondary-background)" />
+      {COIN_JAR_ROWS.slice(0, level).map(({ cy, cxs }) =>
+        cxs.map((cx) => <Coin key={`${cx}-${cy}`} cx={cx} cy={cy} r={13} />)
+      )}
+      <g key={dropKey} className="coin-drop opacity-0">
+        <Coin cx={80} cy={64} r={15} />
+      </g>
+      <rect x="30" y="34" width="100" height="18" rx="6" fill="var(--main)" />
+    </Art>
+  );
+}
+
 /** Papan catatan dan perisai tercentang: pemeriksaan oleh admin. Berdiri di tepi bawah pembungkusnya. */
 export function ReviewArt({ className }: { className?: string }) {
   return (
@@ -220,6 +424,46 @@ export function Crown({ className }: { className?: string }) {
     <Art viewBox="0 0 64 46" className={className}>
       <path d="M8 42L3 12L20 25L32 4L44 25L61 12L56 42Z" fill="var(--warning)" />
       <circle cx="32" cy="32" r="4" fill="var(--danger)" strokeWidth={3} />
+    </Art>
+  );
+}
+
+/** Daun laurel dari pangkal ke ujung: letaknya pada lingkaran dalam derajat dari titik bawah, dan ukurannya. */
+const LAUREL_LEAVES = [
+  { angle: 22, size: 0.8 },
+  { angle: 46, size: 0.95 },
+  { angle: 70, size: 1 },
+  { angle: 94, size: 1 },
+  { angle: 118, size: 0.9 },
+  { angle: 140, size: 0.75 },
+];
+
+/** Rangkaian laurel emas di sekeliling foto juara; daunnya tumbuh satu per satu bersama animasi podium. */
+export function Laurel({ className }: { className?: string }) {
+  return (
+    <Art viewBox="0 0 120 120" strokeWidth={3} className={className}>
+      {[undefined, "translate(120 0) scale(-1 1)"].map((side) => (
+        <g key={side ?? "left"} transform={side}>
+          <g className="origin-[60px_110px] laurel-sway">
+            <path d="M60 110C32 110 10 88 10 60C10 44 17 31 28 22" className="origin-[60px_110px] laurel-leaf" style={{ "--leaf-delay": "0ms" } as CSSProperties} />
+            {LAUREL_LEAVES.map(({ angle, size }, i) => {
+              const radians = (angle * Math.PI) / 180;
+              const x = (60 - 50 * Math.sin(radians)).toFixed(1);
+              const y = (60 + 50 * Math.cos(radians)).toFixed(1);
+              return (
+                <g key={angle} transform={`translate(${x} ${y}) rotate(${angle - 118}) scale(${size})`}>
+                  <path
+                    d="M0 2C9-4 11-16 0-27C-11-16-9-4 0 2Z"
+                    fill="var(--warning)"
+                    className="laurel-leaf"
+                    style={{ "--leaf-delay": `${i * 110}ms` } as CSSProperties}
+                  />
+                </g>
+              );
+            })}
+          </g>
+        </g>
+      ))}
     </Art>
   );
 }
@@ -363,6 +607,111 @@ export function ContactArt({ name, className }: { name: ContactArtName; classNam
   return (
     <Art viewBox="0 0 80 80" strokeWidth={4.5} className={cn("shrink-0", className)}>
       {CONTACT_ART[name]}
+    </Art>
+  );
+}
+
+const CARD_PAGE = "M120 130C96 114 64 112 34 118V58C64 52 96 54 120 70Z";
+const CARD_MIRROR = "translate(240 0) scale(-1 1)";
+
+/** Gambar utama Thank You Card, satu untuk tiap jenis kebutuhan. */
+const CARD_ART = {
+  learning: (
+    <>
+      <path d="M26 66V128C62 120 94 124 120 140C146 124 178 120 214 128V66Z" fill="var(--danger)" />
+      {[undefined, CARD_MIRROR].map((side) => (
+        <g key={side ?? "left"} transform={side}>
+          <path d={CARD_PAGE} fill="var(--secondary-background)" />
+          <path d="M50 74C68 71 86 73 102 79M50 90C68 87 86 89 102 95" strokeWidth={3} />
+        </g>
+      ))}
+      <GraduationCap transform="translate(120 32) scale(0.9)" />
+      <g transform="translate(206 92) rotate(24)">
+        <path d="M-9-52H9V22L0 42L-9 22Z" fill="var(--warning)" />
+        <path d="M-9-52V-38H9V-52Z" fill="var(--highlight)" />
+        <path d="M-9 22H9" />
+      </g>
+    </>
+  ),
+  health: (
+    <>
+      <path d="M-26 84H6L16 60L30 108L38 84H202L210 60L224 108L234 84H266" strokeWidth={13} />
+      <path d="M-26 84H6L16 60L30 108L38 84H202L210 60L224 108L234 84H266" stroke="var(--main)" strokeWidth={5} />
+      <path d={HEART} transform="translate(120 80) scale(1.15)" fill="var(--danger)" />
+      <path d="M86 70C90 60 102 60 106 70M134 70C138 60 150 60 154 70" strokeWidth={5} />
+      <path d="M108 84C112 96 128 96 132 84Z" fill="var(--foreground)" />
+      <g transform="translate(74 34) rotate(-38)">
+        <rect x="-28" y="-11" width="56" height="22" rx="11" fill="var(--warning)" />
+        <path d="M-10-11V11M10-11V11" strokeWidth={3} />
+      </g>
+      <circle cx="180" cy="116" r="24" fill="var(--secondary-background)" />
+      <path d="M180 104V128M168 116H192" stroke="var(--main)" strokeWidth={9} />
+    </>
+  ),
+  shelter: (
+    <>
+      <path d="M34 48V62M18 86V100M214 40V54M226 82V96M196 108V122M48 118V132" strokeWidth={13} />
+      <path d="M34 48V62M18 86V100M214 40V54M226 82V96M196 108V122M48 118V132" stroke="var(--info)" strokeWidth={6} />
+      <path d="M120 78V124C120 142 92 142 92 124" strokeWidth={13} />
+      <path d="M120 78V124C120 142 92 142 92 124" stroke="var(--highlight)" strokeWidth={5} />
+      <path
+        d="M46 80C46 36 80 14 120 14S194 36 194 80C182 69 168 69 157 80C145 69 132 69 120 80C108 69 95 69 83 80C72 69 58 69 46 80Z"
+        fill="var(--warning)"
+      />
+      <path d="M83 80C84 52 98 26 120 14C142 26 156 52 157 80C145 69 132 69 120 80C108 69 95 69 83 80Z" fill="var(--secondary-background)" />
+      <path d="M120 14V4" />
+      <path d={HEART} transform="translate(156 112) scale(0.46)" strokeWidth={8} fill="var(--danger)" />
+    </>
+  ),
+  food: (
+    <>
+      <path d="M92 34C84 26 100 18 92 8M120 28C112 20 128 12 120 2M148 34C140 26 156 18 148 8" />
+      <path d="M150 74L206 22M162 80L218 34" strokeWidth={11} />
+      <path d="M150 74L206 22M162 80L218 34" stroke="var(--bronze)" strokeWidth={4} />
+      <path d="M62 88C64 70 76 62 88 62C92 48 106 44 118 48C130 42 146 48 150 60C166 60 176 72 178 88Z" fill="var(--secondary-background)" />
+      <path d={HEART} transform="translate(112 72) scale(0.24)" strokeWidth={12} fill="var(--danger)" />
+      <path d="M48 86H192C192 118 172 134 148 136V142H92V136C68 134 48 118 48 86Z" fill="var(--info)" />
+      <path d="M76 108C84 100 92 100 100 108S116 116 124 108S140 100 148 108S160 114 166 108" stroke="var(--secondary-background)" strokeWidth={6} />
+    </>
+  ),
+  home: (
+    <>
+      <path d="M148 52V26H166V68" fill="var(--bronze)" />
+      <path d="M74 72H166V140H74Z" fill="var(--secondary-background)" />
+      <path d="M58 78L120 24L182 78Z" fill="var(--danger)" />
+      <path d={HEART} transform="translate(120 60) scale(0.2)" strokeWidth={14} fill="var(--secondary-background)" />
+      <path d="M106 140V106C106 90 134 90 134 106V140Z" fill="var(--warning)" />
+      <circle cx="127" cy="120" r="2.5" fill="var(--foreground)" />
+      <rect x="83" y="92" width="16" height="16" fill="var(--info)" />
+      <rect x="141" y="92" width="16" height="16" fill="var(--info)" />
+      <path d="M36 140V110M204 140V114" strokeWidth={7} />
+      <circle cx="36" cy="94" r="22" fill="var(--main)" />
+      <circle cx="204" cy="100" r="19" fill="var(--main)" />
+      <path d="M14 140H226" strokeWidth={6} />
+    </>
+  ),
+  care: (
+    <>
+      <path d="M120 116V58" strokeWidth={12} />
+      <path d="M120 116V58" stroke="var(--main)" strokeWidth={4} />
+      <path d="M120 92C96 92 80 78 80 58C104 56 120 70 120 92Z" fill="var(--main)" />
+      <path d="M120 80C144 80 160 66 160 46C136 44 120 58 120 80Z" fill="var(--main)" />
+      <path d={HEART} transform="translate(120 34) scale(0.42)" strokeWidth={9} fill="var(--danger)" />
+      <path d="M78 112C92 100 148 100 162 112L150 124H90Z" fill="var(--bronze)" />
+      <path d="M14 84L44 74L58 104L26 120Z" fill="var(--info)" />
+      <path d="M226 84L196 74L182 104L214 120Z" fill="var(--highlight)" />
+      <path d="M120 144C82 146 52 132 42 102C40 92 52 88 58 96C64 106 76 112 90 112C104 112 116 116 120 124Z" fill="#f2b98a" />
+      <path d="M120 144C158 146 188 132 198 102C200 92 188 88 182 96C176 106 164 112 150 112C136 112 124 116 120 124Z" fill="#8d5a3b" />
+    </>
+  ),
+};
+
+export type CardArtName = keyof typeof CARD_ART;
+
+export function CardArt({ name, className }: { name: CardArtName; className?: string }) {
+  return (
+    <Art viewBox="0 0 240 150" className={className}>
+      {CARD_ART[name]}
     </Art>
   );
 }

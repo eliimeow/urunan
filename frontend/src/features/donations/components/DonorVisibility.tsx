@@ -7,5 +7,5 @@ export function DonorVisibility({ donation }: { donation: Donation }) {
   // Admin juga bisa membuka donasi orang lain, jadi pengaturannya sendiri tidak boleh dipakai
   const hiddenBySetting = user?.id === donation.user_id && user.hide_name;
 
-  return <>{donation.is_anonymous || hiddenBySetting ? "Anonim (Hamba Allah)" : "Tampil publik"}</>;
+  return <>{donation.is_anonymous || hiddenBySetting ? "Anonim (Orang Baik)" : "Tampil publik"}</>;
 }

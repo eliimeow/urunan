@@ -4,6 +4,7 @@ namespace App\Services\Midtrans;
 
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /** Komunikasi HTTP dengan Midtrans. Tidak mengenal model atau database. */
@@ -41,6 +42,32 @@ class MidtransClient
         $response = $this->http()->get($url);
 
         return $response->successful() ? $response->json() : null;
+    }
+
+    /**
+     * Tutup halaman pembayaran Snap supaya tidak bisa dibuka lagi.
+     *
+     * @return bool  False bila pembeli sudah memilih metode bayar, jadi transaksinya yang harus dibatalkan
+     */
+    public function cancelSnapSession(string $token): bool
+    {
+        $response = $this->http()->send('POST', config('midtrans.snap_api_url') . '/' . rawurlencode($token) . '/cancel');
+        if ($response->serverError()) {
+            $response->throw();
+        }
+
+        return $response->successful()
+            || $response->status() === 404
+            || Str::contains((string) $response->json('error_messages.0'), 'already canceled', true);
+    }
+
+    /** Batalkan transaksi yang belum dibayar. Hasilnya ditandai `status_code` di body, bukan status HTTP. */
+    public function cancelTransaction(string $orderId): array
+    {
+        $url = rtrim(config('midtrans.status_api_url'), '/') . '/' . rawurlencode($orderId) . '/cancel';
+
+        // Bukan post(): body kosongnya terkirim sebagai `[]`, dan Midtrans menjawabnya dengan error 500
+        return (array) $this->http()->send('POST', $url)->json();
     }
 
     public function verifySignature(array $payload): bool

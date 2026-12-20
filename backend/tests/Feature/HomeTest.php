@@ -42,7 +42,7 @@ class HomeTest extends TestCase
 
         $response = $this->getJson('/api/home')->assertOk()
             ->assertJsonCount(2, 'recent_donations')
-            ->assertJsonPath('recent_donations.0.donor_name', 'Hamba Allah')
+            ->assertJsonPath('recent_donations.0.donor_name', 'Orang Baik')
             ->assertJsonPath('recent_donations.1.donor_name', 'Siti')
             ->assertJsonPath('recent_donations.1.campaign.slug', 'obat');
 

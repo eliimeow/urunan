@@ -16,7 +16,7 @@ const SETTINGS: { key: keyof PrivacySettings; label: string; description: string
     key: "hide_name",
     label: "Sembunyikan nama saya",
     description:
-      "Nama Anda tampil sebagai Hamba Allah di semua donasi, termasuk yang sudah lewat, dan di leaderboard. Admin tetap bisa melihatnya.",
+      "Nama Anda tampil sebagai Orang Baik di semua donasi, termasuk yang sudah lewat, dan di leaderboard. Admin tetap bisa melihatnya.",
   },
   {
     key: "hide_tier",
