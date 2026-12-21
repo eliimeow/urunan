@@ -1,17 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ConfirmActions, ConfirmShell } from "@/components/common/ConfirmShell";
 import { Field } from "@/components/common/form";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { AlertDialogAction, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { Textarea } from "@/components/ui/textarea";
 
 interface ConfirmOptions {
@@ -44,6 +36,7 @@ export function ConfirmDialogHost() {
   const [open, setOpen] = useState(false);
   const [options, setOptions] = useState<ConfirmOptions | null>(null);
   const [text, setText] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
   const resolveRef = useRef<Resolve | null>(null);
 
   function settle(result: string | null) {
@@ -57,6 +50,7 @@ export function ConfirmDialogHost() {
       resolveRef.current = resolve;
       setOptions(nextOptions);
       setText("");
+      setConfirmed(false);
       setOpen(true);
     };
     return () => {
@@ -70,36 +64,41 @@ export function ConfirmDialogHost() {
     if (!nextOpen) settle(null);
   }
 
+  if (!options) return null;
+
   return (
-    <AlertDialog open={open} onOpenChange={handleOpenChange}>
-      {options && (
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{options.title}</AlertDialogTitle>
-            <AlertDialogDescription>{options.description}</AlertDialogDescription>
-          </AlertDialogHeader>
-          {options.input && (
-            <Field label={options.input.label}>
-              <Textarea
-                rows={3}
-                maxLength={options.input.maxLength}
-                placeholder={options.input.placeholder}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-              />
-            </Field>
-          )}
-          <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction
-              className={options.destructive ? "bg-danger" : undefined}
-              onClick={() => settle(text.trim())}
-            >
-              {options.confirmLabel}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+    <ConfirmShell
+      open={open}
+      onOpenChange={handleOpenChange}
+      tone={options.destructive ? "danger" : "question"}
+      confirmed={confirmed}
+      title={options.title}
+      description={options.description}
+    >
+      {options.input && (
+        <Field label={options.input.label}>
+          <Textarea
+            rows={3}
+            maxLength={options.input.maxLength}
+            placeholder={options.input.placeholder}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+        </Field>
       )}
-    </AlertDialog>
+      <ConfirmActions>
+        <AlertDialogCancel data-choice="no">Batal</AlertDialogCancel>
+        <AlertDialogAction
+          data-choice="yes"
+          className={options.destructive ? "bg-danger" : undefined}
+          onClick={() => {
+            setConfirmed(true);
+            settle(text.trim());
+          }}
+        >
+          {options.confirmLabel}
+        </AlertDialogAction>
+      </ConfirmActions>
+    </ConfirmShell>
   );
 }

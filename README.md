@@ -36,7 +36,7 @@ Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Larav
     - **Kontak** (`/contact` dan footer): email, WhatsApp, Instagram, alamat, dan jam layanan. Yang kosong tidak ditampilkan.
     - **Pesan Donasi**: sembunyikan pesan donatur yang tidak pantas dari publik; donasinya tetap tercatat.
   - **Audit Log**: pencarian, filter aksi/objek/admin, dan export CSV sesuai filter.
-  - Verifikasi mahasiswa, pencairan dana (dengan foto bukti yang bisa dilihat pemilik kampanye), dan laporan.
+  - Verifikasi mahasiswa, pencairan dana (foto bukti wajib saat menandai cair, dan bisa dilihat pemilik kampanye), dan laporan.
   - Semua daftar punya pencarian, filter, dan **export CSV** sesuai filter (`Services/Support/CsvExporter`). Nomor rekening di CSV disamarkan.
 
 ### Suspend dan banding

@@ -156,6 +156,24 @@
   }
 }
 
+/* Getaran untuk alert yang menahan pengiriman form; dimulai setelah alert-slide-down hampir selesai. */
+@keyframes alert-shake {
+  15%,
+  55% {
+    transform: translateX(-8px) rotate(-1deg);
+  }
+  35%,
+  75% {
+    transform: translateX(8px) rotate(1deg);
+  }
+}
+
+@utility alert-shake {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: alert-shake 450ms ease-in-out 300ms;
+  }
+}
+
 @keyframes alert-progress {
   from {
     transform: scaleX(1);
@@ -342,6 +360,152 @@
     transform: translateY(110vh) rotate(16deg);
   }
 }
+
+/*
+ * Dialog konfirmasi (ConfirmShell): kotaknya memantul dari tengah seperti karet, lalu maskotnya mengintip dari
+ * balik kotak. Saat ditutup, kotak melesat ke atas bila disetujui, atau menggeleng lalu menciut bila batal.
+ */
+@keyframes confirm-boing {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1);
+  }
+  38% {
+    opacity: 1;
+    transform: scale(1.1, 0.9);
+    animation-timing-function: ease-in-out;
+  }
+  58% {
+    transform: scale(0.95, 1.05);
+    animation-timing-function: ease-in-out;
+  }
+  78% {
+    transform: scale(1.02, 0.98);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes confirm-launch {
+  0% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  35% {
+    transform: translateY(14px) scale(1.06, 0.88);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.4);
+  }
+  100% {
+    transform: translateY(-120vh) scale(0.8, 1.15);
+  }
+}
+
+@keyframes confirm-decline {
+  18% {
+    transform: translateX(-16px) rotate(-2deg);
+  }
+  38% {
+    transform: translateX(14px) rotate(2deg);
+  }
+  56% {
+    opacity: 1;
+    transform: translateX(-6px) scale(1.03);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+@keyframes confirm-nudge {
+  20%,
+  60% {
+    transform: translateX(-9px);
+  }
+  40%,
+  80% {
+    transform: translateX(9px);
+  }
+}
+
+@keyframes confirm-peek {
+  from {
+    transform: translateY(75%);
+  }
+}
+
+@keyframes confirm-grip {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.4);
+  }
+}
+
+@keyframes confirm-tape {
+  to {
+    transform: translateX(-33.94px);
+  }
+}
+
+@keyframes confirm-tremble {
+  25% {
+    transform: translateX(-2.5px) rotate(-1.5deg);
+  }
+  75% {
+    transform: translateX(2.5px) rotate(1.5deg);
+  }
+}
+
+@keyframes confirm-hop {
+  50% {
+    transform: translateY(-9px) scale(0.97, 1.04);
+  }
+}
+
+@utility confirm-nudge {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: confirm-nudge 380ms ease-in-out;
+  }
+}
+
+@utility confirm-peek {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: confirm-peek 480ms cubic-bezier(0.34, 1.7, 0.64, 1) 360ms backwards;
+  }
+}
+
+@utility confirm-grip {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: confirm-grip 260ms cubic-bezier(0.34, 1.56, 0.64, 1) 300ms backwards;
+  }
+}
+
+/* Garis miring 12px warna teks; satu pola berulang tiap 24px * akar 2 = 33,94px secara mendatar */
+@utility confirm-tape {
+  background-image: repeating-linear-gradient(-45deg, currentColor 0 12px, transparent 12px 24px);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: confirm-tape 1.4s linear infinite;
+  }
+}
+
+@utility confirm-tremble {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: confirm-tremble 130ms linear infinite;
+  }
+}
+
+@utility confirm-hop {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: confirm-hop 480ms ease-in-out infinite;
+  }
+}
+
+/* Bagian maskot saat tombol setuju atau batal di dialognya disorot, lewat mouse maupun keyboard */
+@custom-variant picks-yes (&:is([role="alertdialog"]:has([data-choice="yes"]:is(:hover, :focus-visible)):not(:has([data-choice="no"]:hover)) *));
+@custom-variant picks-no (&:is([role="alertdialog"]:has([data-choice="no"]:is(:hover, :focus-visible)):not(:has([data-choice="yes"]:hover)) *));
 
 @keyframes icon-pop {
   from {

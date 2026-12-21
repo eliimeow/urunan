@@ -226,11 +226,9 @@ class DisbursementService
             }
 
             // Bukti transfer lama tidak berlaku lagi bila transfernya gagal; jejaknya tetap ada di audit log
-            $proofPath = match (true) {
-                $status === Disbursement::STATUS_FAILED => null,
-                $proof !== null => $this->files->storePublic($proof, 'disbursements/proofs'),
-                default => $locked->proof_path,
-            };
+            $proofPath = $status === Disbursement::STATUS_PROCESSED && $proof
+                ? $this->files->storePublic($proof, 'disbursements/proofs')
+                : null;
 
             $locked->update([
                 'status' => $status,

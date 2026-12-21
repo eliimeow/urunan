@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/common/Alert";
+import { ConfirmActions, ConfirmShell } from "@/components/common/ConfirmShell";
 import { Field } from "@/components/common/form";
 import { LoadingButton } from "@/components/common/LoadingButton";
 import { SelectInput } from "@/components/common/SelectInput";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { ApiError, getErrorMessage } from "@/lib/errors";
@@ -33,6 +33,9 @@ interface SuspendDialogProps {
 
 /** Form suspend akun atau kampanye. Tag dan pesan wajib, karena penerimanya akan membacanya. */
 export function SuspendDialog({ name, description, recipient, allowPermanent = false, suspend, onClose, onSuspended }: SuspendDialogProps) {
+  // Induk melepas dialog ini di onClose dan onSuspended, jadi keduanya menunggu animasi tutup selesai
+  const [open, setOpen] = useState(true);
+  const [confirmed, setConfirmed] = useState(false);
   const [tag, setTag] = useState<SuspensionTag>("scam");
   const [reason, setReason] = useState("");
   const [permanent, setPermanent] = useState(false);
@@ -53,7 +56,8 @@ export function SuspendDialog({ name, description, recipient, allowPermanent = f
     try {
       const { message } = await suspend({ tag, reason: reason.trim(), is_permanent: permanent });
       toast.add({ type: "success", title: "Berhasil", description: message });
-      onSuspended();
+      setConfirmed(true);
+      setOpen(false);
     } catch (err) {
       if (err instanceof ApiError && err.fieldErrors.reason) setReasonError(err.fieldErrors.reason);
       else setError(getErrorMessage(err, "Gagal melakukan suspend."));
@@ -62,55 +66,56 @@ export function SuspendDialog({ name, description, recipient, allowPermanent = f
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !saving && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="pr-8 leading-snug">Suspend {name}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
+    <ConfirmShell
+      open={open}
+      onOpenChange={(next) => !saving && setOpen(next)}
+      onClosed={confirmed ? onSuspended : onClose}
+      tone="danger"
+      confirmed={confirmed}
+      title={`Suspend ${name}?`}
+      description={description}
+    >
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        {error && (
+          <Alert tone="error" className="mt-0">
+            {error}
+          </Alert>
+        )}
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          {error && (
-            <Alert tone="error" className="mt-0">
-              {error}
-            </Alert>
-          )}
+        <Field label="Tag pelanggaran">
+          <SelectInput options={SUSPENSION_TAGS} value={tag} onChange={setTag} />
+        </Field>
 
-          <Field label="Tag pelanggaran">
-            <SelectInput options={SUSPENSION_TAGS} value={tag} onChange={setTag} />
-          </Field>
+        <Field label={`Pesan untuk ${recipient}`} error={reasonError}>
+          <Textarea
+            rows={4}
+            maxLength={1000}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Jelaskan pelanggaran yang dilakukan..."
+            aria-invalid={Boolean(reasonError)}
+          />
+        </Field>
 
-          <Field label={`Pesan untuk ${recipient}`} error={reasonError}>
-            <Textarea
-              rows={4}
-              maxLength={1000}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Jelaskan pelanggaran yang dilakukan..."
-              aria-invalid={Boolean(reasonError)}
-            />
-          </Field>
+        {allowPermanent && (
+          <label className="flex items-start gap-3 text-sm">
+            <Checkbox checked={permanent} onCheckedChange={(checked) => setPermanent(checked === true)} className="mt-0.5" />
+            <span>
+              Suspend permanen
+              <span className="block text-xs">Pengguna tidak dapat mengajukan banding sama sekali.</span>
+            </span>
+          </label>
+        )}
 
-          {allowPermanent && (
-            <label className="flex items-start gap-3 text-sm">
-              <Checkbox checked={permanent} onCheckedChange={(checked) => setPermanent(checked === true)} className="mt-0.5" />
-              <span>
-                Suspend permanen
-                <span className="block text-xs">Pengguna tidak dapat mengajukan banding sama sekali.</span>
-              </span>
-            </label>
-          )}
-
-          <DialogFooter>
-            <Button type="button" variant="neutral" onClick={onClose} disabled={saving}>
-              Batal
-            </Button>
-            <LoadingButton type="submit" loading={saving} className="bg-danger">
-              Suspend
-            </LoadingButton>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        <ConfirmActions>
+          <Button data-choice="no" type="button" variant="neutral" onClick={() => setOpen(false)} disabled={saving}>
+            Batal
+          </Button>
+          <LoadingButton data-choice="yes" type="submit" loading={saving} className="bg-danger">
+            Suspend
+          </LoadingButton>
+        </ConfirmActions>
+      </form>
+    </ConfirmShell>
   );
 }

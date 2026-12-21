@@ -173,6 +173,8 @@ class AdminTest extends TestCase
         $this->actingAsRole('admin');
         $this->post($url, ['status' => 'processed', 'proof' => UploadedFile::fake()->create('bukti.pdf', 10, 'application/pdf')], $json)
             ->assertJsonValidationErrors('proof');
+        $this->postJson($url, ['status' => 'processed'])->assertStatus(422)
+            ->assertJsonPath('errors.proof.0', 'Unggah foto bukti pencairan terlebih dahulu.');
         $proof = $this->post($url, ['status' => 'processed', 'proof' => $this->fakeImage()], $json)
             ->assertOk()->json('disbursement.proof_path');
 
@@ -209,12 +211,16 @@ class AdminTest extends TestCase
         $this->makeDisbursement($campaign);
         $this->actingAsRole('admin');
 
-        $this->postJson("/api/admin/disbursements/{$failed->id}/process", ['status' => 'processed'])
-            ->assertStatus(422)->assertExactJson(['message' => 'Saldo tersedia untuk dicairkan hanya Rp 10.000']);
+        $process = fn () => $this->post(
+            "/api/admin/disbursements/{$failed->id}/process",
+            ['status' => 'processed', 'proof' => $this->fakeImage()],
+            ['Accept' => 'application/json']
+        );
+        $process()->assertStatus(422)->assertExactJson(['message' => 'Saldo tersedia untuk dicairkan hanya Rp 10.000']);
         $this->assertSame('failed', $failed->fresh()->status);
 
         $campaign->update(['collected_amount' => 40000]);
-        $this->postJson("/api/admin/disbursements/{$failed->id}/process", ['status' => 'processed'])->assertOk();
+        $process()->assertOk();
     }
 
     public function test_admin_lists_are_paginated(): void

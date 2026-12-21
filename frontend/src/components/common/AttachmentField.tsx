@@ -1,4 +1,4 @@
-import { CircleAlert, FileText, Upload, X } from "lucide-react";
+import { FileText, Upload, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { FieldError } from "@/components/common/form";
 import {
@@ -184,7 +184,9 @@ function AttachmentPicker({
       <Attachment state={dragging ? "dragging" : message ? "error" : children ? "done" : "idle"}>
         {children || (
           <>
-            <AttachmentMedia>{message ? <CircleAlert aria-hidden="true" /> : <Upload aria-hidden="true" />}</AttachmentMedia>
+            <AttachmentMedia>
+              <Upload aria-hidden="true" />
+            </AttachmentMedia>
             <AttachmentContent>
               <AttachmentTitle>{dragging ? "Lepaskan di sini" : "Pilih atau seret berkas"}</AttachmentTitle>
               <AttachmentDescription id={`${id}-hint`}>

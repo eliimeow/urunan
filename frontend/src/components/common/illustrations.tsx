@@ -943,6 +943,79 @@ export function ChainedLock({ className }: { className?: string }) {
   );
 }
 
+const MASCOT_FILL = { danger: "var(--danger)", question: "var(--info)" };
+
+/** Ekspresi maskot; yang tampil mengikuti tombol yang disorot (`picks-yes` dan `picks-no` di globals.css). */
+const MASCOT_MOUTH = {
+  happy: <path d="M48 58C52 70 68 70 72 58Z" fill="var(--foreground)" />,
+  shocked: <ellipse cx="60" cy="63" rx="7" ry="8" fill="var(--foreground)" />,
+  sad: <path d="M50 66C54 58 66 58 70 66" />,
+  flat: <path d="M50 62H70" />,
+  smile: <path d="M50 59C54 66 66 66 70 59" />,
+};
+
+const MASCOT_MOODS = {
+  danger: { idle: MASCOT_MOUTH.flat, yes: MASCOT_MOUTH.shocked, no: MASCOT_MOUTH.happy },
+  question: { idle: MASCOT_MOUTH.smile, yes: MASCOT_MOUTH.happy, no: MASCOT_MOUTH.sad },
+};
+
+/** Maskot rambu untuk dialog konfirmasi: rambu stop yang cemas, atau rambu bulat yang penasaran. */
+export function ConfirmMascot({ tone, className }: { tone: keyof typeof MASCOT_MOODS; className?: string }) {
+  const danger = tone === "danger";
+  const mood = MASCOT_MOODS[tone];
+  const fill = MASCOT_FILL[tone];
+
+  return (
+    <Art viewBox="0 0 120 120" className={className}>
+      <g className={cn("origin-bottom", danger ? "picks-yes:confirm-tremble" : "picks-yes:confirm-hop")}>
+        {danger ? (
+          <>
+            <path d="M38 5H82L115 38V82L82 115H38L5 82V38Z" fill={fill} />
+            <path d="M42 14H78L106 42V78L78 106H42L14 78V42Z" stroke="var(--secondary-background)" strokeWidth={5} />
+          </>
+        ) : (
+          <>
+            <circle cx="60" cy="60" r="55" fill={fill} />
+            <circle cx="60" cy="60" r="45" stroke="var(--secondary-background)" strokeWidth={5} />
+          </>
+        )}
+        {/* Alis */}
+        <path
+          d={danger ? "M34 30L46 26M86 30L74 26" : "M34 27C38 23 44 23 47 26M73 24C77 20 83 20 87 24"}
+          className="transition-transform duration-200 picks-yes:-translate-y-1 motion-reduce:transition-none"
+        />
+        {[41, 79].map((cx) => (
+          <g key={cx}>
+            <circle cx={cx} cy="43" r="10" fill="var(--secondary-background)" />
+            {/* Bola mata melirik ke tombol yang disorot */}
+            <circle
+              cx={cx}
+              cy="45"
+              r="5"
+              fill="var(--foreground)"
+              stroke="none"
+              className="transition-transform duration-200 picks-no:-translate-x-1 picks-yes:translate-x-1 motion-reduce:transition-none"
+            />
+          </g>
+        ))}
+        <g className="picks-no:hidden picks-yes:hidden">{mood.idle}</g>
+        <g className="hidden picks-yes:block">{mood.yes}</g>
+        <g className="hidden picks-no:block">{mood.no}</g>
+      </g>
+    </Art>
+  );
+}
+
+/** Tangan maskot yang memegang tepi atas dialog. */
+export function MascotHand({ tone, className }: { tone: keyof typeof MASCOT_FILL; className?: string }) {
+  return (
+    <Art viewBox="0 0 36 30" className={className}>
+      <rect x="2" y="2" width="32" height="26" rx="12" fill={MASCOT_FILL[tone]} />
+      <path d="M13 15V26M23 15V26" />
+    </Art>
+  );
+}
+
 /** Kartu mahasiswa bertali; digantung di tepi atas section. */
 export function StudentCard({ className }: { className?: string }) {
   return (

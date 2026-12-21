@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 
 import { cn } from "@/lib/utils"
 
-/** Disesuaikan untuk Urunan: latar putih seperti input, kuning saat berkas diseret, dan merah saat gagal. */
+/** Disesuaikan untuk Urunan: latar putih seperti input, kuning saat berkas diseret, dan garis tepi merah saat gagal. */
 function Attachment({
   className,
   state = "done",
@@ -17,7 +17,7 @@ function Attachment({
       data-slot="attachment"
       data-state={state}
       className={cn(
-        "group/attachment relative flex w-full min-w-0 items-center gap-3 rounded-base border-2 border-border bg-secondary-background p-2 text-sm text-foreground font-base transition-colors has-[input]:hover:bg-background has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-black has-[input:focus-visible]:ring-offset-2 data-[state=dragging]:border-dashed data-[state=dragging]:bg-warning data-[state=error]:border-red-700 data-[state=idle]:border-dashed",
+        "relative flex w-full min-w-0 items-center gap-3 rounded-base border-2 border-border bg-secondary-background p-2 text-sm text-foreground font-base transition-colors has-[input]:hover:bg-background has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-black has-[input:focus-visible]:ring-offset-2 data-[state=dragging]:border-dashed data-[state=dragging]:bg-warning data-[state=error]:border-red-700 data-[state=idle]:border-dashed",
         className,
       )}
       {...props}
@@ -30,7 +30,7 @@ function AttachmentMedia({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="attachment-media"
       className={cn(
-        "flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-base border-2 border-border bg-main text-main-foreground group-data-[state=error]/attachment:bg-danger *:[img]:size-full *:[img]:object-cover [&_svg]:size-5",
+        "flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-base border-2 border-border bg-main text-main-foreground *:[img]:size-full *:[img]:object-cover [&_svg]:size-5",
         className,
       )}
       {...props}
