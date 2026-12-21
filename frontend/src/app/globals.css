@@ -1261,6 +1261,59 @@
 }
 
 /* Titik password yang diketik satu per satu lalu dihapus; jedanya diatur per titik */
+/*
+ * Fitur yang dikunci (ChainedLock): rantai ditarik masuk, gembok menutup, lalu badannya bergetar
+ * sekali dan mengulanginya sesekali. Diputar ulang setiap kali tabnya dibuka.
+ */
+@keyframes chain-pull {
+  from {
+    transform: translateX(var(--chain-from));
+  }
+}
+
+@keyframes chain-snap {
+  from {
+    transform: translateY(-26px) rotate(14deg);
+  }
+}
+
+@keyframes chain-rattle {
+  2% {
+    transform: translateY(5px) rotate(-5deg);
+  }
+  4% {
+    transform: rotate(4deg);
+  }
+  6% {
+    transform: rotate(-3deg);
+  }
+  8% {
+    transform: rotate(1.5deg);
+  }
+  10%,
+  to {
+    transform: none;
+  }
+}
+
+@utility chain-pull {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: chain-pull 650ms cubic-bezier(0.22, 1, 0.36, 1) 150ms backwards;
+  }
+}
+
+@utility chain-snap {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: chain-snap 180ms cubic-bezier(0.55, 0, 0.9, 0.5) 700ms backwards;
+  }
+}
+
+@utility chain-rattle {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: chain-rattle 6s ease-in-out 880ms infinite;
+  }
+}
+
 @keyframes password-dot {
   0%,
   5% {

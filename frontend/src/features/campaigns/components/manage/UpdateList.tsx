@@ -14,10 +14,12 @@ import type { CampaignActionFormProps } from "../ManagePanelForm";
 
 interface UpdateListProps extends CampaignActionFormProps {
   updates: CampaignUpdate[];
+  /** Hanya bisa dilihat, tanpa ubah dan hapus. */
+  locked: boolean;
 }
 
 /** Catatan perkembangan yang sudah dipublikasikan, dengan ubah dan hapus. */
-export function UpdateList({ campaignId, updates, run, onSuccess }: UpdateListProps) {
+export function UpdateList({ campaignId, updates, locked, run, onSuccess }: UpdateListProps) {
   const [editing, setEditing] = useState<CampaignUpdate | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
@@ -55,20 +57,22 @@ export function UpdateList({ campaignId, updates, run, onSuccess }: UpdateListPr
                 <h3 className="font-heading break-words">{update.title}</h3>
                 <p className="text-xs">{formatDateTime(update.created_at)}</p>
               </div>
-              <div className="flex gap-2">
-                <Button size="xs" variant="neutral" disabled={deletingId !== null} onClick={() => setEditing(update)}>
-                  Ubah
-                </Button>
-                <LoadingButton
-                  size="xs"
-                  className="bg-danger"
-                  loading={deletingId === update.id}
-                  disabled={deletingId !== null}
-                  onClick={() => remove(update)}
-                >
-                  Hapus
-                </LoadingButton>
-              </div>
+              {!locked && (
+                <div className="flex gap-2">
+                  <Button size="xs" variant="neutral" disabled={deletingId !== null} onClick={() => setEditing(update)}>
+                    Ubah
+                  </Button>
+                  <LoadingButton
+                    size="xs"
+                    className="bg-danger"
+                    loading={deletingId === update.id}
+                    disabled={deletingId !== null}
+                    onClick={() => remove(update)}
+                  >
+                    Hapus
+                  </LoadingButton>
+                </div>
+              )}
             </div>
             <div className="mt-2">
               <ExpandableText text={update.content} className="text-sm" />

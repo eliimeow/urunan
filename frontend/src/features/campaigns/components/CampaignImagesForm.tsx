@@ -9,9 +9,11 @@ import { ManagePanelForm, type CampaignActionFormProps } from "./ManagePanelForm
 
 interface CampaignImagesFormProps extends CampaignActionFormProps {
   images: CampaignImage[];
+  /** Hanya bisa dilihat, tanpa unggah dan hapus. */
+  locked: boolean;
 }
 
-export function CampaignImagesForm({ campaignId, images, run, onSuccess }: CampaignImagesFormProps) {
+export function CampaignImagesForm({ campaignId, images, locked, run, onSuccess }: CampaignImagesFormProps) {
   const [files, setFiles] = useState<File[]>([]);
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
@@ -46,17 +48,19 @@ export function CampaignImagesForm({ campaignId, images, run, onSuccess }: Campa
 
   return (
     <div className="space-y-6">
-      <ManagePanelForm title="Tambah Foto" submitLabel="Upload Foto" onSubmit={handleSubmit}>
-        <AttachmentListField
-          label="Foto kampanye"
-          types={["image/jpeg", "image/png", "image/webp", "image/gif"]}
-          maxFiles={5}
-          required
-          value={files}
-          onChange={setFiles}
-        />
-        <p className="text-xs">Maksimal 5 foto sekali unggah, 10 foto per kampanye.</p>
-      </ManagePanelForm>
+      {!locked && (
+        <ManagePanelForm title="Tambah Foto" submitLabel="Upload Foto" onSubmit={handleSubmit}>
+          <AttachmentListField
+            label="Foto kampanye"
+            types={["image/jpeg", "image/png", "image/webp", "image/gif"]}
+            maxFiles={5}
+            required
+            value={files}
+            onChange={setFiles}
+          />
+          <p className="text-xs">Maksimal 5 foto sekali unggah, 10 foto per kampanye.</p>
+        </ManagePanelForm>
+      )}
 
       {images.length === 0 ? (
         <p className="text-sm">Belum ada foto yang diunggah.</p>
@@ -69,16 +73,18 @@ export function CampaignImagesForm({ campaignId, images, run, onSuccess }: Campa
                 alt={`Foto kampanye ${i + 1}`}
                 className="h-20 w-full rounded-base border-2 border-border object-cover"
               />
-              <Button
-                variant="noShadow"
-                size="xs"
-                disabled={deletingId !== null}
-                onClick={() => handleDelete(image.id)}
-                aria-label={`Hapus foto ${i + 1}`}
-                className="w-full bg-danger"
-              >
-                Hapus
-              </Button>
+              {!locked && (
+                <Button
+                  variant="noShadow"
+                  size="xs"
+                  disabled={deletingId !== null}
+                  onClick={() => handleDelete(image.id)}
+                  aria-label={`Hapus foto ${i + 1}`}
+                  className="w-full bg-danger"
+                >
+                  Hapus
+                </Button>
+              )}
             </li>
           ))}
         </ul>

@@ -38,7 +38,7 @@ class CampaignUpdateController extends Controller
 
     public function destroy(Campaign $campaign, CampaignUpdate $update): JsonResponse
     {
-        $this->authorize('manage', $campaign);
+        $this->authorize('editContent', $campaign);
         abort_unless($update->campaign_id === $campaign->id, 404);
         $this->campaigns->deleteUpdate($update);
 

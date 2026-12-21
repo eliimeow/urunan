@@ -27,7 +27,7 @@ class CampaignImageController extends Controller
 
     public function destroy(Campaign $campaign, CampaignImage $image): JsonResponse
     {
-        $this->authorize('manage', $campaign);
+        $this->authorize('editContent', $campaign);
         abort_unless($image->campaign_id === $campaign->id, 404);
         $this->images->delete($campaign, $image);
 

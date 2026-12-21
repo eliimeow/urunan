@@ -891,6 +891,58 @@ export function LoginLock({ shy, className }: { shy: boolean; className?: string
   );
 }
 
+const CHAIN_LINKS = Array.from({ length: 12 }, (_, i) => i * 38 - 209);
+
+/** Seutas rantai yang ditarik masuk dari `from` (px pada SVG), miring sebesar `angle` derajat. */
+function Chain({ angle, from }: { angle: number; from: number }) {
+  return (
+    <g transform={`translate(210 130) rotate(${angle})`}>
+      <g className="chain-pull" style={{ "--chain-from": `${from}px` } as CSSProperties}>
+        {CHAIN_LINKS.map((x, i) =>
+          i % 2 === 0 ? (
+            <g key={x}>
+              <rect x={x - 25} y="-13" width="50" height="26" rx="13" strokeWidth={16} />
+              <rect x={x - 25} y="-13" width="50" height="26" rx="13" stroke="var(--silver)" strokeWidth={8} />
+            </g>
+          ) : (
+            <rect key={x} x={x - 20} y="-6" width="40" height="12" rx="6" fill="var(--silver)" />
+          )
+        )}
+      </g>
+    </g>
+  );
+}
+
+/** Gembok tertidur yang dirantai, untuk fitur yang dikunci. Rantainya melewati tepi, jadi pembungkusnya memakai `overflow-clip`. */
+export function ChainedLock({ className }: { className?: string }) {
+  return (
+    <Art viewBox="0 0 420 260" className={className}>
+      <Chain angle={-20} from={-480} />
+      <Chain angle={20} from={480} />
+      <g className="origin-[210px_70px] chain-rattle">
+        <g className="origin-[255px_110px] chain-snap">
+          <path d="M165 130V82A45 45 0 0 1 255 82V130" strokeWidth={32} strokeLinecap="butt" />
+          <path d="M165 130V82A45 45 0 0 1 255 82V130" stroke="var(--silver)" strokeWidth={24} strokeLinecap="butt" />
+        </g>
+        {/* Bayangan keras */}
+        <rect x="138" y="118" width="160" height="132" rx="26" fill="var(--foreground)" />
+        <rect x="130" y="110" width="160" height="132" rx="26" fill="var(--warning)" />
+        <path d="M148 148V138C148 132 152 128 158 128H172" stroke="var(--secondary-background)" strokeWidth={7} />
+        <path d="M168 170C174 178 186 178 192 170M228 170C234 178 246 178 252 170" strokeWidth={6} />
+        <g fill="var(--danger)" stroke="none">
+          <ellipse cx="160" cy="192" rx="11" ry="7" />
+          <ellipse cx="260" cy="192" rx="11" ry="7" />
+        </g>
+        <path d="M210 184A11 11 0 0 1 217 203L221 220H199L203 203A11 11 0 0 1 210 184Z" fill="var(--foreground)" />
+      </g>
+      <g strokeWidth={7}>
+        <path d="M286 26H302L286 44H302" className="decor-float" />
+        <path d="M318-6H342L318 20H342" className="decor-float [animation-delay:-1.6s]" />
+      </g>
+    </Art>
+  );
+}
+
 /** Kartu mahasiswa bertali; digantung di tepi atas section. */
 export function StudentCard({ className }: { className?: string }) {
   return (

@@ -1,3 +1,4 @@
+import { Lock } from "lucide-react";
 import { useState } from "react";
 import { PanelCard } from "@/components/common/PanelCard";
 import { Reveal } from "@/components/common/Reveal";
@@ -16,6 +17,7 @@ import { DonorList } from "../DonorList";
 import { CampaignOverview } from "./CampaignOverview";
 import { CampaignStatusNotice } from "./CampaignStatusNotice";
 import { DocumentList } from "./DocumentList";
+import { LockedNotice } from "./LockedNotice";
 import { UpdateList } from "./UpdateList";
 
 type ManageTab = "overview" | "donors" | "content" | "disbursements" | "withdrawals";
@@ -36,7 +38,7 @@ export function CampaignManager({ campaign, isOwner, onChanged }: CampaignManage
   const tabs: TabItem<ManageTab>[] = [
     { value: "overview", label: "Ringkasan" },
     { value: "donors", label: "Donatur" },
-    { value: "content", label: "Kelola" },
+    { value: "content", label: "Kelola", icon: suspended ? Lock : undefined },
     { value: "disbursements", label: "Pencairan" },
     { value: "withdrawals", label: `Riwayat Penarikan (${campaign.disbursements.length})` },
   ];
@@ -60,17 +62,18 @@ export function CampaignManager({ campaign, isOwner, onChanged }: CampaignManage
       )}
 
       {/* Tab berisi formulir disembunyikan, bukan dilepas, agar isiannya tidak hilang */}
-      <div hidden={tab !== "content"}>
+      <div hidden={tab !== "content"} className="space-y-6">
+        {suspended && <LockedNotice />}
         <div className="grid items-start gap-6 xl:grid-cols-[1.4fr_1fr]">
           <PanelCard title={`Catatan (${campaign.updates.length})`} className="min-w-0">
             <div className="space-y-6">
-              <CampaignUpdateForm {...actionProps} />
-              <UpdateList {...actionProps} updates={campaign.updates} />
+              {!suspended && <CampaignUpdateForm {...actionProps} />}
+              <UpdateList {...actionProps} updates={campaign.updates} locked={suspended} />
             </div>
           </PanelCard>
           <div className="min-w-0 space-y-6">
             <PanelCard title={`Foto (${campaign.images.length})`}>
-              <CampaignImagesForm {...actionProps} images={campaign.images} />
+              <CampaignImagesForm {...actionProps} images={campaign.images} locked={suspended} />
             </PanelCard>
             <PanelCard title={`Bukti (${campaign.documents.length})`}>
               <div className="space-y-6">

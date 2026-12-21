@@ -140,6 +140,39 @@ class ManageCampaignTest extends TestCase
         $this->assertSame(0, StoredFile::count());
     }
 
+    public function test_photos_and_updates_are_locked_while_suspended(): void
+    {
+        $this->campaign->update(['status' => 'suspended']);
+        $base = "/api/campaigns/{$this->campaign->id}";
+        $image = $this->campaign->images()->create(['path' => '/api/files/x']);
+        $update = CampaignUpdate::create(['campaign_id' => $this->campaign->id, 'title' => 'Awal', 'content' => 'Isi']);
+        $text = ['title' => 'Baru', 'content' => 'Isi baru'];
+        $json = ['Accept' => 'application/json'];
+        $attempts = fn () => [
+            $this->post("{$base}/images", ['images' => [$this->fakeImage()]], $json),
+            $this->deleteJson("{$base}/images/{$image->id}"),
+            $this->postJson("{$base}/updates", $text),
+            $this->putJson("{$base}/updates/{$update->id}", $text),
+            $this->deleteJson("{$base}/updates/{$update->id}"),
+        ];
+
+        foreach ([$this->owner, $this->makeUser('admin')] as $user) {
+            $this->actingAsUser($user);
+            foreach ($attempts() as $response) {
+                $response->assertForbidden()->assertJsonPath('message', 'Isi kampanye dikunci selama disuspend.');
+            }
+            // Isinya tetap bisa dilihat
+            $this->getJson("/api/my/campaigns/{$this->campaign->id}")->assertOk()->assertJsonPath('campaign.updates.0.title', 'Awal');
+        }
+        $this->actingAsUser($this->verifiedStudent());
+        $attempts()[1]->assertForbidden()->assertJsonPath('message', 'Akses ditolak.');
+
+        $this->campaign->update(['status' => 'active']);
+        $this->actingAsUser($this->owner);
+        $this->putJson("{$base}/updates/{$update->id}", $text)->assertOk();
+        $this->deleteJson("{$base}/images/{$image->id}")->assertOk();
+    }
+
     public function test_documents_only_change_while_rejected_or_draft(): void
     {
         $this->actingAsUser($this->owner);

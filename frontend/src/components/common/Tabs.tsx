@@ -1,10 +1,12 @@
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
+import type { LucideIcon } from "lucide-react";
 import { Tabs as BaseTabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
 export interface TabItem<T extends string> {
   value: T;
   label: string;
+  icon?: LucideIcon;
 }
 
 interface TabsProps<T extends string> {
@@ -36,6 +38,7 @@ export function Tabs<T extends string>({ items, value, onChange, fullWidth = fal
             value={item.value}
             className={cn("px-3 py-1.5 data-active:border-transparent data-active:bg-transparent", fullWidth && "flex-1")}
           >
+            {item.icon && <item.icon aria-hidden="true" />}
             {item.label}
           </TabsTrigger>
         ))}
