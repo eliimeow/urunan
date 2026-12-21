@@ -29,6 +29,7 @@ class CampaignTest extends TestCase
             'story' => 'Cerita',
             'target_amount' => 500000,
             'deadline_at' => now()->addDays(5)->toDateString(),
+            'documents' => [$this->fakeImage('bukti.png')],
         ];
     }
 
@@ -68,7 +69,9 @@ class CampaignTest extends TestCase
         $this->makeDonation($campaign, $donor);
 
         $this->getJson("/api/campaigns/{$campaign->slug}")->assertOk()
-            ->assertJsonStructure(['campaign' => ['category', 'user', 'updates', 'documents', 'images']]);
+            ->assertJsonStructure(['campaign' => ['category', 'user', 'updates', 'images']])
+            // Nama berkas bukti bisa memuat data pribadi
+            ->assertJsonMissingPath('campaign.documents');
         $response = $this->getJson("/api/campaigns/{$campaign->id}/donations")->assertOk()
             ->assertJsonPath('total', 2)
             ->assertJsonPath('data.0.donor_name', 'Siti')
@@ -279,11 +282,28 @@ class CampaignTest extends TestCase
         $this->assertMatchesRegularExpression('/^kampanye-baru-[a-z0-9]{5}$/', $campaign['slug']);
         $this->assertStringStartsWith('/api/files/', $campaign['cover_image']);
         $this->get($campaign['cover_image'])->assertOk();
+        $this->assertDatabaseHas('campaign_documents', ['campaign_id' => $campaign['id'], 'type' => 'supporting', 'title' => 'bukti.png']);
 
-        $this->postJson('/api/campaigns', $this->payload(['submit_for_review' => false]))->assertCreated()
+        $this->postJson('/api/campaigns', $this->payload(['submit_for_review' => false, 'documents' => []]))->assertCreated()
             ->assertJsonPath('campaign.status', 'draft')->assertJsonPath('campaign.cover_image', null);
         $this->getJson('/api/my/campaigns')->assertOk()->assertJsonCount(2, 'campaigns')
             ->assertJsonStructure(['campaigns' => [['category', 'user' => ['student_profile']]]]);
+    }
+
+    public function test_submission_needs_one_to_five_valid_documents(): void
+    {
+        $this->actingAsUser($this->verifiedStudent());
+        $submit = fn (array $documents) => $this->post('/api/campaigns', $this->payload(['documents' => $documents]), self::JSON);
+
+        $submit([])->assertStatus(422)->assertJsonPath('errors.documents.0', 'Lampirkan minimal 1 bukti pendukung.');
+        $submit(array_fill(0, 6, $this->fakeImage()))->assertJsonValidationErrors('documents');
+        $submit([UploadedFile::fake()->create('x.exe', 1)])->assertJsonValidationErrors('documents.0');
+        $submit([UploadedFile::fake()->create('besar.pdf', 5121, 'application/pdf')])
+            ->assertJsonPath('errors', ['documents.0' => ['Ukuran tiap bukti maksimal 5 MB.']]);
+        $this->assertSame([0, 0], [Campaign::count(), CampaignDocument::count()]);
+
+        $submit([UploadedFile::fake()->create('pas.pdf', 5120, 'application/pdf'), ...array_fill(0, 4, $this->fakeImage())])->assertCreated();
+        $this->assertSame(5, CampaignDocument::count());
     }
 
     public function test_generated_slug_and_document_title_fit_their_columns(): void
@@ -291,7 +311,7 @@ class CampaignTest extends TestCase
         $this->actingAsUser($this->verifiedStudent());
 
         // Di slug, "@" menjadi "-at-", jadi hasilnya bisa jauh lebih panjang dari judulnya
-        $campaign = $this->postJson('/api/campaigns', $this->payload(['title' => str_repeat('@', 160)]))->assertCreated()->json('campaign');
+        $campaign = $this->postJson('/api/campaigns', $this->payload(['title' => str_repeat('@', 160), 'submit_for_review' => false]))->assertCreated()->json('campaign');
         $this->assertLessThanOrEqual(190, strlen($campaign['slug']));
 
         // Tanpa judul, dokumen memakai nama berkasnya
@@ -305,6 +325,7 @@ class CampaignTest extends TestCase
     {
         $owner = $this->verifiedStudent();
         $campaign = $this->makeCampaign($owner, ['status' => 'rejected', 'rejection_reason' => 'Kurang']);
+        $this->makeDocument($campaign);
 
         $this->actingAsUser($this->verifiedStudent());
         $this->putJson("/api/campaigns/{$campaign->id}", ['target_amount' => 1])
@@ -354,12 +375,16 @@ class CampaignTest extends TestCase
     public function test_submit_for_review_is_owner_only(): void
     {
         $owner = $this->verifiedStudent();
-        $url = "/api/campaigns/{$this->makeCampaign($owner, ['status' => 'draft'])->id}/submit-review";
+        $campaign = $this->makeCampaign($owner, ['status' => 'draft']);
+        $url = "/api/campaigns/{$campaign->id}/submit-review";
 
         $this->actingAsRole('admin');
         $this->postJson($url)->assertStatus(403)->assertJsonPath('message', 'Akses ditolak.');
 
         $this->actingAsUser($owner);
+        $this->postJson($url)->assertStatus(422)
+            ->assertExactJson(['message' => 'Unggah minimal 1 bukti pendukung sebelum mengajukan kampanye.']);
+        $this->makeDocument($campaign);
         $this->postJson($url)->assertOk()->assertJsonPath('campaign.status', 'pending_review');
         $this->postJson($url)->assertStatus(422)
             ->assertExactJson(['message' => 'Hanya kampanye draft atau ditolak yang dapat diajukan ulang.']);
@@ -368,7 +393,7 @@ class CampaignTest extends TestCase
     public function test_documents_are_private(): void
     {
         $owner = $this->verifiedStudent();
-        $campaign = $this->makeCampaign($owner);
+        $campaign = $this->makeCampaign($owner, ['status' => 'rejected']);
         $url = "/api/campaigns/{$campaign->id}/documents";
 
         $this->actingAsUser($owner);

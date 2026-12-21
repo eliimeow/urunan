@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CampaignDocument extends Model
 {
+    public const MAX_PER_CAMPAIGN = 5;
+    public const MAX_KILOBYTES = 5120;
+    public const MIMES = 'jpg,jpeg,png,webp,pdf';
+    public const TYPE_SUPPORTING = 'supporting';
+
     protected $fillable = [
         'campaign_id',
         'type',

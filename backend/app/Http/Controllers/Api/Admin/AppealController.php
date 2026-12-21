@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ReviewAppealRequest;
 use App\Models\SuspensionAppeal;
 use App\Services\Admin\AppealService;
+use App\Services\Support\AppealAttachments;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AppealController extends Controller
@@ -30,6 +32,11 @@ class AppealController extends Controller
     public function export(Request $request): StreamedResponse
     {
         return $this->appeals->export($this->statusFilter($request), $this->filter($request, 'tag'), $this->searchFilter($request));
+    }
+
+    public function attachment(SuspensionAppeal $appeal, string $file, AppealAttachments $attachments): Response
+    {
+        return $attachments->response($appeal, $file);
     }
 
     public function review(ReviewAppealRequest $request, SuspensionAppeal $appeal): JsonResponse

@@ -1,6 +1,6 @@
 import type { Campaign } from "./campaign";
 import type { Tier } from "./tier";
-import type { AppealStatus, SuspensionTag, User } from "./user";
+import type { AppealAttachment, AppealStatus, SuspensionTag, User } from "./user";
 
 /** Pengguna di daftar admin, lengkap dengan jumlah aktivitasnya. */
 export interface AdminUser extends Omit<User, "student_profile"> {
@@ -84,6 +84,7 @@ export interface AdminCampaignDetail extends Omit<Campaign, "user"> {
 export interface AdminAppeal {
   id: number;
   message: string;
+  attachments: AppealAttachment[];
   status: AppealStatus;
   admin_response: string | null;
   reviewed_at: string | null;

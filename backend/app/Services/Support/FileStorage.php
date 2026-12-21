@@ -65,6 +65,12 @@ class FileStorage
         return $this->respond($id, StoredFile::PUBLIC, $ifNoneMatch);
     }
 
+    /** Nama berkas untuk ditampilkan. Nama dari perangkat pengguna bisa terlalu panjang, atau bukan UTF-8. */
+    public static function displayName(UploadedFile $file): string
+    {
+        return mb_substr(mb_scrub($file->getClientOriginalName()), 0, 150);
+    }
+
     private function store(UploadedFile $file, string $directory, string $visibility): string
     {
         $contents = (string) file_get_contents($file->getRealPath());

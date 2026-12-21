@@ -15,6 +15,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -67,7 +68,6 @@ class CampaignService
             'user.studentProfile:user_id,university,faculty,major,verification_status',
             'updates',
             'images:id,campaign_id,path',
-            'documents:id,campaign_id,type,title,mime_type,file_size,created_at',
         ])->where('slug', $slug)->first();
 
         $this->ensureVisible($campaign, $viewer);
@@ -170,25 +170,33 @@ class CampaignService
             ->unsetRelation('activeSuspension');
     }
 
-    /** @param  array<string, mixed>  $data  Data tervalidasi dari StoreCampaignRequest */
-    public function create(User $owner, array $data, ?UploadedFile $cover, bool $submitForReview): Campaign
+    /**
+     * @param  array<string, mixed>  $data  Data tervalidasi dari StoreCampaignRequest
+     * @param  UploadedFile[]  $documents
+     */
+    public function create(User $owner, array $data, ?UploadedFile $cover, array $documents, bool $submitForReview): Campaign
     {
         $this->ensureCanAddCampaign($owner->id);
 
-        $campaign = Campaign::create([
-            'user_id' => $owner->id,
-            'category_id' => $data['category_id'],
-            'title' => $data['title'],
-            'slug' => $this->generateSlug($data['title']),
-            'short_description' => $data['short_description'],
-            'story' => $data['story'],
-            'cover_image' => $cover ? $this->storeCover($cover) : null,
-            'target_amount' => $data['target_amount'],
-            'deadline_at' => $data['deadline_at'],
-            'status' => $submitForReview ? Campaign::STATUS_PENDING_REVIEW : Campaign::STATUS_DRAFT,
-        ]);
+        return DB::transaction(function () use ($owner, $data, $cover, $documents, $submitForReview) {
+            $campaign = Campaign::create([
+                'user_id' => $owner->id,
+                'category_id' => $data['category_id'],
+                'title' => $data['title'],
+                'slug' => $this->generateSlug($data['title']),
+                'short_description' => $data['short_description'],
+                'story' => $data['story'],
+                'cover_image' => $cover ? $this->storeCover($cover) : null,
+                'target_amount' => $data['target_amount'],
+                'deadline_at' => $data['deadline_at'],
+                'status' => $submitForReview ? Campaign::STATUS_PENDING_REVIEW : Campaign::STATUS_DRAFT,
+            ]);
+            foreach ($documents as $document) {
+                $this->storeDocument($campaign, $document, CampaignDocument::TYPE_SUPPORTING, null);
+            }
 
-        return $campaign->load('category:id,name,slug');
+            return $campaign->load('category:id,name,slug');
+        });
     }
 
     /** @param  array<string, mixed>  $data  Data tervalidasi dari UpdateCampaignRequest */
@@ -200,14 +208,15 @@ class CampaignService
             $this->ensureCanAddCampaign($campaign->user_id);
         }
 
-        if ($cover) {
-            $data['cover_image'] = $this->storeCover($cover);
-        }
-
         // Kampanye yang ditolak otomatis diajukan ulang setelah diperbaiki
         if ($campaign->status === Campaign::STATUS_REJECTED) {
+            $this->ensureHasDocument($campaign);
             $data['status'] = Campaign::STATUS_PENDING_REVIEW;
             $data['rejection_reason'] = null;
+        }
+
+        if ($cover) {
+            $data['cover_image'] = $this->storeCover($cover);
         }
 
         $oldCover = $campaign->cover_image;
@@ -223,41 +232,72 @@ class CampaignService
 
     public function submitForReview(Campaign $campaign): Campaign
     {
-        if (!in_array($campaign->status, Campaign::SUBMITTABLE_STATUSES, true)) {
-            throw new ApiException('Hanya kampanye draft atau ditolak yang dapat diajukan ulang.');
-        }
-        $this->ensureCanAddCampaign($campaign->user_id);
+        return DB::transaction(function () use ($campaign) {
+            $locked = Campaign::lockForUpdate()->findOrFail($campaign->id);
+            if (!in_array($locked->status, Campaign::SUBMITTABLE_STATUSES, true)) {
+                throw new ApiException('Hanya kampanye draft atau ditolak yang dapat diajukan ulang.');
+            }
+            $this->ensureCanAddCampaign($locked->user_id);
+            $this->ensureHasDocument($locked);
 
-        $campaign->update([
-            'status' => Campaign::STATUS_PENDING_REVIEW,
-            'rejection_reason' => null,
-        ]);
+            $locked->update([
+                'status' => Campaign::STATUS_PENDING_REVIEW,
+                'rejection_reason' => null,
+            ]);
 
-        return $campaign->fresh();
+            return $locked->fresh();
+        });
     }
 
     public function addDocument(Campaign $campaign, UploadedFile $file, string $type, ?string $title): CampaignDocument
     {
+        return DB::transaction(function () use ($campaign, $file, $type, $title) {
+            $locked = $this->lockForDocuments($campaign);
+            if ($locked->documents()->count() >= CampaignDocument::MAX_PER_CAMPAIGN) {
+                throw new ApiException('Maksimal ' . CampaignDocument::MAX_PER_CAMPAIGN . ' bukti per kampanye. Hapus salah satunya terlebih dahulu.');
+            }
+
+            return $this->storeDocument($locked, $file, $type, $title);
+        });
+    }
+
+    public function deleteDocument(Campaign $campaign, CampaignDocument $document): void
+    {
+        DB::transaction(function () use ($campaign, $document) {
+            $this->lockForDocuments($campaign);
+            $document->delete();
+            $this->files->deletePrivate($document->file_path);
+        });
+    }
+
+    /** Bukti adalah dasar keputusan admin, jadi hanya bisa diubah selama kampanye belum diajukan atau ditolak. */
+    private function lockForDocuments(Campaign $campaign): Campaign
+    {
+        $locked = Campaign::lockForUpdate()->findOrFail($campaign->id);
+        if (!in_array($locked->status, Campaign::SUBMITTABLE_STATUSES, true)) {
+            throw new ApiException('Bukti hanya dapat diubah saat kampanye ditolak atau belum diajukan.', 403);
+        }
+
+        return $locked;
+    }
+
+    private function ensureHasDocument(Campaign $campaign): void
+    {
+        if (!$campaign->documents()->exists()) {
+            throw new ApiException('Unggah minimal 1 bukti pendukung sebelum mengajukan kampanye.');
+        }
+    }
+
+    private function storeDocument(Campaign $campaign, UploadedFile $file, string $type, ?string $title): CampaignDocument
+    {
         return CampaignDocument::create([
             'campaign_id' => $campaign->id,
             'type' => $type,
-            // Nama berkas dari perangkat pengguna bisa lebih panjang dari kolomnya, atau bukan UTF-8
-            'title' => $title ?? mb_substr(mb_scrub($file->getClientOriginalName()), 0, 150),
+            'title' => $title ?? FileStorage::displayName($file),
             'file_path' => $this->files->storePrivate($file, "campaign-documents/{$campaign->id}"),
             'mime_type' => $file->getMimeType(),
             'file_size' => $file->getSize(),
         ]);
-    }
-
-    /** Berkas bukti dikunci selama suspend agar masih bisa diperiksa admin. */
-    public function deleteDocument(Campaign $campaign, CampaignDocument $document): void
-    {
-        if ($campaign->status === Campaign::STATUS_SUSPENDED) {
-            throw new ApiException('Bukti tidak dapat dihapus selama kampanye disuspend.', 403);
-        }
-
-        $document->delete();
-        $this->files->deletePrivate($document->file_path);
     }
 
     public function editUpdate(CampaignUpdate $update, string $title, string $content): CampaignUpdate

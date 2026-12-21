@@ -5,8 +5,11 @@ namespace Tests\Feature;
 use App\Models\Campaign;
 use App\Models\CampaignAppeal;
 use App\Models\CampaignSuspension;
+use App\Models\StoredFile;
 use App\Models\User;
+use App\Services\Support\FileStorage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\CreatesDomainData;
 use Tests\Concerns\ReadsCsv;
@@ -142,6 +145,40 @@ class CampaignSuspensionTest extends TestCase
         $this->assertTrue($this->ownerView()['suspension_view']['can_appeal']);
     }
 
+    public function test_appeal_attachments_are_limited_private_and_removed_on_withdraw(): void
+    {
+        $this->suspend();
+        $this->actingAsUser($this->owner);
+        $url = "/api/campaigns/{$this->campaign->id}/appeal";
+        $send = fn (array $files) => $this->post($url, self::APPEAL + ['attachments' => $files], ['Accept' => 'application/json']);
+
+        $send(array_fill(0, 4, $this->fakeImage()))->assertJsonPath('errors.attachments.0', 'Lampiran maksimal 3 berkas.');
+        $send([UploadedFile::fake()->create('besar.pdf', 5121, 'application/pdf')])
+            ->assertJsonPath('errors', ['attachments.0' => ['Ukuran tiap lampiran maksimal 5 MB.']]);
+        $send([UploadedFile::fake()->create('x.exe', 1)])->assertJsonValidationErrors('attachments.0');
+        $this->assertSame([0, 0], [CampaignAppeal::count(), StoredFile::count()]);
+
+        $send(array_fill(0, 3, $this->fakeImage('nota.png')))->assertCreated();
+        $this->assertSame('nota.png', $this->ownerView()['suspension_view']['appeals'][0]['attachments'][0]['name']);
+
+        $appeal = CampaignAppeal::firstOrFail();
+        $download = fn (string $file) => $this->getJson("/api/admin/campaign-appeals/{$appeal->id}/attachments/{$file}");
+        $file = $appeal->attachments[0]['id'];
+        $download($file)->assertForbidden();
+        $this->getJson("/api/files/{$file}")->assertNotFound();
+
+        $this->actingAsUser($this->admin);
+        $this->getJson('/api/admin/campaign-appeals')->assertJsonCount(3, 'appeals.0.attachments');
+        $download($file)->assertOk();
+        // File privat lain, misalnya KTM, tidak bisa dibuka lewat banding
+        $other = app(FileStorage::class)->storePrivate($this->fakeImage(), 'students');
+        $download($other)->assertNotFound();
+
+        $this->actingAsUser($this->owner);
+        $this->deleteJson($url)->assertOk();
+        $this->assertSame([$other], StoredFile::pluck('id')->all());
+    }
+
     public function test_approved_appeal_reactivates_campaign_and_resets_cooldown(): void
     {
         $this->suspend();
@@ -245,6 +282,7 @@ class CampaignSuspensionTest extends TestCase
         $payload = [
             'category_id' => $this->makeCategory()->id, 'title' => 'Baru', 'short_description' => 'R', 'story' => 'C',
             'target_amount' => 100000, 'deadline_at' => now()->addDays(20)->toDateString(),
+            'documents' => [$this->fakeImage()],
         ];
         $second = $this->makeCampaign($this->owner);
         $pending = $this->makeCampaign($this->owner, ['status' => 'pending_review', 'published_at' => null]);

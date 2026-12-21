@@ -8,12 +8,14 @@ use App\Models\CampaignAppeal;
 use App\Models\CampaignSuspension;
 use App\Models\SuspensionAppeal;
 use App\Models\User;
+use App\Services\Support\AppealAttachments;
 use App\Services\Support\AppealRules;
 use App\Services\Support\AuditLogger;
 use App\Services\Support\CsvExporter;
 use App\Services\Support\TextSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -28,8 +30,12 @@ class CampaignSuspensionService
         'reviewer:id,name',
     ];
 
-    public function __construct(private AuditLogger $audit, private AppealRules $rules, private CsvExporter $csv)
-    {
+    public function __construct(
+        private AuditLogger $audit,
+        private AppealRules $rules,
+        private AppealAttachments $attachments,
+        private CsvExporter $csv,
+    ) {
     }
 
     public function suspend(Campaign $campaign, User $admin, string $tag, string $reason): CampaignSuspension
@@ -109,14 +115,15 @@ class CampaignSuspensionService
                 'suspended_by' => $suspension->admin?->name,
             ],
             'appeals' => $suspension->appeals
-                ->map(fn (CampaignAppeal $appeal) => $appeal->only(['id', 'message', 'status', 'admin_response', 'reviewed_at', 'created_at']))
+                ->map(fn (CampaignAppeal $appeal) => $appeal->only(['id', 'message', 'attachments', 'status', 'admin_response', 'reviewed_at', 'created_at']))
                 ->values(),
         ] + $this->rules->eligibility($suspension->is_permanent, $suspension->appeals);
     }
 
-    public function submitAppeal(Campaign $campaign, User $owner, string $message): CampaignAppeal
+    /** @param  UploadedFile[]  $files */
+    public function submitAppeal(Campaign $campaign, User $owner, string $message, array $files): CampaignAppeal
     {
-        return DB::transaction(function () use ($campaign, $owner, $message) {
+        return DB::transaction(function () use ($campaign, $owner, $message, $files) {
             $suspension = $campaign->activeSuspension()->lockForUpdate()->first();
             if (!$suspension) {
                 throw new ApiException('Kampanye ini tidak sedang disuspend.', 409);
@@ -127,6 +134,7 @@ class CampaignSuspensionService
                 'suspension_id' => $suspension->id,
                 'user_id' => $owner->id,
                 'message' => $message,
+                'attachments' => $this->attachments->store($files),
                 'status' => SuspensionAppeal::STATUS_PENDING,
             ]);
         });
@@ -135,12 +143,15 @@ class CampaignSuspensionService
     /** Tarik banding yang belum diproses. */
     public function withdrawAppeal(Campaign $campaign): void
     {
-        $deleted = $campaign->activeSuspension()->first()
-            ?->appeals()->where('status', SuspensionAppeal::STATUS_PENDING)->delete();
+        DB::transaction(function () use ($campaign) {
+            $appeal = $campaign->activeSuspension()->first()
+                ?->appeals()->where('status', SuspensionAppeal::STATUS_PENDING)->lockForUpdate()->first();
+            if (!$appeal) {
+                throw new ApiException('Banding tidak ditemukan atau sudah diproses.', 404);
+            }
 
-        if (!$deleted) {
-            throw new ApiException('Banding tidak ditemukan atau sudah diproses.', 404);
-        }
+            $this->attachments->deleteWithAppeal($appeal);
+        });
     }
 
     /** @param  string[]|null  $statuses */

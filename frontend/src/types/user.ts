@@ -39,9 +39,15 @@ export interface StudentProfile {
 export type SuspensionTag = "scam" | "abuse" | "spam" | "fake_identity" | "harassment" | "other";
 export type AppealStatus = "pending" | "approved" | "rejected" | "permanent";
 
+export interface AppealAttachment {
+  id: string;
+  name: string;
+}
+
 interface Appeal {
   id: number;
   message: string;
+  attachments: AppealAttachment[];
   status: AppealStatus;
   admin_response: string | null;
   reviewed_at: string | null;

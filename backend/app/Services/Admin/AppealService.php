@@ -6,12 +6,14 @@ use App\Exceptions\ApiException;
 use App\Models\SuspensionAppeal;
 use App\Models\User;
 use App\Models\UserSuspension;
+use App\Services\Support\AppealAttachments;
 use App\Services\Support\AppealRules;
 use App\Services\Support\AuditLogger;
 use App\Services\Support\CsvExporter;
 use App\Services\Support\TextSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -23,6 +25,7 @@ class AppealService
         private AuditLogger $audit,
         private SuspensionService $suspensions,
         private AppealRules $rules,
+        private AppealAttachments $attachments,
         private CsvExporter $csv,
     ) {
     }
@@ -46,7 +49,7 @@ class AppealService
         }
 
         $appeals = $suspension->appeals()->latest('id')
-            ->get(['id', 'message', 'status', 'admin_response', 'reviewed_at', 'created_at']);
+            ->get(['id', 'message', 'attachments', 'status', 'admin_response', 'reviewed_at', 'created_at']);
 
         return [
             'suspension' => [
@@ -60,13 +63,14 @@ class AppealService
         ] + $this->rules->eligibility($suspension->is_permanent, $appeals);
     }
 
-    public function submit(User $user, string $message): SuspensionAppeal
+    /** @param  UploadedFile[]  $files */
+    public function submit(User $user, string $message, array $files): SuspensionAppeal
     {
         if ($user->is_active) {
             throw new ApiException('Akun Anda tidak sedang disuspend.', 404);
         }
 
-        return DB::transaction(function () use ($user, $message) {
+        return DB::transaction(function () use ($user, $message, $files) {
             $suspension = $user->activeSuspension()->lockForUpdate()->first();
             if (!$suspension) {
                 throw new ApiException('Akun ini tidak dapat mengajukan banding.', 403);
@@ -78,6 +82,7 @@ class AppealService
                 'suspension_id' => $suspension->id,
                 'user_id' => $user->id,
                 'message' => $message,
+                'attachments' => $this->attachments->store($files),
                 'status' => SuspensionAppeal::STATUS_PENDING,
             ]);
         });
@@ -86,14 +91,18 @@ class AppealService
     /** Tarik kembali banding yang belum diproses. */
     public function withdraw(User $user, int $appealId): void
     {
-        $deleted = SuspensionAppeal::where('id', $appealId)
-            ->where('user_id', $user->id)
-            ->where('status', SuspensionAppeal::STATUS_PENDING)
-            ->delete();
+        DB::transaction(function () use ($user, $appealId) {
+            $appeal = SuspensionAppeal::where('id', $appealId)
+                ->where('user_id', $user->id)
+                ->where('status', SuspensionAppeal::STATUS_PENDING)
+                ->lockForUpdate()
+                ->first();
+            if (!$appeal) {
+                throw new ApiException('Banding tidak ditemukan atau sudah diproses.', 404);
+            }
 
-        if (!$deleted) {
-            throw new ApiException('Banding tidak ditemukan atau sudah diproses.', 404);
-        }
+            $this->attachments->deleteWithAppeal($appeal);
+        });
     }
 
     /** @param  string[]|null  $statuses */

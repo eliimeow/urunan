@@ -1,5 +1,6 @@
-import { Ban, Clock, Gavel } from "lucide-react";
+import { Ban, Clock, Gavel, Paperclip } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { AttachmentListField, PROOF_FILES } from "@/components/common/AttachmentField";
 import { confirmAction } from "@/components/common/ConfirmDialog";
 import { Field } from "@/components/common/form";
 import { LoadingButton } from "@/components/common/LoadingButton";
@@ -10,10 +11,13 @@ import { ApiError, getErrorMessage } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
 import type { SuspensionView } from "@/types";
 
+/** Sama dengan AppealAttachments::MAX_FILES di backend. */
+const MAX_ATTACHMENTS = 3;
+
 interface AppealPanelProps {
   view: SuspensionView;
   /** Kirim banding, perbarui datanya, lalu kembalikan pesan suksesnya. */
-  onSubmit: (message: string) => Promise<string>;
+  onSubmit: (message: string, attachments: File[]) => Promise<string>;
   /** Tarik banding, perbarui datanya, lalu kembalikan pesan suksesnya. */
   onWithdraw: (appealId: number) => Promise<string>;
 }
@@ -35,6 +39,16 @@ export function AppealPanel({ view, onSubmit, onWithdraw }: AppealPanelProps) {
                 <span>{formatDateTime(appeal.created_at)}</span>
               </div>
               <p className="mt-2 whitespace-pre-line">“{appeal.message}”</p>
+              {appeal.attachments.length > 0 && (
+                <ul className="mt-2 space-y-1" aria-label="Lampiran">
+                  {appeal.attachments.map((attachment) => (
+                    <li key={attachment.id} className="flex items-start gap-2">
+                      <Paperclip className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                      <span className="min-w-0 break-words">{attachment.name}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {appeal.admin_response && (
                 <p className="mt-2 border-t-2 border-border pt-2">
                   <strong>Jawaban admin:</strong> {appeal.admin_response}
@@ -99,7 +113,9 @@ function WithdrawButton({ onWithdraw }: { onWithdraw: () => Promise<string> }) {
 
 function AppealForm({ onSubmit }: Pick<AppealPanelProps, "onSubmit">) {
   const [message, setMessage] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
   const [fieldError, setFieldError] = useState<string>();
+  const [filesError, setFilesError] = useState<string>();
   const [sending, setSending] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
@@ -109,13 +125,19 @@ function AppealForm({ onSubmit }: Pick<AppealPanelProps, "onSubmit">) {
       return;
     }
     setFieldError(undefined);
+    setFilesError(undefined);
 
     setSending(true);
     try {
-      toast.add({ type: "success", title: "Berhasil", description: await onSubmit(message.trim()) });
+      toast.add({ type: "success", title: "Berhasil", description: await onSubmit(message.trim(), files) });
       setMessage("");
+      setFiles([]);
     } catch (err) {
-      setFieldError(err instanceof ApiError && err.fieldErrors.message ? err.fieldErrors.message : getErrorMessage(err, "Gagal mengajukan banding."));
+      const fieldErrors = err instanceof ApiError ? err.fieldErrors : {};
+      // Kunci error lampiran bisa "attachments" atau "attachments.0"
+      const attachmentError = Object.entries(fieldErrors).find(([field]) => field.startsWith("attachments"))?.[1];
+      setFilesError(attachmentError);
+      setFieldError(fieldErrors.message ?? (attachmentError ? undefined : getErrorMessage(err, "Gagal mengajukan banding.")));
     }
     setSending(false);
   }
@@ -132,6 +154,14 @@ function AppealForm({ onSubmit }: Pick<AppealPanelProps, "onSubmit">) {
           aria-invalid={Boolean(fieldError)}
         />
       </Field>
+      <AttachmentListField
+        {...PROOF_FILES}
+        label={`Lampiran (opsional, maks. ${MAX_ATTACHMENTS} berkas)`}
+        maxFiles={MAX_ATTACHMENTS}
+        value={files}
+        onChange={setFiles}
+        error={filesError}
+      />
       <LoadingButton type="submit" loading={sending}>
         Ajukan Banding
       </LoadingButton>

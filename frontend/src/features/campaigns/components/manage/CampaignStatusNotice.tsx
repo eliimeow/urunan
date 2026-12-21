@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { Alert } from "@/components/common/Alert";
+import { LoadingButton } from "@/components/common/LoadingButton";
 import { Card, CardContent } from "@/components/ui/card";
 import { AppealPanel } from "@/features/suspension/components/AppealPanel";
 import { SuspensionDetails } from "@/features/suspension/components/SuspensionDetails";
+import { runAction } from "@/lib/run-action";
 import type { ManagedCampaign } from "@/types";
-import { submitCampaignAppeal, withdrawCampaignAppeal } from "../../api";
+import { resubmitCampaign, submitCampaignAppeal, withdrawCampaignAppeal } from "../../api";
 
 interface CampaignStatusNoticeProps {
   campaign: ManagedCampaign;
@@ -16,8 +19,8 @@ interface CampaignStatusNoticeProps {
 export function CampaignStatusNotice({ campaign, isOwner, onChanged }: CampaignStatusNoticeProps) {
   const view = campaign.suspension_view;
 
-  async function appeal(text: string) {
-    const { message } = await submitCampaignAppeal(campaign.id, text);
+  async function appeal(text: string, files: File[]) {
+    const { message } = await submitCampaignAppeal(campaign.id, text, files);
     await onChanged();
     return message;
   }
@@ -39,6 +42,7 @@ export function CampaignStatusNotice({ campaign, isOwner, onChanged }: CampaignS
     return (
       <Alert tone="error" title="Kampanye ditolak" className="mt-0">
         {campaign.rejection_reason ?? "Perlu perbaikan data."}
+        {isOwner && <Resubmit campaign={campaign} onChanged={onChanged} />}
       </Alert>
     );
   }
@@ -56,4 +60,28 @@ export function CampaignStatusNotice({ campaign, isOwner, onChanged }: CampaignS
     );
   }
   return null;
+}
+
+function Resubmit({ campaign, onChanged }: Pick<CampaignStatusNoticeProps, "campaign" | "onChanged">) {
+  const [sending, setSending] = useState(false);
+  const hasDocument = campaign.documents.length > 0;
+
+  async function resubmit() {
+    setSending(true);
+    if (await runAction(() => resubmitCampaign(campaign.id), "Gagal mengajukan ulang kampanye.")) await onChanged();
+    setSending(false);
+  }
+
+  return (
+    <div className="mt-3 space-y-3">
+      <p>
+        {hasDocument
+          ? "Perbarui bukti di tab Kelola bila perlu, lalu ajukan ulang."
+          : "Unggah minimal 1 bukti di tab Kelola sebelum mengajukan ulang."}
+      </p>
+      <LoadingButton size="sm" variant="neutral" loading={sending} disabled={!hasDocument} onClick={resubmit}>
+        Ajukan Ulang
+      </LoadingButton>
+    </div>
+  );
 }

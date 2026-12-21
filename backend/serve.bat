@@ -1,6 +1,7 @@
 @echo off
 rem Server development di http://localhost:8080 dengan OPcache aktif.
 rem "artisan serve" tidak mengaktifkan OPcache sehingga tiap request jauh lebih lambat.
+rem Batas unggah disamakan dengan docker\php.ini; bawaan PHP hanya 2 MB per berkas.
 setlocal
 set "PHP=php"
 rem Terminal yang dibuka sebelum PHP dipasang belum mengenal perintah php
@@ -12,4 +13,4 @@ where php >nul 2>nul || set "PHP=%LOCALAPPDATA%\Microsoft\WinGet\Packages\PHP.PH
 )
 cd /d "%~dp0public"
 echo Backend berjalan di http://localhost:8080  (Ctrl+C untuk berhenti)
-"%PHP%" -d zend_extension=opcache -d opcache.enable=1 -S localhost:8080 ..\vendor\laravel\framework\src\Illuminate\Foundation\resources\server.php
+"%PHP%" -d zend_extension=opcache -d opcache.enable=1 -d upload_max_filesize=8M -d post_max_size=32M -d memory_limit=256M -S localhost:8080 ..\vendor\laravel\framework\src\Illuminate\Foundation\resources\server.php

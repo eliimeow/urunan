@@ -11,9 +11,10 @@ class CampaignAppeal extends Model
 {
     use OrdersByPriority;
 
-    protected $fillable = ['suspension_id', 'user_id', 'message', 'status', 'admin_response', 'reviewed_by', 'reviewed_at'];
+    protected $fillable = ['suspension_id', 'user_id', 'message', 'attachments', 'status', 'admin_response', 'reviewed_by', 'reviewed_at'];
 
     protected $casts = [
+        'attachments' => 'array',
         'reviewed_at' => 'datetime',
     ];
 

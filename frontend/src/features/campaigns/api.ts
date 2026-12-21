@@ -37,6 +37,7 @@ interface CreateCampaignInput {
   target_amount: string;
   deadline_at: string;
   cover_image: File | null;
+  documents: File[];
 }
 
 interface UploadDocumentInput {
@@ -109,13 +110,16 @@ export type StatsRange = 7 | 30 | 91;
 export const getCampaignStats = (id: number, days: StatsRange) =>
   api.get<CampaignStats>(`/api/my/campaigns/${id}/stats?days=${days}`);
 
-export const submitCampaignAppeal = (campaignId: number, message: string) =>
-  api.post(`/api/campaigns/${campaignId}/appeal`, { message });
+export const submitCampaignAppeal = (campaignId: number, message: string, attachments: File[]) =>
+  api.post(`/api/campaigns/${campaignId}/appeal`, toFormData({ message, attachments }));
 
 export const withdrawCampaignAppeal = (campaignId: number) => api.delete(`/api/campaigns/${campaignId}/appeal`);
 
 export const createCampaign = (input: CreateCampaignInput) =>
   api.post("/api/campaigns", toFormData({ ...input, submit_for_review: "1" }));
+
+/** Ajukan ulang kampanye yang ditolak. */
+export const resubmitCampaign = (campaignId: number) => api.post(`/api/campaigns/${campaignId}/submit-review`);
 
 export const uploadDocument = (campaignId: number, input: UploadDocumentInput) =>
   api.post(`/api/campaigns/${campaignId}/documents`, toFormData({ ...input }));

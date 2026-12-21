@@ -22,9 +22,10 @@ class SuspensionAppeal extends Model
     public const ACTION_PERMANENT = 'permanent';
     public const ACTIONS = [self::ACTION_APPROVE, self::ACTION_REJECT, self::ACTION_PERMANENT];
 
-    protected $fillable = ['suspension_id', 'user_id', 'message', 'status', 'admin_response', 'reviewed_by', 'reviewed_at'];
+    protected $fillable = ['suspension_id', 'user_id', 'message', 'attachments', 'status', 'admin_response', 'reviewed_by', 'reviewed_at'];
 
     protected $casts = [
+        'attachments' => 'array',
         'reviewed_at' => 'datetime',
     ];
 

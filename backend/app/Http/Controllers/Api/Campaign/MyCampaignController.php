@@ -62,7 +62,8 @@ class MyCampaignController extends Controller
             $request->user(),
             $request->validated(),
             $request->file('cover_image'),
-            $request->boolean('submit_for_review', true)
+            $request->validated('documents', []),
+            $request->submitsForReview()
         );
 
         return response()->json([

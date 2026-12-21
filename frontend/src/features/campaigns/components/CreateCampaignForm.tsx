@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react";
-import { AttachmentField } from "@/components/common/AttachmentField";
+import { AttachmentField, AttachmentListField, PROOF_FILES } from "@/components/common/AttachmentField";
 import { DatePicker } from "@/components/common/DatePicker";
 import { SelectInput } from "@/components/common/SelectInput";
 import { Field, SubmitButton, TextField } from "@/components/common/form";
@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useActionAlert } from "@/hooks/useActionAlert";
 import type { Category } from "@/types";
 import { createCampaign } from "../api";
+import { MAX_DOCUMENTS } from "../utils";
 
 interface CreateCampaignFormProps {
   categories: Category[];
@@ -31,6 +32,7 @@ export function CreateCampaignForm({ categories, onCreated }: CreateCampaignForm
   const [deadline, setDeadline] = useState("");
   const [deadlineError, setDeadlineError] = useState<string>();
   const [cover, setCover] = useState<File | null>(null);
+  const [documents, setDocuments] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const { alert, run } = useActionAlert();
 
@@ -55,6 +57,7 @@ export function CreateCampaignForm({ categories, onCreated }: CreateCampaignForm
           target_amount: targetAmount,
           deadline_at: deadline,
           cover_image: cover,
+          documents,
         }),
       "Gagal membuat kampanye."
     );
@@ -65,6 +68,7 @@ export function CreateCampaignForm({ categories, onCreated }: CreateCampaignForm
     setShortDescription("");
     setStory("");
     setCover(null);
+    setDocuments([]);
     await onCreated();
   }
 
@@ -116,6 +120,19 @@ export function CreateCampaignForm({ categories, onCreated }: CreateCampaignForm
           </Field>
           <DatePicker label="Batas Waktu" value={deadline} onChange={setDeadline} minDate={tomorrow()} error={deadlineError} />
           <AttachmentField label="Gambar Sampul (opsional)" value={cover} onChange={setCover} />
+          <div className="space-y-2 sm:col-span-2">
+            <AttachmentListField
+              {...PROOF_FILES}
+              label={`Bukti Pendukung (1 sampai ${MAX_DOCUMENTS} berkas)`}
+              maxFiles={MAX_DOCUMENTS}
+              required
+              value={documents}
+              onChange={setDocuments}
+            />
+            <p className="text-xs">
+              Contoh: surat dokter, tagihan, atau kuitansi. Hanya dilihat admin, dan tidak bisa diubah setelah diajukan kecuali kampanye ditolak.
+            </p>
+          </div>
           <SubmitButton loading={submitting}>Ajukan Kampanye</SubmitButton>
         </form>
       </CardContent>

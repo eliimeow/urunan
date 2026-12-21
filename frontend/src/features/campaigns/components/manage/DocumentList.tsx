@@ -12,11 +12,11 @@ import type { CampaignActionFormProps } from "../ManagePanelForm";
 
 interface DocumentListProps extends CampaignActionFormProps {
   documents: CampaignDocument[];
-  /** Bukti dikunci selama kampanye disuspend agar bisa diperiksa admin. */
-  locked: boolean;
+  /** Bukti hanya bisa diubah saat kampanye ditolak atau belum diajukan. */
+  editable: boolean;
 }
 
-export function DocumentList({ campaignId, documents, locked, run, onSuccess }: DocumentListProps) {
+export function DocumentList({ campaignId, documents, editable, run, onSuccess }: DocumentListProps) {
   const [busy, setBusy] = useState<string | null>(null);
 
   async function open(document: CampaignDocument) {
@@ -66,7 +66,7 @@ export function DocumentList({ campaignId, documents, locked, run, onSuccess }: 
               <LoadingButton size="xs" variant="neutral" loading={busy === `open-${document.id}`} disabled={busy !== null} onClick={() => open(document)}>
                 Buka
               </LoadingButton>
-              {!locked && (
+              {editable && (
                 <LoadingButton
                   size="xs"
                   className="bg-danger"
@@ -81,7 +81,7 @@ export function DocumentList({ campaignId, documents, locked, run, onSuccess }: 
           </li>
         ))}
       </ul>
-      {locked && <p className="mt-3 text-xs">Bukti tidak bisa dihapus selama kampanye disuspend.</p>}
+      {!editable && <p className="mt-3 text-xs">Bukti tidak bisa diubah setelah kampanye diajukan.</p>}
     </div>
   );
 }

@@ -132,6 +132,20 @@ class SuspensionTest extends TestCase
         $this->deleteJson("/api/auth/appeals/{$id}")->assertNotFound();
     }
 
+    public function test_account_appeal_accepts_attachments(): void
+    {
+        $this->asAppealToken($this->loginAsSuspended($this->suspendedUser()));
+        $this->post('/api/auth/appeals', [
+            'message' => 'Mohon ditinjau, bukti terlampir.',
+            'attachments' => [$this->fakeImage('ktm.png')],
+        ], ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('appeals.0.attachments.0.name', 'ktm.png');
+        $appeal = SuspensionAppeal::firstOrFail();
+        $this->getJson("/api/admin/appeals/{$appeal->id}/attachments/{$appeal->attachments[0]['id']}")->assertForbidden();
+
+        $this->deleteJson("/api/auth/appeals/{$appeal->id}")->assertOk();
+        $this->assertDatabaseCount('stored_files', 0);
+    }
+
     public function test_active_user_cannot_use_appeal_endpoints(): void
     {
         $this->actingAsRole('donor');

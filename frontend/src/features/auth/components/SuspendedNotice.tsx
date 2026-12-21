@@ -43,8 +43,8 @@ export function SuspendedNotice() {
     load();
   }, [load]);
 
-  async function handleSubmit(text: string) {
-    const { message, ...next } = await submitAppeal(text);
+  async function handleSubmit(text: string, files: File[]) {
+    const { message, ...next } = await submitAppeal(text, files);
     setView(next);
     return message;
   }

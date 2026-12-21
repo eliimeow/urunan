@@ -22,7 +22,7 @@ class SuspensionController extends Controller
 
     public function store(StoreAppealRequest $request): JsonResponse
     {
-        $this->appeals->submit($request->user(), $request->validated('message'));
+        $this->appeals->submit($request->user(), $request->validated('message'), $request->validated('attachments', []));
 
         return response()->json(['message' => 'Banding berhasil diajukan. Admin akan meninjaunya.'] + $this->appeals->viewFor($request->user()), 201);
     }

@@ -64,8 +64,8 @@ function requireAppealToken(): string {
 
 export const getSuspension = () => api.get<SuspensionView>("/api/auth/suspension", requireAppealToken());
 
-export const submitAppeal = (message: string) =>
-  api.post<{ message: string } & SuspensionView>("/api/auth/appeals", { message }, requireAppealToken());
+export const submitAppeal = (message: string, attachments: File[]) =>
+  api.post<{ message: string } & SuspensionView>("/api/auth/appeals", toFormData({ message, attachments }), requireAppealToken());
 
 export const withdrawAppeal = (id: number) =>
   api.delete<{ message: string } & SuspensionView>(`/api/auth/appeals/${id}`, requireAppealToken());

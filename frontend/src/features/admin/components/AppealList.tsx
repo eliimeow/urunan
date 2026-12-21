@@ -1,4 +1,4 @@
-import { Ban, Gavel, MessageSquareText, Scale } from "lucide-react";
+import { Ban, Gavel, MessageSquareText, Paperclip, Scale } from "lucide-react";
 import { useState } from "react";
 import { confirmAction } from "@/components/common/ConfirmDialog";
 import { PagedList } from "@/components/common/PagedList";
@@ -11,6 +11,8 @@ import type { AdminAppeal } from "@/types";
 import {
   accountAppealQueue,
   campaignAppealQueue,
+  openAppealAttachment,
+  openCampaignAppealAttachment,
   reviewAppeal,
   reviewCampaignAppeal,
   type AppealAction,
@@ -18,7 +20,7 @@ import {
 import type { ListFilters } from "@/lib/filtered-list";
 import type { PerformAction } from "../useAdminActions";
 import { ActionButton, DataRow } from "@/components/common/DataRow";
-import { DetailDialog, Info, InfoGrid, Section, TextBlock } from "@/components/common/DetailDialog";
+import { DetailDialog, FileRow, Info, InfoGrid, Section, TextBlock } from "@/components/common/DetailDialog";
 import { ListTabs, type ListTab } from "@/components/common/ListTabs";
 
 type AppealKind = "account" | "campaign";
@@ -27,6 +29,7 @@ interface KindConfig {
   queue: typeof accountAppealQueue;
   searchable: string;
   review: typeof reviewAppeal;
+  openAttachment: typeof openAppealAttachment;
   /** Yang disuspend, untuk judul konfirmasi. */
   subject: (appeal: AdminAppeal) => string;
   approveDescription: string;
@@ -39,6 +42,7 @@ const KINDS: Record<AppealKind, KindConfig> = {
     queue: accountAppealQueue,
     searchable: "nama, email, isi banding, alasan suspend",
     review: reviewAppeal,
+    openAttachment: openAppealAttachment,
     subject: (appeal) => appeal.user?.name ?? "pengguna ini",
     approveDescription: "Akun diaktifkan kembali dan pengguna bisa langsung masuk.",
     approveHint: "Aktifkan kembali akun pengguna",
@@ -48,6 +52,7 @@ const KINDS: Record<AppealKind, KindConfig> = {
     queue: campaignAppealQueue,
     searchable: "kampanye, pemilik, isi banding, alasan suspend",
     review: reviewCampaignAppeal,
+    openAttachment: openCampaignAppealAttachment,
     subject: (appeal) => `kampanye "${appeal.suspension?.campaign?.title ?? "ini"}"`,
     approveDescription: "Kampanye tampil lagi ke publik dan bisa menerima donasi.",
     approveHint: "Aktifkan kembali kampanye",
@@ -154,6 +159,7 @@ function AppealRows({ kind, perform, filters, empty }: AppealRowsProps) {
                 <span className="mt-1 block">
                   Banding ({formatDateTime(appeal.created_at)}): “{appeal.message}”
                 </span>
+                {appeal.attachments.length > 0 && <span className="mt-1 block">{appeal.attachments.length} lampiran</span>}
                 {appeal.status !== "pending" && (
                   <span className="mt-1 block">
                     Keputusan {appeal.reviewer ? `oleh ${appeal.reviewer.name} ` : ""}({formatDateTime(appeal.reviewed_at)})
@@ -208,6 +214,19 @@ function AppealRows({ kind, perform, filters, empty }: AppealRowsProps) {
               </InfoGrid>
             </div>
           </Section>
+          {detail.attachments.length > 0 && (
+            <Section title={`Lampiran (${detail.attachments.length})`} icon={Paperclip} tone="bg-info">
+              <ul className="space-y-3 p-4">
+                {detail.attachments.map((attachment) => (
+                  <FileRow
+                    key={attachment.id}
+                    label={attachment.name}
+                    onOpen={() => config.openAttachment(detail.id, attachment.id)}
+                  />
+                ))}
+              </ul>
+            </Section>
+          )}
           {detail.suspension && (
             <Section title="Suspend" icon={Ban} tone="bg-danger">
               <InfoGrid>

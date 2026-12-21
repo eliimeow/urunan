@@ -140,22 +140,31 @@ class ManageCampaignTest extends TestCase
         $this->assertSame(0, StoredFile::count());
     }
 
-    public function test_owner_deletes_documents_unless_suspended(): void
+    public function test_documents_only_change_while_rejected_or_draft(): void
     {
         $this->actingAsUser($this->owner);
         $base = "/api/campaigns/{$this->campaign->id}/documents";
-        $this->post($base, ['type' => 'receipt', 'file' => $this->fakeImage()], ['Accept' => 'application/json'])->assertCreated();
+        $upload = fn () => $this->post($base, ['type' => 'receipt', 'file' => $this->fakeImage()], ['Accept' => 'application/json']);
+
+        $this->campaign->update(['status' => 'rejected']);
+        for ($i = 0; $i < CampaignDocument::MAX_PER_CAMPAIGN; $i++) {
+            $upload()->assertCreated();
+        }
+        $upload()->assertStatus(422);
         $document = CampaignDocument::firstOrFail();
 
-        $this->campaign->update(['status' => 'suspended']);
-        $this->deleteJson("{$base}/{$document->id}")->assertForbidden();
-        $this->campaign->update(['status' => 'active']);
+        foreach (['pending_review', 'active', 'completed', 'closed', 'suspended'] as $status) {
+            $this->campaign->update(['status' => $status]);
+            $upload()->assertForbidden();
+            $this->deleteJson("{$base}/{$document->id}")->assertForbidden();
+        }
 
+        $this->campaign->update(['status' => 'rejected']);
         $this->actingAsUser($this->verifiedStudent());
         $this->deleteJson("{$base}/{$document->id}")->assertForbidden();
 
         $this->actingAsUser($this->owner);
         $this->deleteJson("{$base}/{$document->id}")->assertOk();
-        $this->assertSame([0, 0], [CampaignDocument::count(), StoredFile::count()]);
+        $this->assertSame([4, 4], [CampaignDocument::count(), StoredFile::count()]);
     }
 }

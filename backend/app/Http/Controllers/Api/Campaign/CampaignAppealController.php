@@ -18,7 +18,7 @@ class CampaignAppealController extends Controller
     public function store(StoreAppealRequest $request, Campaign $campaign): JsonResponse
     {
         $this->authorize('appeal', $campaign);
-        $this->suspensions->submitAppeal($campaign, $request->user(), $request->validated('message'));
+        $this->suspensions->submitAppeal($campaign, $request->user(), $request->validated('message'), $request->validated('attachments', []));
 
         return response()->json(['message' => 'Banding berhasil diajukan. Admin akan meninjaunya.'], 201);
     }

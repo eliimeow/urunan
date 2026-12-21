@@ -29,6 +29,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
 
     Route::get('/appeals', [AppealController::class, 'index']);
     Route::get('/appeals/export', [AppealController::class, 'export']);
+    Route::get('/appeals/{appeal}/attachments/{file}', [AppealController::class, 'attachment']);
     Route::post('/appeals/{appeal}/review', [AppealController::class, 'review']);
 
     Route::get('/students', [StudentVerificationController::class, 'index']);
@@ -47,6 +48,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
 
     Route::get('/campaign-appeals', [CampaignSuspensionController::class, 'appeals']);
     Route::get('/campaign-appeals/export', [CampaignSuspensionController::class, 'exportAppeals']);
+    Route::get('/campaign-appeals/{appeal}/attachments/{file}', [CampaignSuspensionController::class, 'appealAttachment']);
     Route::post('/campaign-appeals/{appeal}/review', [CampaignSuspensionController::class, 'reviewAppeal']);
 
     Route::get('/disbursements', [DisbursementController::class, 'index']);

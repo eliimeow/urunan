@@ -9,8 +9,10 @@ use App\Models\Campaign;
 use App\Models\CampaignAppeal;
 use App\Models\SuspensionAppeal;
 use App\Services\Campaign\CampaignSuspensionService;
+use App\Services\Support\AppealAttachments;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CampaignSuspensionController extends Controller
@@ -50,6 +52,11 @@ class CampaignSuspensionController extends Controller
     public function exportAppeals(Request $request): StreamedResponse
     {
         return $this->suspensions->exportAppeals($this->statusFilter($request), $this->filter($request, 'tag'), $this->searchFilter($request));
+    }
+
+    public function appealAttachment(CampaignAppeal $appeal, string $file, AppealAttachments $attachments): Response
+    {
+        return $attachments->response($appeal, $file);
     }
 
     public function reviewAppeal(ReviewAppealRequest $request, CampaignAppeal $appeal): JsonResponse

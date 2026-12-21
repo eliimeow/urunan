@@ -19,7 +19,7 @@ Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Larav
 - **Pengaturan akun** (`/dashboard?tab=account`): reset password dengan memasukkan password saat ini; sesi di perangkat lain ikut dikeluarkan. Akun Google yang belum punya password (`users.has_password = false`) bisa langsung membuat password pertamanya.
 - **Aktivitas** (`/dashboard?tab=activity`): donasi, suka, tidak suka, kampanye yang dibuat, dan kabar yang ditulis pengguna dalam satu daftar, dengan tab per jenis, filter kategori kampanye, dan pencarian. Dibaca langsung dari tabel asalnya (`ActivityService`), jadi suka yang dibatalkan ikut hilang.
 - **Mahasiswa**: pengajuan verifikasi (KTM + selfie), membuat kampanye, galeri, kabar terbaru, dokumen pendukung, dan permintaan pencairan dana.
-  - **Kelola kampanye** (`/dashboard/campaigns/{id}`): grafik jumlah donasi dan donatur, donatur tertinggi, daftar donatur, tab **Kelola** (catatan, foto, dan bukti dalam satu halaman), pencairan, dan riwayat penarikan kampanye itu. Donasi anonim dihitung sebagai satu orang dan tidak masuk peringkat.
+  - **Kelola kampanye** (`/dashboard/campaigns/{id}`): grafik jumlah donasi dan donatur, donatur tertinggi, daftar donatur, tab **Kelola** (catatan, foto, dan daftar bukti dalam satu halaman), pencairan, dan riwayat penarikan kampanye itu. Donasi anonim dihitung sebagai satu orang dan tidak masuk peringkat.
   - **Riwayat Penarikan** (`/dashboard?tab=withdrawals`): penarikan dari semua kampanye milik pengguna, dengan total dan filter per status.
 - **Riwayat Donasi, Riwayat Kampanye, dan Riwayat Penarikan** punya pencarian, filter status, info lengkap saat baris diklik, dan **export CSV** sesuai filter.
 - **Admin Panel** (`/admin`):
@@ -43,7 +43,7 @@ Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Larav
 - Admin men-suspend pengguna dengan **tag** (`scam`, `abuse`, `spam`, `fake_identity`, `harassment`, `other`) dan **pesan** wajib. Suspend bisa langsung dibuat **permanen**.
 - Saat disuspend, semua sesi pengguna dicabut. Ketika mencoba masuk (password atau Google), ia diarahkan ke `/suspended` yang menampilkan tag, pesan, nama admin, dan waktu suspend.
 - Akun yang disuspend hanya mendapat **token banding** yang berlaku 1 jam dan hanya bisa dipakai untuk endpoint banding dan logout (`RestrictSuspendedAccounts`).
-- Pengguna dapat mengajukan banding (satu yang menunggu pada satu waktu) dan menariknya sebelum diproses.
+- Pengguna dapat mengajukan banding (satu yang menunggu pada satu waktu) dan menariknya sebelum diproses. Banding, baik akun maupun kampanye, bisa disertai maksimal **3 lampiran** @ 5 MB (`Services/Support/AppealAttachments`) yang hanya bisa dibuka admin.
 - Admin memutuskan banding: **Approve** (akun aktif lagi), **Reject** (alasan wajib, pengguna harus menunggu **7 hari** untuk banding lagi), atau **Suspend Permanen** (alasan wajib, tidak bisa banding lagi).
 - Cooldown berlaku per suspend. Setelah banding disetujui lalu pengguna disuspend lagi, suspend baru itu mulai dari nol.
 - Semua aksi tercatat di audit log. Admin tidak bisa men-suspend, menghapus, atau menurunkan peran akunnya sendiri, dan harus selalu tersisa satu admin aktif.
@@ -51,7 +51,8 @@ Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Larav
 ### Suspend kampanye dan batas kampanye aktif
 - Kampanye aktif dapat di-**suspend** sementara dengan tag dan pesan. Selama itu kampanye tersembunyi dari publik, tidak menerima donasi, dan dananya tidak bisa diajukan untuk dicairkan.
 - Pemilik mengajukan banding dari **Dashboard → Kampanye Saya**. Aturannya sama dengan banding akun (`Services/Support/AppealRules`); banding yang disetujui mengaktifkan kampanye kembali.
-- Isi kampanye hanya bisa diubah pemiliknya selama masih draft atau ditolak. Setelah diajukan, hanya admin yang bisa mengubahnya (`CampaignPolicy::update`), supaya yang tampil ke publik selalu sudah ditinjau. Foto, dokumen, dan kabar terbaru tetap bisa ditambah pemiliknya.
+- Isi kampanye hanya bisa diubah pemiliknya selama masih draft atau ditolak. Setelah diajukan, hanya admin yang bisa mengubahnya (`CampaignPolicy::update`), supaya yang tampil ke publik selalu sudah ditinjau. Foto dan kabar terbaru tetap bisa ditambah pemiliknya.
+- **Bukti pendukung** diunggah di form pengajuan: wajib 1 sampai 5 berkas, masing-masing maksimal 5 MB (`CampaignDocument`). Setelah itu hanya bisa diubah saat kampanye ditolak (atau masih draft), lalu diajukan ulang dari halaman kelola.
 - Approve/reject hanya berlaku untuk kampanye yang menunggu review; suspend dan feature hanya untuk kampanye aktif; completed juga hanya untuk kampanye aktif. Kampanye yang selesai tetap tampil di publik tetapi tidak menerima donasi; yang disuspend harus di-unsuspend dulu. Status `closed` hanya tersisa pada data lama.
 - Satu akun maksimal punya **3 kampanye aktif** (`CampaignQuota::MAX_ACTIVE`). Kampanye yang disuspend ikut dihitung, yang melewati batas waktu tidak. Jika penuh, kampanye baru tidak bisa dibuat maupun disetujui.
 
@@ -63,8 +64,8 @@ Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Larav
 - Slide awal: `php artisan db:seed --class=HeroSlideSeeder` (dilewati bila sudah ada slide).
 
 ### Penyimpanan file
-Semua file unggahan (foto profil, sampul, galeri, bukti pencairan, KTM, selfie, dokumen) disimpan di **PostgreSQL** pada tabel `stored_files` (kolom `bytea`). Tabel lain hanya menyimpan referensinya.
-- File **publik** diakses lewat `/api/files/{uuid}` (dengan ETag dan cache). File **privat** (KTM, selfie, dokumen) hanya lewat endpoint yang memeriksa hak akses.
+Semua file unggahan (foto profil, sampul, galeri, bukti pencairan, KTM, selfie, dokumen, lampiran banding) disimpan di **PostgreSQL** pada tabel `stored_files` (kolom `bytea`). Tabel lain hanya menyimpan referensinya.
+- File **publik** diakses lewat `/api/files/{uuid}` (dengan ETag dan cache). File **privat** (KTM, selfie, dokumen, lampiran banding) hanya lewat endpoint yang memeriksa hak akses.
 - Semua logikanya ada di `Services/Support/FileStorage`; untuk pindah ke S3/R2 cukup ubah kelas itu.
 - Konsekuensinya, ukuran database dan backup `pg_dump` ikut bertambah. Perhatikan batas penyimpanan bila memakai PostgreSQL cloud gratisan (umumnya 500 MB sampai 1 GB).
 

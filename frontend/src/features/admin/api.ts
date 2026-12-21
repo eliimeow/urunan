@@ -75,6 +75,12 @@ export const reviewStudent = (
   input: { action: StudentReviewAction; rejection_reason: string | null }
 ) => api.post(`/api/admin/students/${id}/review`, input);
 
+export const openAppealAttachment = (appealId: number, fileId: string) =>
+  openPrivateFile(`/api/admin/appeals/${appealId}/attachments/${fileId}`);
+
+export const openCampaignAppealAttachment = (appealId: number, fileId: string) =>
+  openPrivateFile(`/api/admin/campaign-appeals/${appealId}/attachments/${fileId}`);
+
 export const openStudentDocument = (id: number, type: "ktm" | "selfie") =>
   openPrivateFile(`/api/admin/students/${id}/documents/${type}`);
 

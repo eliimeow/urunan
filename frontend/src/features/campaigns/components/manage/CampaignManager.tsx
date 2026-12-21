@@ -10,6 +10,7 @@ import type { ManagedCampaign } from "@/types";
 import { CampaignImagesForm } from "../CampaignImagesForm";
 import { CampaignUpdateForm } from "../CampaignUpdateForm";
 import { DisbursementForm } from "../DisbursementForm";
+import { MAX_DOCUMENTS } from "../../utils";
 import { DocumentUploadForm } from "../DocumentUploadForm";
 import { DonorList } from "../DonorList";
 import { CampaignOverview } from "./CampaignOverview";
@@ -30,6 +31,7 @@ export function CampaignManager({ campaign, isOwner, onChanged }: CampaignManage
   const [tab, setTab] = useState<ManageTab>("overview");
   const actionProps = { campaignId: campaign.id, run: runAction, onSuccess: onChanged };
   const suspended = campaign.status === "suspended";
+  const documentsEditable = campaign.status === "rejected" || campaign.status === "draft";
 
   const tabs: TabItem<ManageTab>[] = [
     { value: "overview", label: "Ringkasan" },
@@ -72,8 +74,8 @@ export function CampaignManager({ campaign, isOwner, onChanged }: CampaignManage
             </PanelCard>
             <PanelCard title={`Bukti (${campaign.documents.length})`}>
               <div className="space-y-6">
-                <DocumentUploadForm {...actionProps} />
-                <DocumentList {...actionProps} documents={campaign.documents} locked={suspended} />
+                {documentsEditable && campaign.documents.length < MAX_DOCUMENTS && <DocumentUploadForm {...actionProps} />}
+                <DocumentList {...actionProps} documents={campaign.documents} editable={documentsEditable} />
               </div>
             </PanelCard>
           </div>

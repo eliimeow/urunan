@@ -3,6 +3,7 @@
 namespace Tests\Concerns;
 
 use App\Models\Campaign;
+use App\Models\CampaignDocument;
 use App\Models\Category;
 use App\Models\Donation;
 use App\Models\StudentProfile;
@@ -72,6 +73,11 @@ trait CreatesDomainData
             'status' => 'active',
             'published_at' => now(),
         ])->fresh();
+    }
+
+    protected function makeDocument(Campaign $campaign): CampaignDocument
+    {
+        return CampaignDocument::create(['campaign_id' => $campaign->id, 'type' => 'supporting', 'title' => 'Bukti', 'file_path' => 'x']);
     }
 
     protected function makeDonation(Campaign $campaign, User $donor, array $attributes = []): Donation

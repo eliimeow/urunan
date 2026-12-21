@@ -44,3 +44,6 @@ const COVER_COLORS = ["bg-info", "bg-warning", "bg-accent", "bg-main"];
 export function coverColor(campaign: Pick<Campaign, "category_id">): string {
   return COVER_COLORS[campaign.category_id % COVER_COLORS.length];
 }
+
+/** Sama dengan CampaignDocument::MAX_PER_CAMPAIGN di backend. */
+export const MAX_DOCUMENTS = 5;

@@ -26,6 +26,9 @@ type FileType = keyof typeof TYPE_LABELS;
 
 const PHOTO_TYPES: FileType[] = ["image/jpeg", "image/png", "image/webp"];
 
+/** Berkas bukti (kampanye dan banding): foto atau PDF, dengan batas yang sama seperti di backend. */
+export const PROOF_FILES: Pick<BaseProps, "types" | "maxMB"> = { types: [...PHOTO_TYPES, "application/pdf"], maxMB: 5 };
+
 interface BaseProps {
   label: string;
   /** Jenis berkas yang diterima; harus sama dengan aturan `mimes` di backend. */
@@ -94,7 +97,7 @@ export function AttachmentListField({ value, onChange, maxFiles, ...field }: Att
         onPick={(files) => {
           const all = [...value, ...files];
           onChange(all.slice(0, maxFiles));
-          return all.length > maxFiles ? `Maksimal ${maxFiles} berkas sekali unggah.` : undefined;
+          return all.length > maxFiles ? `Maksimal ${maxFiles} berkas.` : undefined;
         }}
       />
       {value.length > 0 && (

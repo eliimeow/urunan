@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AttachmentField } from "@/components/common/AttachmentField";
+import { AttachmentField, PROOF_FILES } from "@/components/common/AttachmentField";
 import { SelectInput } from "@/components/common/SelectInput";
 import { Input } from "@/components/ui/input";
 import type { CampaignDocument } from "@/types";
@@ -49,9 +49,8 @@ export function DocumentUploadForm({ campaignId, run, onSuccess }: CampaignActio
         onChange={(e) => setTitle(e.target.value)}
       />
       <AttachmentField
+        {...PROOF_FILES}
         label="File bukti"
-        types={["image/jpeg", "image/png", "image/webp", "application/pdf"]}
-        maxMB={5}
         required
         value={file}
         onChange={setFile}

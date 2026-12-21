@@ -37,12 +37,16 @@ return [
 
     'attributes' => [
         'amount' => 'Nominal',
+        'attachments' => 'Lampiran',
+        'attachments.*' => 'Lampiran',
         'category_id' => 'Kategori',
         'content' => 'Isi kabar',
         'cover_image' => 'Gambar sampul',
         'current_password' => 'Password saat ini',
         'deadline_at' => 'Batas waktu',
         'detail' => 'Detail',
+        'documents' => 'Bukti pendukung',
+        'documents.*' => 'Bukti pendukung',
         'email' => 'Email',
         'file' => 'File',
         'image' => 'Gambar',
