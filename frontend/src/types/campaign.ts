@@ -119,7 +119,7 @@ export interface CampaignStatsPoint {
   anonymous_donors: number;
 }
 
-export interface CampaignStatsTotals {
+interface CampaignStatsTotals {
   amount: number;
   donors: number;
 }

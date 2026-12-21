@@ -5,6 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * `amount` adalah nominal yang dihitung di semua total. Saat sebagian direfund, nominalnya berkurang dan bagian yang
+ * dikembalikan dicatat di `refunded_amount`; saat direfund seluruhnya, `amount` kembali ke nominal awal sebagai catatan.
+ */
 class Donation extends Model
 {
     public const STATUS_PENDING = 'pending';
@@ -28,6 +32,7 @@ class Donation extends Model
         'message',
         'message_hidden_at',
         'amount',
+        'refunded_amount',
         'status',
         'snap_token',
         'snap_redirect_url',
@@ -45,6 +50,7 @@ class Donation extends Model
         'user_id' => 'integer',
         'is_anonymous' => 'boolean',
         'amount' => 'integer',
+        'refunded_amount' => 'integer',
         'payment_instruction' => 'array',
         'message_hidden_at' => 'datetime',
         'paid_at' => 'datetime',

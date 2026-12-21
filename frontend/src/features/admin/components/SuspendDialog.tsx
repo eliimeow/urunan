@@ -12,7 +12,7 @@ import { ApiError, getErrorMessage } from "@/lib/errors";
 import { SUSPENSION_TAGS } from "@/lib/suspension";
 import type { SuspensionTag } from "@/types";
 
-export interface SuspendInput {
+interface SuspendInput {
   tag: SuspensionTag;
   reason: string;
   is_permanent: boolean;

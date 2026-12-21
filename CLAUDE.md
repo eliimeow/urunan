@@ -1,6 +1,6 @@
 # Urunan: panduan kerja
 
-Platform crowdfunding mahasiswa. `backend/` Laravel 9 (REST API), `frontend/` Next.js 14 App Router + TypeScript + Tailwind CSS v4. Struktur folder, alur backend, dan cara menjalankan ada di [README.md](README.md); jangan disalin ke sini.
+Platform crowdfunding mahasiswa. `backend/` Laravel 13 (REST API), `frontend/` Next.js 15 App Router + TypeScript + Tailwind CSS v4. Struktur folder, alur backend, dan cara menjalankan ada di [README.md](README.md); jangan disalin ke sini.
 
 ## Prinsip
 

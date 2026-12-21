@@ -1,16 +1,17 @@
 # Urunan — Crowdfunding Khusus Mahasiswa
 
-Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Laravel 9** dan frontend **Next.js (TypeScript + Tailwind CSS)**, mengikuti skema database pada `schema.sql`.
+Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Laravel 13** dan frontend **Next.js (TypeScript + Tailwind CSS)**, mengikuti skema database pada `schema.sql`.
 
 ## Struktur Monorepo
-- `backend/` — Laravel 9 REST API (Sanctum, Google OAuth via Socialite, Midtrans Core API & Webhook, Role Middleware, Migrations & Seeders)
-- `frontend/` — Next.js 14 App Router (TypeScript, Tailwind CSS, Google Login, Dashboard Donatur/Mahasiswa/Admin)
+- `backend/` — Laravel 13 REST API (Sanctum, Google OAuth via Socialite, Midtrans Core API & Webhook, Role Middleware, Migrations & Seeders)
+- `frontend/` — Next.js 15 App Router (React 19, TypeScript, Tailwind CSS, Google Login, Dashboard Donatur/Mahasiswa/Admin)
 - `schema.sql` — Skema referensi MySQL/MariaDB
 
 ## Fitur Utama
 - **Donatur**: login (email atau Google), donasi lewat Midtrans, leaderboard donatur. Metode pembayaran (QRIS, e-wallet, virtual account, kartu, minimarket) dipilih di halaman donasi; daftarnya di `backend/config/midtrans.php` dan `frontend/src/lib/payment-methods.ts`, dan harus aktif di akun Midtrans.
 - **Halaman pembayaran** (`/donations/{orderId}`): kode bayar, QR, langkah, sisa waktu, dan progres tampil di situs sendiri lewat Midtrans Core API, dan statusnya diperiksa otomatis. Nomor virtual account Danamon, SeaBank, dan Bank Saqu diminta dari sesi Snap, karena Core API memberi nomor Permata. OVO, DANA, ShopeePay, dan kartu (Visa, Mastercard, JCB) tidak punya kode bayar, jadi langkah terakhirnya dibuka di halaman Midtrans (Snap). i.saku dibayar dengan kode Indomaret yang dimasukkan di aplikasinya, jadi di dashboard Midtrans tercatat sebagai Indomaret.
 - **Satu donasi menunggu**: pengguna yang masih punya donasi `pending` harus membayar atau membatalkannya (di dashboard, halaman transaksi, atau halaman donasi) sebelum berdonasi lagi. Pembatalan ikut menutup tagihannya di Midtrans. Donasi yang lewat 24 jam tanpa memilih metode bayar ditandai kedaluwarsa saat diperiksa.
+- **Refund** dilakukan dari dashboard Midtrans, dan webhook-nya memperbarui situs. Refund penuh mengubah status donasi menjadi `refunded`. Refund sebagian membiarkannya lunas: `donations.amount` tinggal sisanya dan bagian yang dikembalikan dicatat di `refunded_amount`, sehingga dana kampanye, tier, dan leaderboard ikut berkurang.
 - **Thank You Card**: kartu ucapan untuk setiap donasi lunas, tampil setelah pembayaran terkonfirmasi, di Riwayat Donasi, dan di `/dashboard?tab=cards`. Isinya dibaca langsung dari donasi (`ThankYouCardService`, tanpa tabel sendiri) dan hanya bisa dibuka donaturnya. Desainnya mengikuti ikon kategori kampanye (`features/donations/thank-you-card.ts`). Nama dan nominal bisa disembunyikan sebelum kartu disimpan sebagai PNG atau dibagikan.
 - **Dampak Kontribusiku** (di atas Riwayat Donasi): total donasi, kampanye unik yang dibantu, dan jumlah donasi dari `/api/my/donations/impact`. Hanya donasi lunas (`paid`) milik pengguna yang dihitung.
 - **Tier donatur**: 8 tingkat dari total donasi lunas. Nama dan nominal minimumnya hanya diatur di `backend/config/tiers.php`; `TierService` menghitungnya langsung dari tabel `donations`, jadi refund ikut menurunkan tier. Badge (`TierBadge`) tampil di leaderboard, profil, daftar donatur kampanye, dan Kelola Pengguna, tetapi tidak di marquee. Donasi yang namanya disembunyikan tidak menampilkan tier.
@@ -50,6 +51,7 @@ Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Larav
 ### Suspend kampanye dan batas kampanye aktif
 - Kampanye aktif dapat di-**suspend** sementara dengan tag dan pesan. Selama itu kampanye tersembunyi dari publik, tidak menerima donasi, dan dananya tidak bisa diajukan untuk dicairkan.
 - Pemilik mengajukan banding dari **Dashboard → Kampanye Saya**. Aturannya sama dengan banding akun (`Services/Support/AppealRules`); banding yang disetujui mengaktifkan kampanye kembali.
+- Isi kampanye hanya bisa diubah pemiliknya selama masih draft atau ditolak. Setelah diajukan, hanya admin yang bisa mengubahnya (`CampaignPolicy::update`), supaya yang tampil ke publik selalu sudah ditinjau. Foto, dokumen, dan kabar terbaru tetap bisa ditambah pemiliknya.
 - Approve/reject hanya berlaku untuk kampanye yang menunggu review; suspend dan feature hanya untuk kampanye aktif; completed juga hanya untuk kampanye aktif. Kampanye yang selesai tetap tampil di publik tetapi tidak menerima donasi; yang disuspend harus di-unsuspend dulu. Status `closed` hanya tersisa pada data lama.
 - Satu akun maksimal punya **3 kampanye aktif** (`CampaignQuota::MAX_ACTIVE`). Kampanye yang disuspend ikut dihitung, yang melewati batas waktu tidak. Jika penuh, kampanye baru tidak bisa dibuat maupun disetujui.
 
@@ -69,10 +71,15 @@ Semua file unggahan (foto profil, sampul, galeri, bukti pencairan, KTM, selfie, 
 ## Instalasi dan Menjalankan Lokal
 
 ### Prasyarat
-- PHP 8.0+ dengan ekstensi `pdo_pgsql`, `mbstring`, `openssl`, `fileinfo`, `zip` (di Windows bisa memakai PHP dari XAMPP)
+- PHP 8.4 (minimal 8.4.1) dengan ekstensi `pdo_pgsql`, `pdo_sqlite`, `curl`, `mbstring`, `openssl`, `fileinfo`, `zip`. PHP dari XAMPP terlalu lama; lihat [PHP di Windows](#php-di-windows)
 - [Composer](https://getcomposer.org)
-- Node.js 18+ dan npm
+- Node.js 20+ dan npm
 - PostgreSQL
+
+### PHP di Windows
+1. Jalankan `winget install PHP.PHP.8.4`, lalu buka terminal baru.
+2. Cari foldernya dengan `php -r "echo dirname(PHP_BINARY);"`, dan salin `php.ini-development` di folder itu menjadi `php.ini`.
+3. Di `php.ini`, hapus `;` di depan `extension_dir = "ext"` dan `extension=` milik ekstensi di atas.
 
 ### Langkah
 1. Nyalakan **PostgreSQL**, lalu buat database `web_solusi`.

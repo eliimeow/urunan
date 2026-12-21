@@ -55,4 +55,7 @@ return [
     ],
 
     'prefix' => env('CACHE_PREFIX', Str::slug(env('APP_NAME', 'urunan'), '_').'_cache_'),
+
+    // Cache hanya berisi angka dan teks; menolak objek mencegah kode disusupkan lewat data cache
+    'serializable_classes' => false,
 ];

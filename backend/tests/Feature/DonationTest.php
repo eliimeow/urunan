@@ -7,6 +7,7 @@ use App\Models\MidtransNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesDomainData;
 use Tests\Concerns\ReadsCsv;
 use Tests\TestCase;
@@ -111,7 +112,7 @@ class DonationTest extends TestCase
         $this->getJson("/api/donations/{$orderId}?refresh=1")->assertJsonPath('donation.payment_instruction.code', '2200');
     }
 
-    /** @dataProvider instructionProvider */
+    #[DataProvider('instructionProvider')]
     public function test_payment_instruction_per_method(array $payload, ?array $expected): void
     {
         $donation = $this->makeDonation($this->makeCampaign($this->verifiedStudent()), $this->actingAsRole('donor'));
@@ -120,7 +121,7 @@ class DonationTest extends TestCase
         $this->getJson("/api/donations/{$donation->order_id}?refresh=1")->assertOk()->assertJsonPath('donation.payment_instruction', $expected);
     }
 
-    public function instructionProvider(): array
+    public static function instructionProvider(): array
     {
         $result = fn ($method, $code, $qr = null) => ['method' => $method, 'code' => $code, 'biller_code' => null, 'qr_url' => $qr];
 
@@ -157,7 +158,7 @@ class DonationTest extends TestCase
         $response->assertExactJson(['message' => 'Ditolak Midtrans', 'order_id' => $donation->order_id]);
     }
 
-    /** @dataProvider internalFailureProvider */
+    #[DataProvider('internalFailureProvider')]
     public function test_donate_hides_internal_errors(array $config, int $status, array $body): void
     {
         config($config);
@@ -173,7 +174,7 @@ class DonationTest extends TestCase
         $this->assertSame(2, Donation::where('status', 'failed')->count());
     }
 
-    public function internalFailureProvider(): array
+    public static function internalFailureProvider(): array
     {
         $message = 'Access denied, please check client or server key';
 
@@ -481,22 +482,22 @@ class DonationTest extends TestCase
         $this->assertSame([0, 0], $totals());
     }
 
-    /** @dataProvider statusProvider */
+    #[DataProvider('statusProvider')]
     public function test_webhook_status_mapping(string $midtrans, string $fraud, string $expected): void
     {
         $donation = $this->makeDonation($this->makeCampaign($this->verifiedStudent()), $this->makeUser());
 
-        $this->notify($donation->order_id, $midtrans, ['fraud_status' => $fraud])->assertOk();
+        $this->notify($donation->order_id, $midtrans, ['fraud_status' => $fraud, 'refund_amount' => '10000.00'])->assertOk();
 
         $this->assertSame($expected, $donation->fresh()->status);
     }
 
-    public function statusProvider(): array
+    public static function statusProvider(): array
     {
         return [
             ['capture', 'accept', 'paid'], ['capture', 'challenge', 'pending'], ['settlement', '', 'paid'],
             ['pending', '', 'pending'], ['deny', '', 'failed'], ['cancel', '', 'cancelled'],
-            ['expire', '', 'expired'], ['partial_refund', '', 'refunded'], ['lainnya', '', 'pending'],
+            ['expire', '', 'expired'], ['refund', '', 'refunded'], ['partial_refund', '', 'paid'], ['lainnya', '', 'pending'],
         ];
     }
 
@@ -531,8 +532,63 @@ class DonationTest extends TestCase
             $this->notify('URN-1', 'settlement', [$field => $value])->assertStatus(422)->assertJsonValidationErrors($field);
         }
         $this->notify(str_repeat('x', 65), 'settlement')->assertStatus(422);
+        foreach ([[], ['refund_amount' => ['1']], ['refund_amount' => '-1']] as $refund) {
+            $this->notify('URN-1', 'partial_refund', $refund)->assertStatus(422)->assertJsonValidationErrors('refund_amount');
+        }
 
         $this->assertSame(0, MidtransNotification::count());
+    }
+
+    public function test_partial_refund_only_takes_back_the_refunded_part(): void
+    {
+        $campaign = $this->makeCampaign($this->verifiedStudent());
+        $donation = $this->makeDonation($campaign, $this->actingAsRole('donor'));
+        $refund = fn (string $total) => $this->notify($donation->order_id, 'partial_refund', ['refund_amount' => $total])->assertOk();
+        $state = fn () => [
+            ...array_values($donation->fresh()->only(['status', 'amount', 'refunded_amount'])),
+            ...array_values($campaign->fresh()->only(['collected_amount', 'donors_count'])),
+        ];
+        $this->notify($donation->order_id, 'settlement')->assertOk();
+
+        $refund('20000.00');
+        $this->assertSame(['paid', 30000, 20000, 30000, 1], $state());
+        // Midtrans mengirim kabar refund dua kali, dan kabar lunas bisa datang belakangan
+        $refund('20000.00');
+        $this->notify($donation->order_id, 'settlement')->assertOk();
+        $this->assertSame(['paid', 30000, 20000, 30000, 1], $state());
+
+        // Nominal dari Midtrans kumulatif, jadi kabar lama tidak mengembalikan nominalnya
+        $refund('35000.00');
+        $refund('20000.00');
+        $this->assertSame(['paid', 15000, 35000, 15000, 1], $state());
+        $this->getJson('/api/my/donations/impact')->assertJsonPath('impact.total_donated', 15000);
+        $this->getJson('/api/leaderboard')->assertJsonPath('leaderboard.0.total_donated', 15000);
+        $row = $this->readCsv('/api/my/donations/export')[0];
+        $this->assertSame(['15000', '35000'], [$row['Jumlah'], $row['Dikembalikan']]);
+
+        // Sisanya ikut dikembalikan: nominal awal tetap tercatat di riwayat
+        $this->notify($donation->order_id, 'refund', ['refund_amount' => '50000.00'])->assertOk();
+        $refund('35000.00');
+        $this->assertSame(['refunded', 50000, 50000, 0, 0], $state());
+    }
+
+    #[DataProvider('fullRefundProvider')]
+    public function test_full_refund_is_final_even_before_the_settlement_arrives(string $midtrans): void
+    {
+        $campaign = $this->makeCampaign($this->verifiedStudent());
+        $donation = $this->makeDonation($campaign, $this->makeUser());
+
+        foreach ([$midtrans, 'settlement'] as $status) {
+            $this->notify($donation->order_id, $status, ['refund_amount' => '50000.00'])->assertOk();
+        }
+
+        $this->assertSame(['refunded', 50000, 50000], array_values($donation->fresh()->only(['status', 'amount', 'refunded_amount'])));
+        $this->assertSame([0, 0], [$campaign->fresh()->collected_amount, $campaign->fresh()->donors_count]);
+    }
+
+    public static function fullRefundProvider(): array
+    {
+        return [['refund'], ['partial_refund']];
     }
 
     public function test_late_notifications_do_not_count_donation_twice(): void
@@ -547,7 +603,7 @@ class DonationTest extends TestCase
         $this->assertSame([50000, 1], [$campaign->fresh()->collected_amount, $campaign->fresh()->donors_count]);
     }
 
-    /** @dataProvider reversalProvider */
+    #[DataProvider('reversalProvider')]
     public function test_reversed_donation_is_final(string $midtrans, string $expected): void
     {
         $campaign = $this->makeCampaign($this->verifiedStudent());
@@ -560,7 +616,7 @@ class DonationTest extends TestCase
         $this->assertSame([0, 0], [$campaign->fresh()->collected_amount, $campaign->fresh()->donors_count]);
     }
 
-    public function reversalProvider(): array
+    public static function reversalProvider(): array
     {
         return [['refund', 'refunded'], ['cancel', 'cancelled']];
     }

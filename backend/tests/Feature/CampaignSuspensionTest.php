@@ -273,7 +273,6 @@ class CampaignSuspensionTest extends TestCase
         // Lewat tenggat tidak dihitung, tetapi tidak bisa diperpanjang saat jatah penuh
         $third->update(['deadline_at' => now()->subDay()]);
         $this->makeCampaign($this->owner);
-        $this->actingAsUser($this->owner);
         $this->putJson("/api/campaigns/{$third->id}", ['deadline_at' => now()->addDays(5)->toDateString()])
             ->assertStatus(422)->assertJsonPath('code', 'campaign_limit_reached');
     }

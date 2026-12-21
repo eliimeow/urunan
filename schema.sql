@@ -203,6 +203,8 @@ CREATE TABLE campaign_updates (
 --    - order_id UNIQUE = kunci idempotensi webhook Midtrans
 --    - status 'paid' = hasil pemetaan dari settlement/capture Midtrans
 --      (status mentah disimpan di midtrans_transaction_status)
+--    - refund sebagian mengurangi amount dan dicatat di refunded_amount;
+--      status-nya tetap 'paid'
 -- ---------------------------------------------------------------------
 CREATE TABLE donations (
   id                          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -214,6 +216,7 @@ CREATE TABLE donations (
   message                     VARCHAR(500) NULL,
 
   amount                      BIGINT UNSIGNED NOT NULL,
+  refunded_amount             BIGINT UNSIGNED NOT NULL DEFAULT 0,
   status                      ENUM('pending','paid','failed','expired','cancelled','refunded')
                               NOT NULL DEFAULT 'pending',
 
@@ -240,7 +243,7 @@ CREATE TABLE donations (
   KEY donations_leaderboard_index (status, is_anonymous, user_id, amount),
   KEY donations_leaderboard_period_index (status, is_anonymous, paid_at, user_id, amount),
 
-  CONSTRAINT chk_donation_amount CHECK (amount >= 1000),
+  CONSTRAINT chk_donation_amount CHECK (amount > 0 AND amount + refunded_amount >= 1000),
   CONSTRAINT fk_don_campaign FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE RESTRICT,
   CONSTRAINT fk_don_user     FOREIGN KEY (user_id)     REFERENCES users(id)     ON DELETE RESTRICT
 ) ENGINE=InnoDB;

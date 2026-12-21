@@ -38,7 +38,7 @@ class Campaign extends Model
     /** Status yang memakai jatah kampanye aktif (lihat CampaignQuota). */
     public const QUOTA_STATUSES = [self::STATUS_ACTIVE, self::STATUS_SUSPENDED];
 
-    /** Status yang boleh diajukan (ulang) untuk ditinjau admin. */
+    /** Status yang boleh diubah pemiliknya dan diajukan (ulang) untuk ditinjau admin. */
     public const SUBMITTABLE_STATUSES = [self::STATUS_DRAFT, self::STATUS_REJECTED];
 
     protected $fillable = [

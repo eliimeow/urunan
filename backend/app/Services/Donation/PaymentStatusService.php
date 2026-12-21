@@ -60,15 +60,22 @@ class PaymentStatusService
         return DB::transaction(function () use ($donation, $payload, $transactionStatus, $fraudStatus, $newStatus) {
             // Kunci baris agar notifikasi yang datang bersamaan tidak dihitung dua kali
             $locked = Donation::where('id', $donation->id)->lockForUpdate()->firstOrFail();
-            $previousStatus = $locked->status;
-            $alreadyCounted = $locked->paid_at !== null;
 
             if (!$this->canTransition($locked, $newStatus)) {
                 return $locked;
             }
 
+            $countedBefore = $this->countedAmount($locked);
+            $paidAmount = $locked->amount + $locked->refunded_amount;
+            $refunded = $this->refundedTotal($locked, $transactionStatus, $payload);
+            if ($refunded >= $paidAmount) {
+                $newStatus = Donation::STATUS_REFUNDED;
+            }
+
             $locked->update([
                 'status' => $newStatus,
+                'amount' => $newStatus === Donation::STATUS_REFUNDED ? $paidAmount : $paidAmount - $refunded,
+                'refunded_amount' => $refunded,
                 'payment_type' => $payload['payment_type'] ?? $locked->payment_type,
                 'payment_instruction' => PaymentInstruction::complete($locked->payment_instruction, $payload),
                 'midtrans_transaction_id' => $payload['transaction_id'] ?? $locked->midtrans_transaction_id,
@@ -77,7 +84,7 @@ class PaymentStatusService
                 'paid_at' => $newStatus === Donation::STATUS_PAID && !$locked->paid_at ? now() : $locked->paid_at,
             ]);
 
-            $this->applyToCampaign($locked, $previousStatus, $newStatus, $alreadyCounted);
+            $this->applyToCampaign($locked->campaign_id, $countedBefore, $this->countedAmount($locked));
 
             return $locked->fresh();
         });
@@ -95,11 +102,12 @@ class PaymentStatusService
     {
         return match ($transactionStatus) {
             'capture' => $fraudStatus === 'accept' ? Donation::STATUS_PAID : Donation::STATUS_PENDING,
-            'settlement' => Donation::STATUS_PAID,
+            // Yang direfund sebagian tetap lunas; nominalnya yang berkurang
+            'settlement', 'partial_refund' => Donation::STATUS_PAID,
             'deny' => Donation::STATUS_FAILED,
             'cancel' => Donation::STATUS_CANCELLED,
             'expire' => Donation::STATUS_EXPIRED,
-            'refund', 'partial_refund' => Donation::STATUS_REFUNDED,
+            'refund' => Donation::STATUS_REFUNDED,
             default => Donation::STATUS_PENDING,
         };
     }
@@ -120,33 +128,45 @@ class PaymentStatusService
             return false;
         }
 
-        $wasReversed = $donation->paid_at !== null && in_array($donation->status, Donation::REVERSED_STATUSES, true);
+        // Refund selalu final, walaupun kabar lunasnya baru sampai sesudahnya
+        $wasReversed = $donation->status === Donation::STATUS_REFUNDED
+            || ($donation->status === Donation::STATUS_CANCELLED && $donation->paid_at !== null);
 
         return !$wasReversed;
     }
 
-    /** `paid_at` menandai donasi yang sudah pernah dihitung, sehingga tidak dihitung dua kali. */
-    private function applyToCampaign(Donation $donation, string $previousStatus, string $newStatus, bool $alreadyCounted): void
+    /**
+     * Total yang sudah dikembalikan ke donatur. `refund_amount` dari Midtrans adalah jumlah semua refund sejauh
+     * ini, dan kabarnya bisa berulang atau terlambat; karena itu diambil yang terbesar, bukan ditambahkan.
+     */
+    private function refundedTotal(Donation $donation, string $transactionStatus, array $payload): int
     {
-        $becamePaid = !$alreadyCounted && $newStatus === Donation::STATUS_PAID;
-        $wasReversed = $previousStatus === Donation::STATUS_PAID && $newStatus !== Donation::STATUS_PAID;
+        return match ($transactionStatus) {
+            'refund' => $donation->amount + $donation->refunded_amount,
+            'partial_refund' => max($donation->refunded_amount, (int) ($payload['refund_amount'] ?? 0)),
+            default => $donation->refunded_amount,
+        };
+    }
 
-        if (!$becamePaid && !$wasReversed) {
+    /** Nominal donasi ini yang sedang terhitung di kampanyenya; `paid_at` menandai donasi yang pernah lunas. */
+    private function countedAmount(Donation $donation): int
+    {
+        $isCounted = $donation->paid_at !== null && !in_array($donation->status, Donation::REVERSED_STATUSES, true);
+
+        return $isCounted ? $donation->amount : 0;
+    }
+
+    /** Hanya selisihnya yang diterapkan, sehingga kabar yang sama tidak dihitung dua kali. */
+    private function applyToCampaign(int $campaignId, int $before, int $after): void
+    {
+        if ($before === $after) {
             return;
         }
 
-        $campaign = Campaign::where('id', $donation->campaign_id)->lockForUpdate()->firstOrFail();
-
-        if ($becamePaid) {
-            $campaign->increment('collected_amount', $donation->amount);
-            $campaign->increment('donors_count');
-
-            return;
-        }
-
+        $campaign = Campaign::where('id', $campaignId)->lockForUpdate()->firstOrFail();
         $campaign->update([
-            'collected_amount' => max(0, $campaign->collected_amount - $donation->amount),
-            'donors_count' => max(0, $campaign->donors_count - 1),
+            'collected_amount' => max(0, $campaign->collected_amount + $after - $before),
+            'donors_count' => max(0, $campaign->donors_count + (int) ($after > 0) - (int) ($before > 0)),
         ]);
     }
 }

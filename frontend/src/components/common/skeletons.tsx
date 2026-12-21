@@ -22,7 +22,7 @@ function Lines({ count, className }: { count: number; className?: string }) {
   );
 }
 
-export function CampaignCardSkeleton() {
+function CampaignCardSkeleton() {
   return (
     <Card className="h-full gap-0 overflow-hidden py-0">
       <Skeleton className="h-36 w-full sm:h-44 rounded-none border-0 border-b-2" />

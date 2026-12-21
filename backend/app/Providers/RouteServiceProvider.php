@@ -11,15 +11,6 @@ use Illuminate\Support\Str;
 
 class RouteServiceProvider extends ServiceProvider
 {
-    /**
-     * The path to the "home" route for your application.
-     *
-     * Typically, users are redirected here after authentication.
-     *
-     * @var string
-     */
-    public const HOME = '/home';
-
     /** Parameter route yang berisi ID angka. */
     private const ID_PARAMETERS = [
         'appeal', 'campaign', 'category', 'disbursement', 'document', 'donation',

@@ -15,7 +15,7 @@ interface FilterControl {
 }
 
 /** Satu filter; `param` adalah nama query di backend. Bawaannya `FilterSelect`, atau komponen sendiri lewat `render`. */
-export type ListFilter = { param: string } & (
+type ListFilter = { param: string } & (
   | { label: string; allLabel: string; options: FilterOption[] }
   | { render: (control: FilterControl) => ReactNode }
 );

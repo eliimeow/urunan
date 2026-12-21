@@ -23,7 +23,7 @@ const HERO = `${CONFIG}/hero`;
 /** Kampanye yang masih menerima donasi dan bisa dipilih untuk slide. */
 export type HeroCampaignOption = Pick<Campaign, "id" | "title" | "slug">;
 
-export interface HeroConfig extends HeroData {
+interface HeroConfig extends HeroData {
   campaigns: HeroCampaignOption[];
 }
 

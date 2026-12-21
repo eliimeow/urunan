@@ -4,12 +4,12 @@ import { toFormData } from "@/lib/form-data";
 import { getAppealToken } from "@/lib/token-storage";
 import type { SuspensionView, User } from "@/types";
 
-export interface LoginInput {
+interface LoginInput {
   email: string;
   password: string;
 }
 
-export interface RegisterInput extends LoginInput {
+interface RegisterInput extends LoginInput {
   name: string;
   phone: string;
 }
@@ -23,7 +23,7 @@ export const register = (input: RegisterInput) =>
 
 export const getCurrentUser = () => api.get<{ user: User }>("/api/auth/me").then((res) => res.user);
 
-export interface UpdateProfileInput {
+interface UpdateProfileInput {
   name: string;
   avatar: File | null;
   removeAvatar: boolean;

@@ -41,11 +41,11 @@ export function ThankYouCardStudio({ card, enlargeable = false }: ThankYouCardSt
     largeCard.parentElement?.style.setProperty("--card-from", `translate(${x}px, ${y}px) scale(${width / largeCard.offsetWidth})`);
   }
 
-  async function withImage(action: "save" | "share", use: (file: File) => void | Promise<void>) {
+  async function withImage(action: "save" | "share", handle: (file: File) => void | Promise<void>) {
     if (!cardRef.current) return;
     setBusy(action);
     try {
-      await use(await cardToFile(cardRef.current, card));
+      await handle(await cardToFile(cardRef.current, card));
     } catch (err) {
       // AbortError: pengguna menutup menu berbagi
       if (!(err instanceof DOMException && err.name === "AbortError")) {

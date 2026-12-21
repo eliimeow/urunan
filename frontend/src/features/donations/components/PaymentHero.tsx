@@ -45,6 +45,9 @@ export function PaymentHero({ donation }: { donation: Donation }) {
               <p className="mt-2 md:text-lg">{message}</p>
             </div>
             <p className="mt-4 text-2xl font-heading wrap-anywhere min-[375px]:text-3xl tabular-nums md:text-5xl">{formatRupiah(donation.amount)}</p>
+            {donation.status === "paid" && donation.refunded_amount > 0 && (
+              <p className="mt-2">Sebagian donasi, {formatRupiah(donation.refunded_amount)}, sudah dikembalikan.</p>
+            )}
           </Reveal>
           <Reveal from="scale" step={2} className="relative w-20 shrink-0 sm:w-40 md:mr-10 md:w-56">
             <Sparkle className="absolute -top-4 -left-8 hidden size-10 decor-twinkle text-highlight md:block" />

@@ -17,12 +17,27 @@ class CampaignPolicy
             : Response::deny('Profil mahasiswa Anda harus diverifikasi terlebih dahulu sebelum membuat kampanye.');
     }
 
-    /** Mengubah kampanye beserta dokumen dan kabar terbarunya: pemilik atau admin. */
+    /** Mengelola kampanye beserta foto, dokumen, dan kabar terbarunya: pemilik atau admin. */
     public function manage(User $user, Campaign $campaign): Response
     {
         return $campaign->isOwnedBy($user) || $user->isAdmin()
             ? Response::allow()
             : Response::deny(self::DENIED);
+    }
+
+    /** Pemilik hanya sebelum kampanyenya diajukan, supaya yang tampil ke publik selalu yang sudah ditinjau admin. */
+    public function update(User $user, Campaign $campaign): Response
+    {
+        if ($user->isAdmin()) {
+            return Response::allow();
+        }
+        if (!$campaign->isOwnedBy($user)) {
+            return Response::deny(self::DENIED);
+        }
+
+        return in_array($campaign->status, Campaign::SUBMITTABLE_STATUSES, true)
+            ? Response::allow()
+            : Response::deny('Kampanye yang sudah diajukan tidak bisa diubah lagi. Hubungi admin bila ada yang perlu diperbaiki.');
     }
 
     /** Hanya pemilik, admin pun tidak. */

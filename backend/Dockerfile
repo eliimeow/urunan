@@ -1,5 +1,4 @@
-# 8.2 adalah versi PHP tertinggi yang didukung Laravel 9
-FROM php:8.2-apache
+FROM php:8.4-apache
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libpq-dev unzip \

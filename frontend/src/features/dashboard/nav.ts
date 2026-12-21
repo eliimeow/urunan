@@ -8,8 +8,8 @@ const TABS = ["donations", "cards", "kyc", "campaigns", "history", "withdrawals"
 /** Tab yang hanya berguna bagi penggalang dana. */
 const CAMPAIGNER_TABS: DashboardTab[] = ["campaigns", "history", "withdrawals"];
 
-export type DashboardTab = (typeof TABS)[number];
-export type DashboardNavValue = DashboardTab | `campaign-${number}`;
+type DashboardTab = (typeof TABS)[number];
+type DashboardNavValue = DashboardTab | `campaign-${number}`;
 
 export function canManageCampaigns(user: User): boolean {
   return user.role === "student" || user.role === "admin";

@@ -1,4 +1,4 @@
-export type UserRole = "donor" | "student" | "admin";
+type UserRole = "donor" | "student" | "admin";
 
 export interface User {
   id: number;
@@ -39,7 +39,7 @@ export interface StudentProfile {
 export type SuspensionTag = "scam" | "abuse" | "spam" | "fake_identity" | "harassment" | "other";
 export type AppealStatus = "pending" | "approved" | "rejected" | "permanent";
 
-export interface Appeal {
+interface Appeal {
   id: number;
   message: string;
   status: AppealStatus;

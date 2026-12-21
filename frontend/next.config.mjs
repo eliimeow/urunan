@@ -2,6 +2,8 @@
 const nextConfig = {
   // Image Docker cukup membawa server.js dan dependency yang benar-benar dipakai
   output: "standalone",
+  // Tanpa ini, package-lock.json di folder atasnya membuat Next salah menebak akar proyek
+  outputFileTracingRoot: import.meta.dirname,
   images: {
     unoptimized: true,
   },

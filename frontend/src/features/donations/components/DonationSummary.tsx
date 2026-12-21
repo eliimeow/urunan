@@ -5,7 +5,7 @@ import { StatusBadge } from "@/components/common/StatusBadge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { acceptsDonations } from "@/features/campaigns/utils";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatRupiah } from "@/lib/format";
 import type { DonationDetail } from "../api";
 import { paymentGuide } from "../payment-guides";
 import { CancelDonationButton } from "./CancelDonationButton";
@@ -53,6 +53,7 @@ export function DonationSummary({ donation, isOwner, refreshing, onRefresh }: Do
           </Row>
           <Row label="Dibuat">{formatDateTime(donation.created_at)}</Row>
           {donation.paid_at && <Row label="Dibayar">{formatDateTime(donation.paid_at)}</Row>}
+          {donation.refunded_amount > 0 && <Row label="Dikembalikan">{formatRupiah(donation.refunded_amount)}</Row>}
           <Row label="Order ID">
             <span className="flex items-center justify-between gap-2">
               <span className="min-w-0">{donation.order_id}</span>

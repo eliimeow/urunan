@@ -52,9 +52,4 @@ class Disbursement extends Model
     {
         return $this->belongsTo(Campaign::class);
     }
-
-    public function processor(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'processed_by');
-    }
 }

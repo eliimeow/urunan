@@ -81,11 +81,6 @@ class User extends Authenticatable
         return $this->role === self::ROLE_ADMIN;
     }
 
-    public function isStudent(): bool
-    {
-        return $this->role === self::ROLE_STUDENT;
-    }
-
     public function hasVerifiedStudentProfile(): bool
     {
         return (bool) $this->studentProfile?->isApproved();

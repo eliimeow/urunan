@@ -17,19 +17,19 @@ import type {
   ReportItem,
 } from "@/types";
 
-export interface CampaignDetail {
+interface CampaignDetail {
   campaign: Campaign;
   engagement: CampaignEngagement;
 }
 
-export interface FundraiserDetail {
+interface FundraiserDetail {
   fundraiser: Fundraiser;
   campaigns: Campaign[];
 }
 
 export type DonationSort = "latest" | "largest";
 
-export interface CreateCampaignInput {
+interface CreateCampaignInput {
   category_id: string;
   title: string;
   short_description: string;
@@ -39,7 +39,7 @@ export interface CreateCampaignInput {
   cover_image: File | null;
 }
 
-export interface UploadDocumentInput {
+interface UploadDocumentInput {
   type: CampaignDocument["type"];
   title: string;
   file: File;
@@ -84,7 +84,7 @@ export const recordCampaignView = (campaignId: number) =>
 export const reactToCampaign = (campaignId: number, type: ReactionType | null) =>
   api.post<CampaignEngagement>(`/api/campaigns/${campaignId}/reaction`, { type });
 
-export interface MyCampaignsData {
+interface MyCampaignsData {
   campaigns: Campaign[];
   /** Kampanye yang sedang memakai jatah, termasuk yang disuspend. */
   active_count: number;

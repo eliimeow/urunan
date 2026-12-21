@@ -18,7 +18,10 @@ export interface Donation {
   user_id: number;
   is_anonymous: boolean;
   message: string | null;
+  /** Nominal donasi; berkurang bila sebagian dikembalikan, dan kembali utuh bila dikembalikan seluruhnya. */
   amount: number;
+  /** Total yang sudah dikembalikan ke donatur. */
+  refunded_amount: number;
   status: "pending" | "paid" | "failed" | "expired" | "cancelled" | "refunded";
   /** Halaman pembayaran di Midtrans, untuk metode yang tidak punya kode bayar. */
   snap_redirect_url: string | null;

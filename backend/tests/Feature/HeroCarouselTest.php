@@ -7,6 +7,7 @@ use App\Models\HeroSlide;
 use App\Models\StoredFile;
 use Database\Seeders\HeroSlideSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesDomainData;
 use Tests\TestCase;
 
@@ -161,7 +162,7 @@ class HeroCarouselTest extends TestCase
         );
     }
 
-    /** @dataProvider unsafeLinks */
+    #[DataProvider('unsafeLinks')]
     public function test_unsafe_or_mismatched_links_are_rejected(string $target, string $href): void
     {
         $this->actingAsRole('admin');
@@ -171,7 +172,7 @@ class HeroCarouselTest extends TestCase
         $this->assertSame(0, HeroSlide::count());
     }
 
-    public function unsafeLinks(): array
+    public static function unsafeLinks(): array
     {
         return [
             ['external', 'http://contoh.id'],

@@ -15,6 +15,8 @@ class MidtransNotificationRequest extends FormRequest
             'status_code' => ['nullable', 'string', 'max:10'],
             'gross_amount' => ['nullable', 'string', 'max:30'],
             'signature_key' => ['nullable', 'string', 'max:128'],
+            // Tanpa nominalnya, refund sebagian tidak bisa diterapkan; ditolak agar Midtrans mengirimnya lagi
+            'refund_amount' => ['nullable', 'required_if:transaction_status,partial_refund', 'numeric', 'min:0'],
         ];
     }
 }

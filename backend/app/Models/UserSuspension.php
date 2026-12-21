@@ -45,9 +45,4 @@ class UserSuspension extends Model
     {
         return $this->hasMany(SuspensionAppeal::class, 'suspension_id');
     }
-
-    public function isActive(): bool
-    {
-        return $this->lifted_at === null;
-    }
 }

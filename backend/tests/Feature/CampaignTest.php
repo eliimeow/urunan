@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Campaign;
 use App\Models\CampaignDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -324,6 +325,30 @@ class CampaignTest extends TestCase
         $cover = $this->put("/api/campaigns/{$active->id}", ['cover_image' => $this->fakeImage()], self::JSON)
             ->assertOk()->json('campaign.cover_image');
         $this->assertStringStartsWith('/api/files/', $cover);
+
+        // Sampul yang diganti ikut dihapus, kecuali masih tampil di galeri
+        $replaceCover = fn () => $this->put("/api/campaigns/{$active->id}", ['cover_image' => $this->fakeImage()], self::JSON)
+            ->assertOk()->json('campaign.cover_image');
+        $second = $replaceCover();
+        $this->get($cover)->assertNotFound();
+        $active->images()->create(['path' => $second]);
+        $replaceCover();
+        $this->get($second)->assertOk();
+    }
+
+    public function test_owner_cannot_change_campaign_after_it_is_submitted(): void
+    {
+        $owner = $this->verifiedStudent();
+        $this->actingAsUser($owner);
+        $rename = fn (Campaign $campaign) => $this->putJson("/api/campaigns/{$campaign->id}", ['title' => 'Judul Lain']);
+
+        foreach (['pending_review', 'active', 'completed', 'closed', 'suspended'] as $status) {
+            $campaign = $this->makeCampaign($owner, ['status' => $status]);
+            $rename($campaign)->assertForbidden()
+                ->assertJsonPath('message', 'Kampanye yang sudah diajukan tidak bisa diubah lagi. Hubungi admin bila ada yang perlu diperbaiki.');
+            $this->assertSame('Bantu Biaya Obat', $campaign->fresh()->title);
+        }
+        $rename($this->makeCampaign($owner, ['status' => 'draft']))->assertOk()->assertJsonPath('campaign.status', 'draft');
     }
 
     public function test_submit_for_review_is_owner_only(): void

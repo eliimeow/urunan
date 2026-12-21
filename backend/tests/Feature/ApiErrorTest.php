@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesDomainData;
 use Tests\TestCase;
 
@@ -25,7 +26,7 @@ class ApiErrorTest extends TestCase
         $this->get('/')->assertRedirect('http://frontend.test');
     }
 
-    /** @dataProvider badIdProvider */
+    #[DataProvider('badIdProvider')]
     public function test_bad_ids_are_not_found(string $id): void
     {
         $this->getJson("/api/fundraisers/{$id}")->assertNotFound()->assertExactJson(self::NOT_FOUND);
@@ -34,7 +35,7 @@ class ApiErrorTest extends TestCase
         $this->putJson("/api/admin/users/{$id}", [])->assertNotFound()->assertExactJson(self::NOT_FOUND);
     }
 
-    public function badIdProvider(): array
+    public static function badIdProvider(): array
     {
         return ['tidak ada' => ['999999'], 'bukan angka' => ['abc'], 'melebihi bigint' => ['99999999999999999999']];
     }

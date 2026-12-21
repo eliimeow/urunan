@@ -21,7 +21,7 @@ import type {
 
 export type StudentReviewAction = "approve" | "reject";
 export type CampaignReviewAction = "approve" | "reject" | "complete" | "toggle_featured";
-export type DisbursementResult = "processed" | "failed";
+type DisbursementResult = "processed" | "failed";
 export type ReportResult = "investigating" | "resolved" | "dismissed";
 
 export const getStats = () => api.get<AdminStats>("/api/admin/stats");

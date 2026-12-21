@@ -210,7 +210,13 @@ class CampaignService
             $data['rejection_reason'] = null;
         }
 
+        $oldCover = $campaign->cover_image;
         $campaign->update($data);
+
+        // Sampul lama bisa juga foto galeri, yang tetap dipakai
+        if ($cover && !$campaign->images()->where('path', $oldCover)->exists()) {
+            $this->files->deletePublic($oldCover);
+        }
 
         return $campaign->fresh();
     }

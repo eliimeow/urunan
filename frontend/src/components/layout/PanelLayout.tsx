@@ -40,7 +40,7 @@ interface PanelLink<T extends string> {
   count?: number;
 }
 
-export interface PanelItem<T extends string> extends PanelLink<T> {
+interface PanelItem<T extends string> extends PanelLink<T> {
   icon: LucideIcon;
 }
 

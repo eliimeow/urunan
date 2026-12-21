@@ -18,6 +18,7 @@ export function DonationRow({ donation, onChanged }: { donation: Donation; onCha
   const title = campaign?.title ?? "Kampanye tidak tersedia";
   const transactionHref = `/donations/${donation.order_id}`;
   const pending = donation.status === "pending";
+  const partlyRefunded = donation.status === "paid" && donation.refunded_amount > 0;
 
   return (
     <>
@@ -26,6 +27,7 @@ export function DonationRow({ donation, onChanged }: { donation: Donation; onCha
         meta={
           <>
             <strong>{formatRupiah(donation.amount)}</strong> • {formatDateTime(donation.created_at)}
+            {partlyRefunded && ` • ${formatRupiah(donation.refunded_amount)} dikembalikan`}
           </>
         }
         status={donation.status}
@@ -81,6 +83,7 @@ export function DonationRow({ donation, onChanged }: { donation: Donation; onCha
               <Info label="Nama ditampilkan"><DonorVisibility donation={donation} /></Info>
               <Info label="Dibuat">{formatDateTime(donation.created_at)}</Info>
               <Info label="Dibayar">{donation.paid_at ? formatDateTime(donation.paid_at) : "Belum"}</Info>
+              {donation.refunded_amount > 0 && <Info label="Dikembalikan">{formatRupiah(donation.refunded_amount)}</Info>}
             </InfoGrid>
           </Section>
           <Section title="Pesan" icon={MessageSquareText} tone="bg-highlight">

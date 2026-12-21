@@ -154,6 +154,7 @@ class DonationService
             'Order ID' => fn (Donation $row) => $row->order_id,
             'Kampanye' => fn (Donation $row) => $row->campaign?->title,
             'Jumlah' => fn (Donation $row) => $row->amount,
+            'Dikembalikan' => fn (Donation $row) => $row->refunded_amount,
             'Status' => fn (Donation $row) => $row->status,
             'Metode Pembayaran' => fn (Donation $row) => $row->payment_type,
             'Anonim' => fn (Donation $row) => $row->is_anonymous || $user->hide_name,

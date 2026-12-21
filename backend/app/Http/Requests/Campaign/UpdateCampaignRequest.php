@@ -10,7 +10,7 @@ class UpdateCampaignRequest extends FormRequest
 {
     public function authorize(): Response
     {
-        return Gate::inspect('manage', $this->route('campaign'));
+        return Gate::inspect('update', $this->route('campaign'));
     }
 
     public function rules(): array
