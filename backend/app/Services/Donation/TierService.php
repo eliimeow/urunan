@@ -28,7 +28,9 @@ class TierService
     /** @return array<string, mixed>  Tier dan kemajuan milik pengguna sendiri, termasuk bila disembunyikan dari publik */
     public function progressOf(User $user): array
     {
-        $total = (int) $user->donations()->where('status', Donation::STATUS_PAID)->sum('amount');
+        $donations = $user->donations()->where('status', Donation::STATUS_PAID)
+            ->orderBy('paid_at')->orderBy('id')->get(['amount', 'paid_at']);
+        $total = (int) $donations->sum('amount');
         $tier = $this->forTotal($total);
         $next = $this->after($tier);
 
@@ -37,8 +39,29 @@ class TierService
             'next' => $next,
             'total_donated' => $total,
             'percent' => $next ? intdiv($total * 100, $next['min_amount']) : 100,
-            'tiers' => $this->all(),
+            'tiers' => $this->withReachedAt($donations, $user),
         ];
+    }
+
+    /**
+     * Semua tier dengan `reached_at`: waktu bayar donasi yang membuat totalnya cukup, atau null bila belum.
+     * Tier pertama dimiliki sejak akun dibuat.
+     *
+     * @param  Collection<int, Donation>  $donations  Donasi lunas, urut dari yang pertama dibayar
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function withReachedAt(Collection $donations, User $user): Collection
+    {
+        $sum = 0;
+        $steps = $donations->map(function (Donation $donation) use (&$sum) {
+            return ['total' => $sum += $donation->amount, 'paid_at' => $donation->paid_at];
+        });
+
+        return $this->all()->map(fn (array $tier) => $tier + [
+            'reached_at' => $tier['min_amount'] === 0
+                ? $user->created_at
+                : $steps->firstWhere('total', '>=', $tier['min_amount'])['paid_at'] ?? null,
+        ]);
     }
 
     /**

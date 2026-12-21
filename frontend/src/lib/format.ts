@@ -31,6 +31,11 @@ export function formatDate(dateStr: string | null | undefined): string {
   });
 }
 
+/** Tanggal lengkap dengan harinya, misalnya "Senin, 3 Maret 2026". */
+export function formatFullDate(dateStr: string): string {
+  return new Date(dateStr).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}
+
 export function daysRemaining(deadlineAt: string): number {
   const diff = new Date(deadlineAt).getTime() - Date.now();
   return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));

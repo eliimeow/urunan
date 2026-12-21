@@ -10,6 +10,11 @@ export interface Tier {
   min_amount: number;
 }
 
+export interface TierStep extends Tier {
+  /** Kapan tier ini dicapai; null bila belum. */
+  reached_at: string | null;
+}
+
 export interface MyTier {
   tier: Tier;
   /** Null bila sudah di tier tertinggi. */
@@ -17,7 +22,7 @@ export interface MyTier {
   total_donated: number;
   /** Total donasi dibanding nominal tier berikutnya. */
   percent: number;
-  tiers: Tier[];
+  tiers: TierStep[];
 }
 
 export interface TierChange {

@@ -28,7 +28,7 @@ export const TIER_STYLES: Record<TierKey, { icon: LucideIcon; className: string 
   filantropi: { icon: HeartHandshake, className: "bg-foreground text-white [&>svg]:text-warning" },
 };
 
-export const tierHint = ({ level, min_amount }: Tier) =>
+const tierHint = ({ level, min_amount }: Tier) =>
   `Tier ${level}: ${min_amount === 0 ? "awal perjalanan setiap donatur" : `total donasi mulai ${formatRupiah(min_amount)}`}`;
 
 interface TierBadgeProps {

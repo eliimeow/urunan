@@ -119,6 +119,29 @@ class TierTest extends TestCase
             ->assertJsonPath('tier.key', 'filantropi')->assertJsonPath('next', null)->assertJsonPath('percent', 100);
     }
 
+    public function test_reached_at_is_the_payment_that_crossed_each_threshold(): void
+    {
+        // Dibuat tidak berurutan: yang menentukan waktu bayarnya, bukan urutan ID
+        $second = $this->paid($this->min('ahli'), ['paid_at' => now()->subDays(2)->startOfSecond()]);
+        $first = $this->paid($this->min('junior'), ['paid_at' => now()->subDays(9)->startOfSecond()]);
+        $this->paid(1);
+        $reachedAt = function (): array {
+            $this->actingAsUser($this->budi);
+
+            return array_column($this->getJson('/api/my/tier')->assertOk()->json('tiers'), 'reached_at', 'key');
+        };
+
+        $dates = $reachedAt();
+        $this->assertSame($this->budi->fresh()->created_at->toJSON(), $dates['amatir']);
+        $this->assertSame($first->paid_at->toJSON(), $dates['junior']);
+        $this->assertSame($second->paid_at->toJSON(), $dates['senior']);
+        $this->assertSame($second->paid_at->toJSON(), $dates['ahli']);
+        $this->assertNull($dates['ternama']);
+
+        $second->update(['status' => 'refunded']);
+        $this->assertNull($reachedAt()['senior']);
+    }
+
     public function test_tier_follows_payment_and_refund_without_double_counting(): void
     {
         $donation = $this->makeDonation($this->campaign, $this->budi, ['amount' => $this->min('senior')]);
