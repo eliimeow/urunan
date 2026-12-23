@@ -3,8 +3,6 @@
 
 /* Tema dari https://github.com/ekmas/neobrutalism-components, dengan warna hijau Urunan. */
 :root {
-  color-scheme: light;
-
   --border-radius: 5px;
   --box-shadow-x: 4px;
   --box-shadow-y: 4px;
@@ -17,14 +15,10 @@
   --heading-font-family: var(--font-bricolage), sans-serif;
   --base-font-family: var(--font-jakarta), sans-serif;
 
-  --background: hsl(150, 70%, 93%);
-  --secondary-background: oklch(100% 0 0);
-  --foreground: oklch(0% 0 0);
   --main-foreground: oklch(0% 0 0);
 
   --main: #05e17a;
   --border: oklch(0% 0 0);
-  --ring: oklch(0% 0 0);
   --overlay: oklch(0% 0 0 / 0.8);
 
   --shadow: var(--box-shadow-x) var(--box-shadow-y) 0px 0px var(--border);
@@ -43,6 +37,33 @@
   --cursor-default: auto;
   --cursor-pointer: pointer;
 }
+
+/*
+ * Warna yang berbeda di tiap mode. `theme-light` mempertahankan warna terang di dalam mode gelap, untuk
+ * gambar, logo pembayaran, dan Thank You Card. `--surface-foreground` adalah teks di atas latar halaman dan kartu.
+ */
+:root,
+.theme-light {
+  color-scheme: light;
+  --background: hsl(150, 70%, 93%);
+  --secondary-background: oklch(100% 0 0);
+  --surface-foreground: oklch(0% 0 0);
+  --foreground: var(--surface-foreground);
+  --ring: oklch(0% 0 0);
+  --invalid: var(--color-red-700);
+}
+
+/* Border dan bayangan tetap hitam, jadi latarnya tidak boleh terlalu gelap */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: hsl(156, 26%, 17%);
+  --secondary-background: hsl(156, 20%, 24%);
+  --surface-foreground: hsl(150, 40%, 95%);
+  --ring: hsl(150, 40%, 95%);
+  --invalid: var(--color-red-300);
+}
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
  * Kursor bertema, hanya untuk mouse. Pengguna yang meminta kontras tinggi tetap memakai kursor sistemnya.
@@ -72,6 +93,7 @@
   --color-border: var(--border);
   --color-overlay: var(--overlay);
   --color-ring: var(--ring);
+  --color-invalid: var(--invalid);
 
   --color-info: var(--info);
   --color-danger: var(--danger);
@@ -135,6 +157,80 @@
   }
 }
 
+/*
+ * Setiap latar membawa warna teksnya sendiri, supaya teks di atas warna cerah tetap hitam di mode gelap,
+ * juga saat latarnya baru muncul lewat hover:. :where() membuat kelas text-* selalu bisa menimpanya.
+ */
+@utility bg-main {
+  --foreground: var(--main-foreground);
+  :where(&) {
+    color: var(--foreground);
+  }
+}
+
+@utility bg-info {
+  --foreground: var(--main-foreground);
+  :where(&) {
+    color: var(--foreground);
+  }
+}
+
+@utility bg-danger {
+  --foreground: var(--main-foreground);
+  :where(&) {
+    color: var(--foreground);
+  }
+}
+
+@utility bg-warning {
+  --foreground: var(--main-foreground);
+  :where(&) {
+    color: var(--foreground);
+  }
+}
+
+@utility bg-accent {
+  --foreground: var(--main-foreground);
+  :where(&) {
+    color: var(--foreground);
+  }
+}
+
+@utility bg-highlight {
+  --foreground: var(--main-foreground);
+  :where(&) {
+    color: var(--foreground);
+  }
+}
+
+@utility bg-silver {
+  --foreground: var(--main-foreground);
+  :where(&) {
+    color: var(--foreground);
+  }
+}
+
+@utility bg-bronze {
+  --foreground: var(--main-foreground);
+  :where(&) {
+    color: var(--foreground);
+  }
+}
+
+@utility bg-background {
+  --foreground: var(--surface-foreground);
+  :where(&) {
+    color: var(--foreground);
+  }
+}
+
+@utility bg-secondary-background {
+  --foreground: var(--surface-foreground);
+  :where(&) {
+    color: var(--foreground);
+  }
+}
+
 /* Menimpa utilitas bawaan Tailwind agar memakai kursor yang sama */
 @utility cursor-default {
   cursor: var(--cursor-default);
@@ -142,6 +238,18 @@
 
 @utility cursor-pointer {
   cursor: var(--cursor-pointer);
+}
+
+/* Ganti mode: pudar bawaan browser dimatikan, karena mode barunya menyebar dari tombol (lib/theme.ts) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Tanpa ini, transisi hover membuat sebagian teks terlambat berganti warna */
+:root[data-theme-switching] :is(*, ::before, ::after) {
+  transition: none !important;
 }
 
 /* Animasi alert: turun saat muncul, garis hitung mundur, lalu naik saat hilang */

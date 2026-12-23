@@ -44,6 +44,7 @@ export function NavLinks({ user }: { user: User | null }) {
             aria-current={active ? "page" : undefined}
             className={cn(
               "relative rounded-base border-2 px-3 py-1.5 text-sm font-heading transition-colors",
+              active && "text-main-foreground",
               // Sebelum penandanya diukur, tautan aktif memakai latarnya sendiri
               active && !marker ? "border-border bg-main transition-none" : "border-transparent hover:border-border"
             )}

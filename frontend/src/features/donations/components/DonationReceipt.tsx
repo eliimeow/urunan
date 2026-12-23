@@ -27,7 +27,7 @@ export function DonationReceipt({ amount, method, donorName, children }: Donatio
         <dl className="space-y-3 text-sm">
           <Row label="Metode">
             <span className="flex items-center justify-end gap-2">
-              <img src={method.logo} alt="" className="h-4 w-auto" />
+              <img src={method.logo} alt="" className="theme-light box-content h-4 w-auto rounded-base bg-secondary-background p-1" />
               {method.name}
             </span>
           </Row>

@@ -24,11 +24,11 @@ export function Field({ label, error, className, children }: FieldProps) {
 }
 
 export function FieldError({ children }: { children: ReactNode }) {
-  return <span className="mt-1.5 block text-xs text-red-700">{children}</span>;
+  return <span className="mt-1.5 block text-xs text-invalid">{children}</span>;
 }
 
 /** Penanda kolom yang isinya tidak valid. */
-export const INVALID_CLASS = "border-red-700";
+export const INVALID_CLASS = "border-invalid";
 
 interface TextFieldProps extends Omit<ComponentProps<"input">, "onChange" | "value"> {
   label: string;
@@ -52,11 +52,21 @@ export function TextField({ label, onChange, error, wrapperClassName, ...input }
   );
 }
 
+interface PasswordFieldProps extends Omit<TextFieldProps, "type" | "id"> {
+  /** Dipanggil saat tombol mata ditekan. */
+  onVisibleChange?: (visible: boolean) => void;
+}
+
 /** Label tidak membungkus input seperti `Field`, agar nama tombol mata tidak ikut terbaca sebagai label. */
-export function PasswordField({ label, onChange, error, wrapperClassName, ...input }: Omit<TextFieldProps, "type" | "id">) {
+export function PasswordField({ label, onChange, error, wrapperClassName, onVisibleChange, ...input }: PasswordFieldProps) {
   const id = useId();
   const [visible, setVisible] = useState(false);
   const Icon = visible ? EyeOff : Eye;
+
+  function toggleVisible() {
+    setVisible(!visible);
+    onVisibleChange?.(!visible);
+  }
 
   return (
     <div className={wrapperClassName}>
@@ -77,7 +87,7 @@ export function PasswordField({ label, onChange, error, wrapperClassName, ...inp
         <button
           type="button"
           aria-label={`${visible ? "Sembunyikan" : "Tampilkan"} ${label}`}
-          onClick={() => setVisible(!visible)}
+          onClick={toggleVisible}
           className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <Icon aria-hidden="true" className="size-4" />

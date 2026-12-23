@@ -272,7 +272,8 @@ function CursorLayer() {
   }, []);
 
   return (
-    <div aria-hidden="true" className="print:hidden">
+    // Garis kursor hitam di mode terang dan putih di mode gelap, berbeda dari border lain yang selalu hitam
+    <div aria-hidden="true" className="[--border:var(--surface-foreground)] print:hidden">
       <svg
         ref={outlineRef}
         className="pointer-events-none fixed inset-0 z-110 size-full fill-none opacity-0 transition-opacity duration-200 data-visible:opacity-100"
@@ -303,7 +304,7 @@ function CursorLayer() {
           className="flex -translate-1/2 scale-0 items-center justify-center rounded-full border-3 border-border bg-highlight opacity-0 transition-[scale,opacity] duration-200 group-data-visible/cursor:scale-100 group-data-visible/cursor:opacity-100"
           style={{ width: CURSOR_SIZE, height: CURSOR_SIZE }}
         >
-          <span className="size-1 rounded-full bg-foreground" />
+          <span className="size-1 rounded-full bg-border" />
         </div>
       </div>
     </div>

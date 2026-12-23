@@ -25,7 +25,7 @@ export const TIER_STYLES: Record<TierKey, { icon: LucideIcon; className: string 
   terhormat: { icon: Crown, className: "bg-highlight" },
   sultan: { icon: Gem, className: "bg-warning" },
   // Tier tertinggi satu-satunya yang gelap, dengan ikon emas
-  filantropi: { icon: HeartHandshake, className: "bg-foreground text-white [&>svg]:text-warning" },
+  filantropi: { icon: HeartHandshake, className: "bg-border text-white [&>svg]:text-warning" },
 };
 
 const tierHint = ({ level, min_amount }: Tier) =>

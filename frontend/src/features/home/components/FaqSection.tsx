@@ -30,7 +30,7 @@ export function FaqSection({ faqs }: { faqs: Faq[] }) {
             <Reveal key={faq.question} from="right">
               <AccordionItem value={faq.question}>
                 {/* ring-inset: item memotong isi yang keluar, termasuk penanda fokus */}
-                <AccordionTrigger className="gap-4 bg-main/35 hover:bg-main/75 focus-visible:ring-inset data-panel-open:bg-main">{faq.question}</AccordionTrigger>
+                <AccordionTrigger className="gap-4 bg-main/35 hover:bg-main/75 dark:not-data-panel-open:hover:bg-main/50 focus-visible:ring-inset data-panel-open:bg-main">{faq.question}</AccordionTrigger>
                 <AccordionContent className="text-base leading-relaxed">{faq.answer}</AccordionContent>
               </AccordionItem>
             </Reveal>

@@ -34,7 +34,7 @@ export const ThankYouCardView = forwardRef<HTMLDivElement, ThankYouCardViewProps
         <div
           ref={ref}
           style={{ width: CARD_WIDTH, height: CARD_HEIGHT }}
-          className="flex flex-col overflow-hidden rounded-base border-4 border-border bg-secondary-background text-left shadow-shadow"
+          className="theme-light flex flex-col overflow-hidden rounded-base border-4 border-border bg-secondary-background text-left shadow-shadow"
         >
           <div className="flex h-11 shrink-0 items-center justify-between gap-3 border-b-4 border-border px-4">
             <span className="flex items-center gap-2 font-heading">

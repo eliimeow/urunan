@@ -48,7 +48,7 @@ export function DatePicker({ label, value, onChange, minDate, error, placeholder
               type="button"
               variant="noShadow"
               aria-invalid={Boolean(error)}
-              className={cn("w-full justify-start text-left font-base", error && "border-red-700")}
+              className={cn("w-full justify-start text-left font-base", error && "border-invalid")}
             />
           }
         >

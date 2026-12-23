@@ -9,6 +9,7 @@ import { Toaster } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/features/auth/AuthProvider";
 import { AnnouncementBar } from "@/features/web-config/components/AnnouncementBar";
+import { THEME_SCRIPT } from "@/lib/theme";
 
 const headingFont = localFont({
   src: "./fonts/BricolageGrotesque.woff2",
@@ -33,7 +34,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={`${headingFont.variable} ${baseFont.variable}`}>
+    // suppressHydrationWarning: data-theme dipasang skrip di bawah sebelum React berjalan
+    <html lang="id" className={`${headingFont.variable} ${baseFont.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-screen antialiased">
         <AuthProvider>
           <TooltipProvider delay={200}>

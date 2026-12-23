@@ -13,7 +13,7 @@ export function PaymentChannels() {
             <Reveal
               key={item.id}
               from="scale"
-              className="flex h-11 items-center justify-center rounded-base border-2 border-border bg-secondary-background px-3 py-1.5 shadow-shadow transition-[translate] duration-300 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+              className="theme-light flex h-11 items-center justify-center rounded-base border-2 border-border bg-secondary-background px-3 py-1.5 shadow-shadow transition-[translate] duration-300 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
             >
               <img src={item.logo} alt={item.name} className="h-5 w-auto object-contain" />
             </Reveal>

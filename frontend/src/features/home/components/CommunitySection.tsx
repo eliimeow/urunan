@@ -43,7 +43,7 @@ export function CommunitySection({ donations, topDonors }: CommunitySectionProps
                     BUBBLE_COLORS[i % BUBBLE_COLORS.length]
                   )}
                 >
-                  <div className="flex gap-3 text-foreground">
+                  <div className="flex gap-3 text-main-foreground">
                     <Quote className="size-7 shrink-0 fill-secondary-background" aria-hidden="true" />
                     <p className="line-clamp-4 min-w-0 text-xl leading-snug font-heading break-words">{donation.message}</p>
                   </div>

@@ -205,7 +205,7 @@ export function HeroSlideForm({ slide, campaigns, onClose, onSaved }: HeroSlideF
             allLabel="Tanpa kampanye"
             searchPlaceholder="Cari kampanye..."
           />
-          {errors.campaign_id && <p className="mt-1.5 text-xs text-red-700">{errors.campaign_id}</p>}
+          {errors.campaign_id && <p className="mt-1.5 text-xs text-invalid">{errors.campaign_id}</p>}
           <p className="mt-1.5 text-xs">
             Dana terkumpul, target, dan progress diambil langsung dari kampanye. Slide berhenti tampil saat kampanyenya
             tidak lagi menerima donasi.
@@ -281,7 +281,7 @@ export function HeroSlideForm({ slide, campaigns, onClose, onSaved }: HeroSlideF
             </Button>
           </div>
         ))}
-        {errors.ctas && <p className="text-xs text-red-700">{errors.ctas}</p>}
+        {errors.ctas && <p className="text-xs text-invalid">{errors.ctas}</p>}
         {form.ctas.length < MAX_CTAS_PER_PLACEMENT * Object.keys(PLACEMENT_LABELS).length && (
           <Button variant="neutral" size="sm" onClick={() => set("ctas", [...form.ctas, EMPTY_CTA])}>
             <Plus /> Tambah Tombol

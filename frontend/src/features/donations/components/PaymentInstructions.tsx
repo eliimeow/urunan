@@ -24,7 +24,7 @@ export function PaymentInstructions({ donation }: { donation: Donation }) {
       <CardContent className="space-y-6 py-6">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-2xl">{guide ? `Bayar dengan ${guide.method.name}` : "Selesaikan pembayaran"}</h2>
-          {guide && <img src={guide.method.logo} alt="" className="h-7 w-auto max-w-24 shrink-0" />}
+          {guide && <img src={guide.method.logo} alt="" className="theme-light box-content h-7 w-auto max-w-24 shrink-0 rounded-base bg-secondary-background p-1" />}
         </div>
 
         {instruction?.qr_url && <QrCode url={instruction.qr_url} />}

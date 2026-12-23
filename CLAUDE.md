@@ -14,7 +14,7 @@ Platform crowdfunding mahasiswa. `backend/` Laravel 13 (REST API), `frontend/` N
 Gaya: neo-brutalism. Border hitam tebal, hard shadow, sudut kecil, warna datar. Filosofinya: *maximalist in expression, minimal in clutter*. Prioritas saat berbenturan: keterbacaan, lalu aksi utama, lalu informasi donasi, baru dekorasi.
 
 ### Token
-Semua token ada di `frontend/src/app/globals.css`. Jangan menulis hex, `bg-red-500`, atau `shadow-lg` di komponen. Pengecualiannya hanya tiga: warna kulit dan rambut di `illustrations.tsx`, kursor di `public/images/cursors` (file SVG tidak bisa membaca token, jadi samakan manual bila warna tema berubah), serta `red-700` untuk pesan validasi form (lewat prop `error` pada `Field` dan `INVALID_CLASS`), karena `danger` kurang kontras sebagai teks kecil.
+Semua token ada di `frontend/src/app/globals.css`. Jangan menulis hex, `bg-red-500`, atau `shadow-lg` di komponen. Pengecualiannya hanya dua: warna kulit dan rambut di `illustrations.tsx`, kursor di `public/images/cursors` (file SVG tidak bisa membaca token, jadi samakan manual bila warna tema berubah).
 
 | Token | Dipakai untuk |
 | --- | --- |
@@ -24,10 +24,12 @@ Semua token ada di `frontend/src/app/globals.css`. Jangan menulis hex, `bg-red-5
 | `info` (biru) | Informasi, sedang diproses |
 | `accent` (ungu), `highlight` (pink) | Pembeda visual dan dekorasi, bukan status |
 | `silver`, `bronze` | Peringkat 2 dan 3, lewat `rank-colors.ts` |
-| `background`, `secondary-background` | Latar halaman (mint) dan latar kartu (putih) |
+| `background`, `secondary-background` | Latar halaman (mint) dan latar kartu (putih); hijau tua di mode gelap |
+| `invalid` | Pesan validasi form, lewat prop `error` pada `Field` dan `INVALID_CLASS`; `danger` kurang kontras sebagai teks kecil |
 
 - Border `border-2 border-border` untuk komponen dan `border-4` untuk batas section. Bayangan `shadow-shadow`, sudut `rounded-base`.
-- Judul dan angka penting memakai `font-heading` (Bricolage Grotesque); teks lain Plus Jakarta Sans. Jangan menambah jenis huruf ketiga. Teks di atas warna selalu hitam, kecuali di atas `danger-strong` dan `foreground` (putih).
+- Judul dan angka penting memakai `font-heading` (Bricolage Grotesque); teks lain Plus Jakarta Sans. Jangan menambah jenis huruf ketiga. Teks di atas warna selalu hitam, kecuali di atas `danger-strong` dan `border` (putih) serta `foreground` (`secondary-background`).
+- Mode gelap: `bg-*` dari token sudah membawa warna teksnya, jadi jangan menambah `text-foreground` atau `dark:` tanpa perlu. Bila latar berwarna berada di elemen saudara (penanda tab), teksnya perlu `text-main-foreground`. Gambar yang warnanya harus tetap memakai `theme-light`.
 - Warna status hanya lewat `StatusBadge`; warna peringkat hanya lewat `features/donations/rank-colors.ts`; ikon dan warna tier hanya lewat `common/TierBadge`.
 
 ### Komponen yang wajib dipakai
@@ -63,7 +65,7 @@ Setiap tampilan data harus menangani empat keadaan: memuat, kosong, gagal, dan b
 
 ### Animasi
 - Konten masuk memakai `Reveal`. Dekorasi memakai `decor-float`, `decor-spin`, `decor-twinkle`, atau `decor-parallax`.
-- Hanya animasikan `transform` dan `opacity`, agar tata letak tidak bergeser.
+- Hanya animasikan `transform` dan `opacity`, agar tata letak tidak bergeser. Pengecualiannya pergantian mode terang dan gelap (`lib/theme.ts`), yang menyebar lewat `clip-path`.
 - Animasi baru wajib berada di dalam `prefers-reduced-motion: no-preference`, atau dimatikan dengan `motion-reduce:`.
 
 ### Responsif, aksesibilitas, dan teks

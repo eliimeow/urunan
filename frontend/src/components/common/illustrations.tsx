@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode, SVGProps } from "react";
 import { Starburst } from "@/components/common/Decor";
+import { WatchingEyes } from "@/components/common/WatchingEyes";
 import { cn } from "@/lib/utils";
 
 const HEART =
@@ -15,7 +16,7 @@ function Art({ className, ...props }: SVGProps<SVGSVGElement>) {
       strokeWidth={4}
       strokeLinejoin="round"
       strokeLinecap="round"
-      className={cn("pointer-events-none block overflow-visible", className)}
+      className={cn("theme-light pointer-events-none block overflow-visible", className)}
       {...props}
     />
   );
@@ -829,7 +830,7 @@ export function StatArt({ name, className }: { name: keyof typeof STAT_ART; clas
   );
 }
 
-/** Gembok berwajah yang dibuka kunci; matanya terpejam (`shy`) selama password diketik. Berdiri di tepi bawah pembungkusnya. */
+/** Gembok berwajah yang dibuka kunci; matanya mengikuti kursor dan terpejam saat `shy`. Berdiri di tepi bawah pembungkusnya. */
 export function LoginLock({ shy, className }: { shy: boolean; className?: string }) {
   return (
     <Art viewBox="0 0 420 316" className={className}>
@@ -868,18 +869,7 @@ export function LoginLock({ shy, className }: { shy: boolean; className?: string
         <rect x="122" y="152" width="172" height="154" rx="28" fill="var(--warning)" />
         <path d="M140 194V180C140 174 144 170 150 170H164" stroke="var(--secondary-background)" strokeWidth={7} />
 
-        {shy ? (
-          <path d="M164 224C170 232 182 232 188 224M228 224C234 232 246 232 252 224" strokeWidth={6} />
-        ) : (
-          <g fill="var(--foreground)" stroke="none">
-            <circle cx="176" cy="222" r="9" />
-            <circle cx="240" cy="222" r="9" />
-            <g fill="var(--secondary-background)">
-              <circle cx="179" cy="219" r="3" />
-              <circle cx="243" cy="219" r="3" />
-            </g>
-          </g>
-        )}
+        <WatchingEyes eyes={[[174, 217], [242, 217]]} closed={shy} />
         <g fill="var(--danger)" stroke="none">
           <ellipse cx="156" cy="246" rx="11" ry="7" />
           <ellipse cx="260" cy="246" rx="11" ry="7" />

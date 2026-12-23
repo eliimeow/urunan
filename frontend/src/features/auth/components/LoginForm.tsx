@@ -53,13 +53,16 @@ export function LoginForm() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [typingPassword, setTypingPassword] = useState(false);
+  /** Fokus ada di kolom password, termasuk tombol matanya. */
+  const [atPassword, setAtPassword] = useState(false);
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(
     REDIRECT_ERRORS[searchParams.get("error") ?? ""] ?? null
   );
 
   const copy = COPY[mode];
+  const shy = atPassword && !passwordVisible;
   const next = safeNext(searchParams.get("next"));
 
   // Berlaku juga bagi yang ternyata masih masuk, misalnya setelah server sempat tidak bisa dihubungi
@@ -117,12 +120,12 @@ export function LoginForm() {
             <p className="mx-auto mt-6 max-w-md text-sm lg:mx-0 lg:mt-8 lg:text-base">{copy.subtitle}</p>
           </Reveal>
           <Reveal from="below" step={2} className="mt-10 hidden lg:block">
-            <LoginLock shy={typingPassword} className="w-full max-w-md" />
+            <LoginLock shy={shy} className="w-full max-w-md" />
           </Reveal>
         </div>
 
         <Reveal from="scale" step={1} className="relative mx-auto mt-4 w-full max-w-md lg:mt-0">
-          <LoginLock shy={typingPassword} className="mx-auto w-44 lg:hidden" />
+          <LoginLock shy={shy} className="mx-auto w-44 lg:hidden" />
           <Asterisk className="absolute -top-9 -right-7 hidden size-20 decor-dial text-highlight lg:block" />
           <Asterisk className="absolute -bottom-8 -left-8 hidden size-16 decor-dial text-info [animation-delay:-3.5s] lg:block" />
           <Card className="relative w-full">
@@ -135,12 +138,7 @@ export function LoginForm() {
                 </Alert>
               )}
 
-              <form
-                onSubmit={handleSubmit}
-                onFocus={(e) => setTypingPassword(e.target instanceof HTMLInputElement && e.target.type === "password")}
-                onBlur={() => setTypingPassword(false)}
-                className="mt-5 space-y-4"
-              >
+              <form onSubmit={handleSubmit} className="mt-5 space-y-4">
                 {mode === "register" && (
                   <Reveal from="below" step={0} className="space-y-4">
                     <TextField
@@ -171,15 +169,22 @@ export function LoginForm() {
                   onChange={setEmail}
                   placeholder="nama@email.com"
                 />
-                <PasswordField
-                  label="Password"
-                  required
-                  minLength={8}
-                  maxLength={mode === "register" ? 100 : undefined}
-                  value={password}
-                  onChange={setPassword}
-                  placeholder="Minimal 8 karakter"
-                />
+                <div onFocus={() => setAtPassword(true)} onBlur={() => setAtPassword(false)}>
+                  <PasswordField
+                    label="Password"
+                    required
+                    minLength={8}
+                    maxLength={mode === "register" ? 100 : undefined}
+                    value={password}
+                    onChange={setPassword}
+                    onVisibleChange={(visible) => {
+                      setPasswordVisible(visible);
+                      // Safari tidak memindahkan fokus ke tombol yang diklik
+                      setAtPassword(true);
+                    }}
+                    placeholder="Minimal 8 karakter"
+                  />
+                </div>
 
                 <LoadingButton type="submit" loading={loading} className="w-full">
                   {loading ? "Memproses..." : copy.submit}

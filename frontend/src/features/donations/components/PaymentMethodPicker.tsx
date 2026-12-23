@@ -44,7 +44,7 @@ export function PaymentMethodPicker({ value, onChange }: PaymentMethodPickerProp
               </span>
               <span aria-hidden="true" className="hidden max-w-56 flex-wrap justify-end gap-1 sm:flex">
                 {methods.map((method) => (
-                  <span key={method.id} className="flex h-6 items-center rounded-base border-2 border-border bg-secondary-background px-1.5">
+                  <span key={method.id} className="theme-light flex h-6 items-center rounded-base border-2 border-border bg-secondary-background px-1.5">
                     <img src={method.logo} alt="" className="h-3 w-auto" />
                   </span>
                 ))}
@@ -56,7 +56,7 @@ export function PaymentMethodPicker({ value, onChange }: PaymentMethodPickerProp
                 {methods.map((method) => (
                   <label
                     key={method.id}
-                    className="relative flex min-h-20 cursor-pointer flex-col items-center justify-center gap-2 rounded-base border-2 border-border bg-secondary-background p-3 text-center text-xs font-heading transition-[background-color,box-shadow] hover:bg-background has-checked:bg-background has-checked:shadow-shadow has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2"
+                    className="theme-light relative flex min-h-20 cursor-pointer flex-col items-center justify-center gap-2 rounded-base border-2 border-border bg-secondary-background p-3 text-center text-xs font-heading transition-[background-color,box-shadow] hover:bg-background has-checked:bg-background has-checked:shadow-shadow has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2"
                   >
                     <input
                       type="radio"

@@ -18,7 +18,7 @@ function Shape({ className, children, ...props }: ShapeProps) {
       strokeWidth={3}
       strokeLinejoin="round"
       strokeLinecap="round"
-      className={cn("pointer-events-none overflow-visible", className)}
+      className={cn("theme-light pointer-events-none overflow-visible", className)}
       {...props}
     >
       {children}
