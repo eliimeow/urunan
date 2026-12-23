@@ -5,6 +5,7 @@ namespace App\Services\Campaign;
 use App\Exceptions\ApiException;
 use App\Models\Campaign;
 use App\Models\User;
+use App\Services\Notification\NotificationService;
 use App\Services\Support\AuditLogger;
 use App\Services\Support\CsvExporter;
 use App\Services\Support\TextSearch;
@@ -48,6 +49,7 @@ class CampaignModerationService
         private AuditLogger $audit,
         private CampaignQuota $quota,
         private CsvExporter $csv,
+        private NotificationService $notifications,
     ) {
     }
 
@@ -168,6 +170,9 @@ class CampaignModerationService
             });
 
             $this->audit->record($admin, "campaign.{$action}", $locked, $before, $this->auditSnapshot($locked));
+            if (in_array($action, [self::ACTION_APPROVE, self::ACTION_REJECT], true)) {
+                $this->notifications->campaignReviewed($locked);
+            }
 
             return $locked->fresh();
         });

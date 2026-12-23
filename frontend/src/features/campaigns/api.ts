@@ -9,6 +9,7 @@ import type {
   CampaignStats,
   Category,
   Fundraiser,
+  FundUsage,
   ManagedCampaign,
   Page,
   PageMeta,
@@ -20,6 +21,7 @@ import type {
 interface CampaignDetail {
   campaign: Campaign;
   engagement: CampaignEngagement;
+  is_saved: boolean;
 }
 
 interface FundraiserDetail {
@@ -85,6 +87,12 @@ export const recordCampaignView = (campaignId: number) =>
 export const reactToCampaign = (campaignId: number, type: ReactionType | null) =>
   api.post<CampaignEngagement>(`/api/campaigns/${campaignId}/reaction`, { type });
 
+export const saveCampaign = (campaignId: number, saved: boolean) =>
+  api.put<{ message: string; is_saved: boolean }>(`/api/campaigns/${campaignId}/save`, { saved });
+
+export const getSavedCampaigns = (page: number): Promise<Page<Campaign>> =>
+  api.get<{ data: Campaign[] } & PageMeta>(`/api/my/saved-campaigns?page=${page}`).then(fromPaginator);
+
 interface MyCampaignsData {
   campaigns: Campaign[];
   /** Kampanye yang sedang memakai jatah, termasuk yang disuspend. */
@@ -148,6 +156,16 @@ export const editCampaignUpdate = (campaignId: number, updateId: number, input: 
 
 export const deleteCampaignUpdate = (campaignId: number, updateId: number) =>
   api.delete(`/api/campaigns/${campaignId}/updates/${updateId}`);
+
+export const getFundUsage = (campaignId: number) => api.get<FundUsage>(`/api/campaigns/${campaignId}/funds`);
+
+export const addCampaignExpense = (
+  campaignId: number,
+  input: { title: string; amount: string; spent_on: string; receipt: File | null }
+) => api.post(`/api/campaigns/${campaignId}/expenses`, toFormData(input));
+
+export const deleteCampaignExpense = (campaignId: number, expenseId: number) =>
+  api.delete(`/api/campaigns/${campaignId}/expenses/${expenseId}`);
 
 export const requestDisbursement = (
   campaignId: number,

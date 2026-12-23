@@ -1,70 +1,36 @@
-"use client";
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { CampaignDetail } from "@/features/campaigns/components/CampaignDetail";
+import { getSharedCampaign } from "@/features/campaigns/shared-campaign";
 
-import { useParams } from "next/navigation";
-import { useState } from "react";
-import { LoadError } from "@/components/common/LoadError";
-import { PageBackdrop } from "@/components/common/PageBackdrop";
-import { Reveal } from "@/components/common/Reveal";
-import { CampaignDetailSkeleton } from "@/components/common/skeletons";
-import { Button } from "@/components/ui/button";
-import { CampaignContent } from "@/features/campaigns/components/CampaignContent";
-import { CampaignHero } from "@/features/campaigns/components/CampaignHero";
-import { CampaignNotFound } from "@/features/campaigns/components/CampaignNotFound";
-import { ReportModal } from "@/features/campaigns/components/ReportModal";
-import { useCampaignDetail } from "@/features/campaigns/useCampaignDetail";
-import { acceptsDonations } from "@/features/campaigns/utils";
-import { DonateButton, DonationCard } from "@/features/donations/components/DonationCard";
+interface CampaignPageProps {
+  params: Promise<{ slug: string }>;
+}
 
-export default function CampaignDetailPage() {
-  const { slug } = useParams<{ slug: string }>();
-  const { campaign, engagement, loading, error, reload } = useCampaignDetail(slug);
-  const [reportOpen, setReportOpen] = useState(false);
+/** Judul dan ringkasan saat tautannya dibagikan; gambarnya dari opengraph-image.tsx. */
+export async function generateMetadata({ params }: CampaignPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const requestHeaders = await headers();
+  // Alamat situs dibaca dari permintaannya, supaya tidak perlu variabel lingkungan sendiri
+  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "localhost:3000";
+  const protocol = requestHeaders.get("x-forwarded-proto")?.split(",")[0] ?? "http";
+  const origin = `${protocol}://${host}`;
+  const metadataBase = URL.canParse(origin) ? new URL(origin) : undefined;
 
-  if (loading) {
-    return <CampaignDetailSkeleton />;
-  }
+  const campaign = await getSharedCampaign(slug);
+  if (!campaign) return { metadataBase };
 
-  if (error) return <LoadError message={error} onRetry={reload} />;
-  if (!campaign || !engagement) return <CampaignNotFound />;
+  const { title, short_description: description } = campaign;
+  return {
+    metadataBase,
+    title: `${title} | Urunan`,
+    description,
+    openGraph: { type: "website", siteName: "Urunan", locale: "id_ID", url: `/campaigns/${slug}`, title, description },
+    twitter: { card: "summary_large_image", title, description },
+  };
+}
 
-  return (
-    <div>
-      <CampaignHero campaign={campaign} engagement={engagement} />
-
-      <div className="relative isolate">
-        <PageBackdrop />
-        <div className="mx-auto grid max-w-6xl items-start gap-8 px-4 pt-10 pb-32 lg:grid-cols-[1fr_22rem]">
-          {/* Di ponsel dana dan tombol donasi tampil sebelum cerita; di desktop menempel di samping */}
-          <aside className="min-w-0 space-y-5 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1">
-            <Reveal from="right">
-              <DonationCard campaign={campaign} />
-            </Reveal>
-            <Reveal from="right" className="flex flex-wrap items-center justify-between gap-3 text-sm">
-              Ada yang janggal?
-              <Button variant="neutral" size="sm" onClick={() => setReportOpen(true)}>
-                Laporkan Kampanye
-              </Button>
-            </Reveal>
-          </aside>
-
-          <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-start-1">
-            <Reveal from="left">
-              <CampaignContent campaign={campaign} />
-            </Reveal>
-            {acceptsDonations(campaign) && (
-              <Reveal className="lg:hidden">
-                <DonateButton campaign={campaign} />
-              </Reveal>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <ReportModal
-        campaignId={campaign.id}
-        open={reportOpen}
-        onClose={() => setReportOpen(false)}
-      />
-    </div>
-  );
+export default async function CampaignPage({ params }: CampaignPageProps) {
+  const { slug } = await params;
+  return <CampaignDetail key={slug} slug={slug} />;
 }

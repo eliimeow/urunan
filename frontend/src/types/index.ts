@@ -4,6 +4,7 @@ export * from "./campaign";
 export * from "./disbursement";
 export * from "./donation";
 export * from "./home";
+export * from "./notification";
 export * from "./pagination";
 export * from "./tier";
 export * from "./user";

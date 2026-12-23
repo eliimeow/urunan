@@ -9,8 +9,11 @@ export interface MessageResponse {
   message: string;
 }
 
-/** Salah password, dan pemeriksaan sesi AuthProvider: halaman publik tetap bisa dibuka walau sesinya habis. */
-const HANDLES_OWN_401 = ["/api/auth/login", "/api/auth/me"];
+/**
+ * Salah password, dan pemeriksaan di latar belakang: halaman publik tetap bisa dibuka walau sesinya habis,
+ * jadi pengguna tidak boleh tiba-tiba dipindahkan ke halaman masuk.
+ */
+const HANDLES_OWN_401 = ["/api/auth/login", "/api/auth/me", "/api/my/notifications/unread-count"];
 
 const GET_TIMEOUT_MS = 20_000;
 const DOWNLOAD_TIMEOUT_MS = 120_000;

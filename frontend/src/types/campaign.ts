@@ -107,6 +107,24 @@ export interface ManagedCampaign extends Campaign {
   suspension_view: SuspensionView | null;
 }
 
+/** Satu pemakaian dana yang sudah cair, dicatat penggalang dana. */
+export interface CampaignExpense {
+  id: number;
+  title: string;
+  amount: number;
+  /** "YYYY-MM-DD" */
+  spent_on: string;
+  receipt: string | null;
+}
+
+export interface FundUsage {
+  collected: number;
+  disbursed: number;
+  used: number;
+  disbursements: Pick<Disbursement, "id" | "amount" | "processed_at">[];
+  expenses: CampaignExpense[];
+}
+
 /** Satu titik grafik: satu hari atau beberapa hari, tergantung rentangnya. */
 export interface CampaignStatsPoint {
   start: string;

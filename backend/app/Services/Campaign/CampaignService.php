@@ -8,6 +8,7 @@ use App\Models\CampaignDocument;
 use App\Models\CampaignUpdate;
 use App\Models\Donation;
 use App\Models\User;
+use App\Services\Notification\NotificationService;
 use App\Services\Support\CsvExporter;
 use App\Services\Support\FileStorage;
 use App\Services\Support\TextSearch;
@@ -38,6 +39,7 @@ class CampaignService
         private CampaignQuota $quota,
         private CampaignSuspensionService $suspensions,
         private CsvExporter $csv,
+        private NotificationService $notifications,
     ) {
     }
 
@@ -317,12 +319,17 @@ class CampaignService
 
     public function addUpdate(Campaign $campaign, string $title, string $content, ?UploadedFile $image): CampaignUpdate
     {
-        return CampaignUpdate::create([
-            'campaign_id' => $campaign->id,
-            'title' => $title,
-            'content' => $content,
-            'image' => $image ? $this->files->storePublic($image, 'campaigns/updates') : null,
-        ]);
+        return DB::transaction(function () use ($campaign, $title, $content, $image) {
+            $update = CampaignUpdate::create([
+                'campaign_id' => $campaign->id,
+                'title' => $title,
+                'content' => $content,
+                'image' => $image ? $this->files->storePublic($image, 'campaigns/updates') : null,
+            ]);
+            $this->notifications->campaignUpdated($campaign, $update);
+
+            return $update;
+        });
     }
 
     private function ensureCanAddCampaign(int $userId): void

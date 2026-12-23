@@ -1,5 +1,6 @@
+import { useSearchParams } from "next/navigation";
 import { BadgeCheck, CalendarClock, GraduationCap, type LucideIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EmptyNote } from "@/components/common/EmptyNote";
 import { ExpandableText } from "@/components/common/ExpandableText";
 import { Reveal } from "@/components/common/Reveal";
@@ -11,28 +12,43 @@ import { cn } from "@/lib/utils";
 import type { Campaign, CampaignUpdate } from "@/types";
 import { isPublished } from "../utils";
 import { DonorList } from "./DonorList";
+import { FundUsagePanel } from "./FundUsagePanel";
 
-type ContentTab = "story" | "updates" | "donors";
+type ContentTab = "story" | "updates" | "funds" | "donors";
 
-/** Tab cerita, kabar terbaru, dan daftar donatur. */
+/** Tab cerita, kabar terbaru, pemakaian dana, dan daftar donatur. `?tab=` membukanya langsung, misalnya dari notifikasi. */
 export function CampaignContent({ campaign }: { campaign: Campaign }) {
-  const [tab, setTab] = useState<ContentTab>("story");
+  const requested = useSearchParams().get("tab");
+  return <ContentTabs key={requested} campaign={campaign} requested={requested} />;
+}
+
+function ContentTabs({ campaign, requested }: { campaign: Campaign; requested: string | null }) {
+  const cardRef = useRef<HTMLDivElement>(null);
   const updates = campaign.updates ?? [];
 
   const tabs: TabItem<ContentTab>[] = [
     { value: "story", label: "Cerita" },
     { value: "updates", label: `Kabar (${updates.length})` },
+    { value: "funds", label: "Dana" },
     { value: "donors", label: `Donatur (${campaign.donors_count})` },
   ];
+  const opened = tabs.find((item) => item.value === requested)?.value;
+  const [tab, setTab] = useState<ContentTab>(opened ?? "story");
+
+  // Tabnya ada di bawah kepala halaman, jadi tautan yang menunjuk satu tab langsung menuju ke sana
+  useEffect(() => {
+    if (opened) cardRef.current?.scrollIntoView();
+  }, [opened]);
 
   return (
-    <Card className="gap-0 overflow-hidden py-0">
+    <Card ref={cardRef} className="scroll-mt-24 gap-0 overflow-hidden py-0">
       <div className="border-b-2 border-border bg-info p-4 sm:px-6">
         <Tabs items={tabs} value={tab} onChange={setTab} />
       </div>
       <div className="p-5 sm:p-6">
         {tab === "story" && <Story campaign={campaign} />}
         {tab === "updates" && <UpdateList updates={updates} />}
+        {tab === "funds" && <FundUsagePanel campaignId={campaign.id} />}
         {tab === "donors" && <DonorList campaign={campaign} />}
       </div>
     </Card>

@@ -12,15 +12,17 @@ import type { Campaign, CampaignEngagement } from "@/types";
 import { categoryArt } from "../category-icon";
 import { campaignPhotos, coverColor, fundingPercent, isPublished } from "../utils";
 import { CampaignGallery } from "./CampaignGallery";
+import { CampaignMilestone } from "./CampaignMilestone";
 import { EngagementBar } from "./EngagementBar";
 
 interface CampaignHeroProps {
   campaign: Campaign;
   engagement: CampaignEngagement;
+  isSaved: boolean;
 }
 
 /** Kepala halaman kampanye: judul, penggalang dana, dan foto atau gambar kategorinya. */
-export function CampaignHero({ campaign, engagement }: CampaignHeroProps) {
+export function CampaignHero({ campaign, engagement, isSaved }: CampaignHeroProps) {
   const student = campaign.user?.student_profile;
 
   return (
@@ -41,6 +43,7 @@ export function CampaignHero({ campaign, engagement }: CampaignHeroProps) {
           <Reveal from="left" step={1} className="mt-7 flex flex-wrap items-center gap-2">
             <Badge variant="neutral">{campaign.category?.name}</Badge>
             {campaign.is_featured && <Badge className="bg-danger font-heading">Mendesak</Badge>}
+            <CampaignMilestone campaign={campaign} />
             {student?.verification_status === "approved" && (
               <Hint label="KTM dan identitas sudah diperiksa admin">
                 <span>
@@ -66,7 +69,7 @@ export function CampaignHero({ campaign, engagement }: CampaignHeroProps) {
             <FundraiserChip campaign={campaign} />
           </Reveal>
           <Reveal step={5}>
-            <EngagementBar campaign={campaign} initial={engagement} />
+            <EngagementBar campaign={campaign} initial={engagement} initialSaved={isSaved} />
           </Reveal>
         </div>
 

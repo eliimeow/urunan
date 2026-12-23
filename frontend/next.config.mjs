@@ -4,6 +4,8 @@ const nextConfig = {
   output: "standalone",
   // Tanpa ini, package-lock.json di folder atasnya membuat Next salah menebak akar proyek
   outputFileTracingRoot: import.meta.dirname,
+  // Font gambar pratinjau tautan dibaca dari disk, jadi tidak ikut terbawa ke image Docker dengan sendirinya
+  outputFileTracingIncludes: { "/campaigns/*/opengraph-image": ["./src/app/fonts/*.ttf"] },
   images: {
     unoptimized: true,
   },

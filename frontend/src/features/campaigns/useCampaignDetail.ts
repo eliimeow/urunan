@@ -9,6 +9,7 @@ export function useCampaignDetail(slug: string) {
   return {
     campaign: data?.campaign ?? null,
     engagement: data?.engagement ?? null,
+    isSaved: data?.is_saved ?? false,
     loading,
     error,
     reload,

@@ -1,9 +1,9 @@
-import { Gift, GraduationCap, HandHeart, Megaphone, Settings, Wallet } from "lucide-react";
+import { Bell, Bookmark, Gift, GraduationCap, HandHeart, Megaphone, Settings, Wallet } from "lucide-react";
 import type { PanelEntry } from "@/components/layout/PanelLayout";
 import { historyStatus } from "@/features/campaigns/utils";
 import type { Campaign, User } from "@/types";
 
-const TABS = ["donations", "cards", "kyc", "campaigns", "history", "withdrawals", "activity", "privacy", "account"] as const;
+const TABS = ["donations", "saved", "cards", "notifications", "kyc", "campaigns", "history", "withdrawals", "activity", "privacy", "account"] as const;
 
 /** Tab yang hanya berguna bagi penggalang dana. */
 const CAMPAIGNER_TABS: DashboardTab[] = ["campaigns", "history", "withdrawals"];
@@ -29,7 +29,9 @@ export function dashboardHref(value: DashboardNavValue): string {
 export function dashboardItems(user: User, campaigns: Pick<Campaign, "id" | "title" | "status" | "active_suspension">[]): PanelEntry<DashboardNavValue>[] {
   const items: PanelEntry<DashboardNavValue>[] = [
     { value: "donations", label: "Riwayat Donasi", icon: HandHeart },
+    { value: "saved", label: "Kampanye Tersimpan", icon: Bookmark },
     { value: "cards", label: "Thank You Card", icon: Gift },
+    { value: "notifications", label: "Notifikasi", icon: Bell },
     { value: "kyc", label: "Verifikasi Mahasiswa", icon: GraduationCap },
   ];
   if (canManageCampaigns(user)) {

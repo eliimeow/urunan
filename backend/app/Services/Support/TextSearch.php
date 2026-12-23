@@ -18,7 +18,11 @@ class TextSearch
     {
         $like = '%' . preg_replace('/[!%_]/', '!$0', mb_strtolower($search)) . '%';
         // Bukan backslash: SQLite tidak punya escape bawaan, dan PDO PostgreSQL salah membaca '\'
-        $match = fn (Builder $q, string $column) => $q->whereRaw("LOWER({$q->qualifyColumn($column)}) LIKE ? ESCAPE '!'", [$like]);
+        // Kata kuncinya selalu parameter; nama kolom tidak bisa, jadi dikutip agar tidak pernah terbaca sebagai SQL
+        $match = fn (Builder $q, string $column) => $q->whereRaw(
+            "LOWER({$q->getGrammar()->wrap($q->qualifyColumn($column))}) LIKE ? ESCAPE '!'",
+            [$like]
+        );
 
         return $query->where(function (Builder $q) use ($search, $columns, $idColumn, $match) {
             foreach ($columns as $column) {

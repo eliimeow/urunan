@@ -5,16 +5,17 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { getErrorMessage } from "@/lib/errors";
 import { loginHref } from "@/lib/login-redirect";
 import type { Campaign, CampaignEngagement, ReactionType } from "@/types";
-import { reactToCampaign, recordCampaignView } from "./api";
+import { reactToCampaign, recordCampaignView, saveCampaign } from "./api";
 
-/** Mencatat kunjungan serta mengatur suka, tidak suka, dan bagikan. */
-export function useCampaignEngagement(campaign: Campaign, initial: CampaignEngagement) {
+/** Mencatat kunjungan serta mengatur suka, tidak suka, simpan, dan bagikan. */
+export function useCampaignEngagement(campaign: Campaign, initial: CampaignEngagement, initialSaved: boolean) {
   const router = useRouter();
   const pathname = usePathname();
   const { user, loading } = useAuth();
   const [engagement, setEngagement] = useState(initial);
   const [views, setViews] = useState(campaign.views_count);
-  const [reacting, setReacting] = useState(false);
+  const [saved, setSaved] = useState(initialSaved);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     recordCampaignView(campaign.id)
@@ -24,26 +25,35 @@ export function useCampaignEngagement(campaign: Campaign, initial: CampaignEngag
       });
   }, [campaign.id]);
 
-  async function react(type: ReactionType) {
+  /** Tamu diarahkan masuk dulu, lalu kembali ke kampanye ini. */
+  async function sendAsUser(action: () => Promise<void>, fallbackError: string) {
     if (!user) {
       router.push(loginHref(pathname));
       return;
     }
 
-    setReacting(true);
+    setSending(true);
     try {
-      // Menekan reaksi yang sama membatalkannya
-      setEngagement(await reactToCampaign(campaign.id, engagement.my_reaction === type ? null : type));
+      await action();
     } catch (err) {
-      toast.add({
-        type: "error",
-        title: "Gagal",
-        description: getErrorMessage(err, "Gagal menyimpan reaksi."),
-      });
+      toast.add({ type: "error", title: "Gagal", description: getErrorMessage(err, fallbackError) });
     } finally {
-      setReacting(false);
+      setSending(false);
     }
   }
+
+  const react = (type: ReactionType) =>
+    sendAsUser(async () => {
+      // Menekan reaksi yang sama membatalkannya
+      setEngagement(await reactToCampaign(campaign.id, engagement.my_reaction === type ? null : type));
+    }, "Gagal menyimpan reaksi.");
+
+  const toggleSaved = () =>
+    sendAsUser(async () => {
+      const result = await saveCampaign(campaign.id, !saved);
+      setSaved(result.is_saved);
+      toast.add({ type: "success", title: result.is_saved ? "Tersimpan" : "Dihapus", description: result.message });
+    }, "Gagal menyimpan kampanye.");
 
   async function share() {
     const url = window.location.origin + pathname;
@@ -62,7 +72,7 @@ export function useCampaignEngagement(campaign: Campaign, initial: CampaignEngag
   }
 
   // Selama sesi dimuat, pengguna yang sudah masuk belum bisa dibedakan dari tamu
-  const canReact = !loading && !reacting;
+  const ready = !loading && !sending;
 
-  return { engagement, views, canReact, react, share };
+  return { engagement, views, saved, ready, react, toggleSaved, share };
 }

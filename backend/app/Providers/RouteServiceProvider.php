@@ -13,7 +13,7 @@ class RouteServiceProvider extends ServiceProvider
 {
     /** Parameter route yang berisi ID angka. */
     private const ID_PARAMETERS = [
-        'appeal', 'campaign', 'category', 'disbursement', 'document', 'donation',
+        'appeal', 'campaign', 'category', 'disbursement', 'document', 'donation', 'expense',
         'image', 'report', 'slide', 'studentProfile', 'update', 'user',
     ];
 

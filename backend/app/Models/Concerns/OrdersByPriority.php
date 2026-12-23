@@ -19,6 +19,9 @@ trait OrdersByPriority
         }
         $last = count($values);
 
+        // Nama kolom tidak bisa dikirim sebagai parameter, jadi dikutip agar tidak pernah terbaca sebagai SQL
+        $column = $query->getGrammar()->wrap($query->qualifyColumn($column));
+
         return $query->orderByRaw("CASE {$column}{$cases} ELSE {$last} END", $values);
     }
 }

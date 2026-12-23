@@ -8,12 +8,13 @@ use App\Models\Donation;
 use App\Models\MidtransNotification;
 use App\Services\Midtrans\MidtransClient;
 use App\Services\Midtrans\PaymentInstruction;
+use App\Services\Notification\NotificationService;
 use Illuminate\Support\Facades\DB;
 
 /** Menerapkan status pembayaran Midtrans ke donasi dan total kampanye. */
 class PaymentStatusService
 {
-    public function __construct(private MidtransClient $midtrans)
+    public function __construct(private MidtransClient $midtrans, private NotificationService $notifications)
     {
     }
 
@@ -84,7 +85,11 @@ class PaymentStatusService
                 'paid_at' => $newStatus === Donation::STATUS_PAID && !$locked->paid_at ? now() : $locked->paid_at,
             ]);
 
-            $this->applyToCampaign($locked->campaign_id, $countedBefore, $this->countedAmount($locked));
+            $countedAfter = $this->countedAmount($locked);
+            $this->applyToCampaign($locked->campaign_id, $countedBefore, $countedAfter);
+            if ($countedBefore === 0 && $countedAfter > 0) {
+                $this->notifications->donationReceived($locked);
+            }
 
             return $locked->fresh();
         });

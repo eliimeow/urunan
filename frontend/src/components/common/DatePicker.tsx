@@ -26,6 +26,8 @@ interface DatePickerProps {
   onChange: (value: string) => void;
   /** Tanggal paling awal yang boleh dipilih. */
   minDate?: Date;
+  /** Tanggal paling akhir yang boleh dipilih. */
+  maxDate?: Date;
   error?: string;
   placeholder?: string;
   wrapperClassName?: string;
@@ -35,7 +37,16 @@ interface DatePickerProps {
  * Date Picker dari neobrutalism-components: Popover + Calendar.
  * Pola yang sama dengan contoh resminya, ditambah label, batas tanggal, dan pesan error.
  */
-export function DatePicker({ label, value, onChange, minDate, error, placeholder = "Pilih tanggal", wrapperClassName }: DatePickerProps) {
+export function DatePicker({
+  label,
+  value,
+  onChange,
+  minDate,
+  maxDate,
+  error,
+  placeholder = "Pilih tanggal",
+  wrapperClassName,
+}: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const date = fromIsoDate(value);
 
@@ -62,7 +73,7 @@ export function DatePicker({ label, value, onChange, minDate, error, placeholder
             weekStartsOn={1}
             selected={date}
             defaultMonth={date ?? minDate}
-            disabled={minDate ? { before: minDate } : undefined}
+            disabled={[...(minDate ? [{ before: minDate }] : []), ...(maxDate ? [{ after: maxDate }] : [])]}
             onSelect={(selected) => {
               if (!selected) return;
               onChange(toIsoDate(selected));

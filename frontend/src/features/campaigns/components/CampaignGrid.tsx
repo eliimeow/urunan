@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { PagedList } from "@/components/common/PagedList";
 import { columnFrom } from "@/components/common/Reveal";
 import { CampaignGridSkeleton } from "@/components/common/skeletons";
@@ -10,9 +11,15 @@ interface CampaignGridProps {
   list: PagedListState<Campaign>;
   /** Diisi saat pencarian atau kategori sedang dipakai, untuk kembali ke semua kampanye. */
   onResetFilters?: () => void;
+  /** Keterangan saat daftarnya kosong tanpa filter. */
+  emptyText?: ReactNode;
 }
 
-export function CampaignGrid({ list, onResetFilters }: CampaignGridProps) {
+export function CampaignGrid({
+  list,
+  onResetFilters,
+  emptyText = "Belum ada kampanye yang sedang berjalan. Silakan kembali lagi nanti.",
+}: CampaignGridProps) {
   return (
     <PagedList
       list={list}
@@ -26,7 +33,7 @@ export function CampaignGrid({ list, onResetFilters }: CampaignGridProps) {
             </Button>
           </>
         ) : (
-          "Belum ada kampanye yang sedang berjalan. Silakan kembali lagi nanti."
+          emptyText
         )
       }
       skeleton={<CampaignGridSkeleton />}

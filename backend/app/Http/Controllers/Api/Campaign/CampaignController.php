@@ -8,6 +8,7 @@ use App\Models\Campaign;
 use App\Models\Donation;
 use App\Services\Campaign\CampaignEngagementService;
 use App\Services\Campaign\CampaignService;
+use App\Services\Campaign\SavedCampaignService;
 use App\Services\Donation\TierService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ class CampaignController extends Controller
         ));
     }
 
-    public function show(Request $request, string $slug): JsonResponse
+    public function show(Request $request, string $slug, SavedCampaignService $saves): JsonResponse
     {
         // Route ini publik, jadi pengguna dibaca dari token bila ada
         $viewer = $request->user('sanctum');
@@ -39,6 +40,7 @@ class CampaignController extends Controller
         return response()->json([
             'campaign' => $campaign,
             'engagement' => $this->engagement->summary($campaign, $viewer),
+            'is_saved' => $saves->isSaved($campaign, $viewer),
         ]);
     }
 

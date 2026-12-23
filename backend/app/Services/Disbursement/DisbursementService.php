@@ -7,6 +7,7 @@ use App\Models\Campaign;
 use App\Models\Disbursement;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Services\Notification\NotificationService;
 use App\Services\Support\AuditLogger;
 use App\Services\Support\CsvExporter;
 use App\Services\Support\FileStorage;
@@ -24,8 +25,12 @@ class DisbursementService
     public const MIN_AMOUNT = 10000;
     private const PER_PAGE = 20;
 
-    public function __construct(private FileStorage $files, private AuditLogger $audit, private CsvExporter $csv)
-    {
+    public function __construct(
+        private FileStorage $files,
+        private AuditLogger $audit,
+        private CsvExporter $csv,
+        private NotificationService $notifications,
+    ) {
     }
 
     public function ensureBankAccountIsComplete(StudentProfile $profile): void
@@ -245,6 +250,9 @@ class DisbursementService
                 ['status' => $oldStatus],
                 ['status' => $status, 'proof_path' => $proofPath]
             );
+            if ($oldStatus !== $status) {
+                $this->notifications->disbursementProcessed($locked);
+            }
 
             return $locked->fresh();
         });

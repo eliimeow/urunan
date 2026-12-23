@@ -120,6 +120,11 @@ class Campaign extends Model
         return $this->hasMany(Disbursement::class);
     }
 
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(CampaignExpense::class)->orderByDesc('spent_on')->orderByDesc('id');
+    }
+
     public function reports(): HasMany
     {
         return $this->hasMany(Report::class);

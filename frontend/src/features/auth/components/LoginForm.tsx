@@ -63,6 +63,8 @@ export function LoginForm() {
 
   const copy = COPY[mode];
   const shy = atPassword && !passwordVisible;
+  // Sudah masuk, tetapi halaman tujuannya masih dimuat
+  const redirecting = user !== null;
   const next = safeNext(searchParams.get("next"));
 
   // Berlaku juga bagi yang ternyata masih masuk, misalnya setelah server sempat tidak bisa dihubungi
@@ -186,8 +188,8 @@ export function LoginForm() {
                   />
                 </div>
 
-                <LoadingButton type="submit" loading={loading} className="w-full">
-                  {loading ? "Memproses..." : copy.submit}
+                <LoadingButton type="submit" loading={loading || redirecting} className="w-full">
+                  {redirecting ? "Membuka halaman..." : loading ? "Memproses..." : copy.submit}
                 </LoadingButton>
               </form>
 

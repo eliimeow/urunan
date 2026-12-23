@@ -15,6 +15,7 @@ import { PrivacySettingsPanel } from "@/features/auth/components/PrivacySettings
 import { useRequireAuth } from "@/features/auth/useRequireAuth";
 import { CampaignHistory } from "@/features/campaigns/components/CampaignHistory";
 import { MyCampaigns } from "@/features/campaigns/components/MyCampaigns";
+import { SavedCampaigns } from "@/features/campaigns/components/SavedCampaigns";
 import { canManageCampaigns, dashboardHref, dashboardItems, parseDashboardTab } from "@/features/dashboard/nav";
 import { useDashboardData } from "@/features/dashboard/useDashboardData";
 import { MyDisbursementHistory } from "@/features/disbursements/components/MyDisbursementHistory";
@@ -22,6 +23,7 @@ import { DonationHistory } from "@/features/donations/components/DonationHistory
 import { MyImpact } from "@/features/donations/components/MyImpact";
 import { MyTierBadge } from "@/features/donations/components/MyTierBadge";
 import { ThankYouCardCollection } from "@/features/donations/components/ThankYouCardCollection";
+import { NotificationList } from "@/features/notifications/components/NotificationList";
 import { StudentVerificationForm } from "@/features/students/components/StudentVerificationForm";
 import { ROLE_LABELS } from "@/lib/role";
 
@@ -82,6 +84,8 @@ function Dashboard() {
         <MyImpact name={user.name} />
         <DonationHistory />
       </div>
+      {tab === "saved" && <SavedCampaigns />}
+      {tab === "notifications" && <NotificationList />}
       {tab === "cards" && <ThankYouCardCollection />}
       <div hidden={tab !== "kyc"}>
         {failed ? null : loading ? (

@@ -1,5 +1,5 @@
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { currentPath, loginHref } from "@/lib/login-redirect";
 import { useAuth } from "./AuthProvider";
 
@@ -7,11 +7,15 @@ import { useAuth } from "./AuthProvider";
 export function useRequireAuth() {
   const router = useRouter();
   const auth = useAuth();
-  const { user, loading } = auth;
+  const { user, loading, loggedOut } = auth;
+  const hadUser = useRef(false);
 
   useEffect(() => {
-    if (!loading && !user) router.replace(loginHref(currentPath()));
-  }, [loading, user, router]);
+    if (user) hadUser.current = true;
+    // Keluar dari halaman ini: tombol Keluar sudah membawa ke beranda, jangan ditimpa halaman masuk
+    if (loading || user || (loggedOut && hadUser.current)) return;
+    router.replace(loginHref(currentPath()));
+  }, [loading, user, loggedOut, router]);
 
   return auth;
 }

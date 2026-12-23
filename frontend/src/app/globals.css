@@ -1645,6 +1645,31 @@
   }
 }
 
+/* Lonceng notifikasi berayun saat ada yang baru masuk; porosnya di gantungan. */
+@keyframes bell-ring {
+  0%,
+  to {
+    transform: rotate(0);
+  }
+  15%,
+  45% {
+    transform: rotate(18deg);
+  }
+  30%,
+  60% {
+    transform: rotate(-16deg);
+  }
+  78% {
+    transform: rotate(7deg);
+  }
+}
+@utility bell-ring {
+  transform-origin: 50% 0;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: bell-ring 900ms ease-in-out;
+  }
+}
+
 /* Tautan di dalam teks */
 @utility text-link {
   @apply font-heading underline decoration-2 underline-offset-4 hover:bg-main;

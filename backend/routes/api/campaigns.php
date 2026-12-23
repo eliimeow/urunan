@@ -8,9 +8,11 @@ use App\Http\Controllers\Api\Campaign\CampaignImageController;
 use App\Http\Controllers\Api\Campaign\CampaignUpdateController;
 use App\Http\Controllers\Api\Campaign\CategoryController;
 use App\Http\Controllers\Api\Campaign\FundraiserController;
+use App\Http\Controllers\Api\Campaign\FundUsageController;
 use App\Http\Controllers\Api\Campaign\HomeController;
 use App\Http\Controllers\Api\Campaign\MyCampaignController;
 use App\Http\Controllers\Api\Campaign\ReportController;
+use App\Http\Controllers\Api\Campaign\SavedCampaignController;
 use Illuminate\Support\Facades\Route;
 
 // Publik
@@ -19,14 +21,18 @@ Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/campaigns', [CampaignController::class, 'index']);
 Route::get('/campaigns/{slug}', [CampaignController::class, 'show']);
 Route::get('/campaigns/{campaign}/donations', [CampaignController::class, 'donations']);
+Route::get('/campaigns/{campaign}/funds', [FundUsageController::class, 'show']);
 Route::get('/fundraisers/{user}', [FundraiserController::class, 'show']);
 // Bisa ditulis tanpa login, jadi batasnya lebih ketat daripada membaca
 Route::post('/campaigns/{campaign}/view', [CampaignEngagementController::class, 'view'])->middleware('throttle:60,1,view');
 Route::post('/campaigns/{campaign}/report', [ReportController::class, 'store'])->middleware('throttle:10,1,report');
 
-// Suka / tidak suka wajib login; "role" tanpa parameter menolak akun nonaktif
-Route::middleware(['auth:sanctum', 'role'])
-    ->post('/campaigns/{campaign}/reaction', [CampaignEngagementController::class, 'react']);
+// Suka / tidak suka dan simpan wajib login; "role" tanpa parameter menolak akun nonaktif
+Route::middleware(['auth:sanctum', 'role'])->group(function () {
+    Route::post('/campaigns/{campaign}/reaction', [CampaignEngagementController::class, 'react']);
+    Route::put('/campaigns/{campaign}/save', [SavedCampaignController::class, 'update']);
+    Route::get('/my/saved-campaigns', [SavedCampaignController::class, 'index']);
+});
 
 // Mahasiswa (penggalang dana) & admin
 Route::middleware(['auth:sanctum', 'role:student,admin'])->group(function () {
@@ -45,6 +51,8 @@ Route::middleware(['auth:sanctum', 'role:student,admin'])->group(function () {
     Route::post('/campaigns/{campaign}/updates', [CampaignUpdateController::class, 'store']);
     Route::put('/campaigns/{campaign}/updates/{update}', [CampaignUpdateController::class, 'update']);
     Route::delete('/campaigns/{campaign}/updates/{update}', [CampaignUpdateController::class, 'destroy']);
+    Route::post('/campaigns/{campaign}/expenses', [FundUsageController::class, 'store']);
+    Route::delete('/campaigns/{campaign}/expenses/{expense}', [FundUsageController::class, 'destroy']);
     Route::post('/campaigns/{campaign}/appeal', [CampaignAppealController::class, 'store']);
     Route::delete('/campaigns/{campaign}/appeal', [CampaignAppealController::class, 'destroy']);
 });

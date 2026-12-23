@@ -10,6 +10,8 @@ interface AuthContextValue {
   user: User | null;
   token: string | null;
   loading: boolean;
+  /** Pengguna keluar sendiri, bukan karena sesinya habis. */
+  loggedOut: boolean;
   /** Melempar error bila data penggunanya gagal dimuat. */
   loginWithToken: (token: string) => Promise<void>;
   /** Memuat ulang data pengguna; data lama tetap dipakai bila gagal. */
@@ -25,6 +27,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loggedOut, setLoggedOut] = useState(false);
 
   const clearSession = useCallback(() => {
     setStoredToken(null);
@@ -37,6 +40,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       setUser(storedToken ? await authApi.getCurrentUser() : null);
       setToken(storedToken);
+      if (storedToken) setLoggedOut(false);
     } catch (error) {
       // Gangguan sesaat, misalnya server sedang dinyalakan ulang, tidak boleh mengeluarkan pengguna
       if (error instanceof ApiError && (error.status === 401 || error.status === 403)) clearSession();
@@ -69,12 +73,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore logout error
     } finally {
+      setLoggedOut(true);
       clearSession();
     }
   }, [token, clearSession]);
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, loginWithToken, refreshUser, updateUser: setUser, logout }}>
+    <AuthContext.Provider value={{ user, token, loading, loggedOut, loginWithToken, refreshUser, updateUser: setUser, logout }}>
       {children}
     </AuthContext.Provider>
   );

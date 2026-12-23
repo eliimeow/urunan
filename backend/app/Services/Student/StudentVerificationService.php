@@ -5,6 +5,7 @@ namespace App\Services\Student;
 use App\Exceptions\ApiException;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Services\Notification\NotificationService;
 use App\Services\Support\AuditLogger;
 use App\Services\Support\CsvExporter;
 use App\Services\Support\FileStorage;
@@ -26,8 +27,12 @@ class StudentVerificationService
 
     private const PER_PAGE = 20;
 
-    public function __construct(private FileStorage $files, private AuditLogger $audit, private CsvExporter $csv)
-    {
+    public function __construct(
+        private FileStorage $files,
+        private AuditLogger $audit,
+        private CsvExporter $csv,
+        private NotificationService $notifications,
+    ) {
     }
 
     /**
@@ -164,6 +169,9 @@ class StudentVerificationService
                 ['verification_status' => $oldStatus],
                 ['verification_status' => $newStatus, 'rejection_reason' => $profile->rejection_reason]
             );
+            if ($oldStatus !== $newStatus) {
+                $this->notifications->verificationReviewed($profile);
+            }
         });
 
         return $profile->fresh('user:id,name,email,role');

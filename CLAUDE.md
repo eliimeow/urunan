@@ -14,7 +14,7 @@ Platform crowdfunding mahasiswa. `backend/` Laravel 13 (REST API), `frontend/` N
 Gaya: neo-brutalism. Border hitam tebal, hard shadow, sudut kecil, warna datar. Filosofinya: *maximalist in expression, minimal in clutter*. Prioritas saat berbenturan: keterbacaan, lalu aksi utama, lalu informasi donasi, baru dekorasi.
 
 ### Token
-Semua token ada di `frontend/src/app/globals.css`. Jangan menulis hex, `bg-red-500`, atau `shadow-lg` di komponen. Pengecualiannya hanya dua: warna kulit dan rambut di `illustrations.tsx`, kursor di `public/images/cursors` (file SVG tidak bisa membaca token, jadi samakan manual bila warna tema berubah).
+Semua token ada di `frontend/src/app/globals.css`. Jangan menulis hex, `bg-red-500`, atau `shadow-lg` di komponen. Pengecualiannya hanya tiga: warna kulit dan rambut di `illustrations.tsx`, kursor di `public/images/cursors`, dan gambar pratinjau tautan di `ShareImage.tsx`. Dua yang terakhir tidak bisa membaca token, jadi samakan manual bila warna tema berubah.
 
 | Token | Dipakai untuk |
 | --- | --- |

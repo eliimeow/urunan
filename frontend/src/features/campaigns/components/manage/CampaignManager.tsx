@@ -18,9 +18,10 @@ import { CampaignOverview } from "./CampaignOverview";
 import { CampaignStatusNotice } from "./CampaignStatusNotice";
 import { DocumentList } from "./DocumentList";
 import { LockedNotice } from "./LockedNotice";
+import { ExpenseManager } from "./ExpenseManager";
 import { UpdateList } from "./UpdateList";
 
-type ManageTab = "overview" | "donors" | "content" | "disbursements" | "withdrawals";
+type ManageTab = "overview" | "donors" | "content" | "disbursements" | "expenses" | "withdrawals";
 
 interface CampaignManagerProps {
   campaign: ManagedCampaign;
@@ -28,7 +29,7 @@ interface CampaignManagerProps {
   onChanged: () => Promise<void>;
 }
 
-/** Dashboard satu kampanye: statistik, donatur, kelola isi (catatan, foto, bukti), pencairan, dan riwayat penarikan. */
+/** Dashboard satu kampanye: statistik, donatur, kelola isi (catatan, foto, bukti), pencairan, pemakaian dana, dan riwayat penarikan. */
 export function CampaignManager({ campaign, isOwner, onChanged }: CampaignManagerProps) {
   const [tab, setTab] = useState<ManageTab>("overview");
   const actionProps = { campaignId: campaign.id, run: runAction, onSuccess: onChanged };
@@ -40,6 +41,7 @@ export function CampaignManager({ campaign, isOwner, onChanged }: CampaignManage
     { value: "donors", label: "Donatur" },
     { value: "content", label: "Kelola", icon: suspended ? Lock : undefined },
     { value: "disbursements", label: "Pencairan" },
+    { value: "expenses", label: "Pemakaian Dana", icon: suspended ? Lock : undefined },
     { value: "withdrawals", label: `Riwayat Penarikan (${campaign.disbursements.length})` },
   ];
 
@@ -95,6 +97,9 @@ export function CampaignManager({ campaign, isOwner, onChanged }: CampaignManage
             </CardContent>
           </Card>
         </Reveal>
+      </div>
+      <div hidden={tab !== "expenses"}>
+        <ExpenseManager campaignId={campaign.id} locked={suspended} />
       </div>
       {tab === "withdrawals" && <CampaignDisbursementHistory disbursements={campaign.disbursements} />}
     </div>

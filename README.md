@@ -15,6 +15,11 @@ Monorepo platform crowdfunding mahasiswa (**Urunan**) dengan backend **PHP Larav
 - **Thank You Card**: kartu ucapan untuk setiap donasi lunas, tampil setelah pembayaran terkonfirmasi, di Riwayat Donasi, dan di `/dashboard?tab=cards`. Isinya dibaca langsung dari donasi (`ThankYouCardService`, tanpa tabel sendiri) dan hanya bisa dibuka donaturnya. Desainnya mengikuti ikon kategori kampanye (`features/donations/thank-you-card.ts`). Nama dan nominal bisa disembunyikan sebelum kartu disimpan sebagai PNG atau dibagikan.
 - **Dampak Kontribusiku** (di atas Riwayat Donasi): total donasi, kampanye unik yang dibantu, dan jumlah donasi dari `/api/my/donations/impact`. Hanya donasi lunas (`paid`) milik pengguna yang dihitung.
 - **Tier donatur**: 8 tingkat dari total donasi lunas. Nama dan nominal minimumnya hanya diatur di `backend/config/tiers.php`; `TierService` menghitungnya langsung dari tabel `donations`, jadi refund ikut menurunkan tier. Badge (`TierBadge`) tampil di leaderboard, profil, daftar donatur kampanye, dan Kelola Pengguna, tetapi tidak di marquee. Donasi yang namanya disembunyikan tidak menampilkan tier.
+- **Notifikasi**: lonceng di navbar dan `/dashboard?tab=notifications`. Pemilik kampanye diberi tahu soal donasi masuk, keputusan admin, dan pencairan; donatur serta penyimpan kampanye diberi tahu saat ada kabar baru. Pengirimnya `NotificationService`, dipanggil di dalam transaksi kejadiannya. Jumlah yang belum dibaca diperiksa tiap 30 detik selama tab dilihat.
+- **Kampanye Tersimpan** (`/dashboard?tab=saved`): tombol Simpan ada di halaman kampanye. Kampanye yang sedang disembunyikan tidak tampil di daftar.
+- **Transparansi dana** (tab Dana di halaman kampanye): dana terkumpul, sudah cair, dan dipakai untuk apa, tanpa rekening maupun catatan pencairan. Pemakaiannya dicatat pemilik di tab **Pemakaian Dana** halaman kelola, dengan foto nota opsional yang bisa dilihat publik, dan totalnya tidak bisa melebihi dana yang sudah cair (`FundUsageService`).
+- **Pratinjau tautan**: judul, foto, dan progres kampanye tampil saat tautannya dibagikan (`opengraph-image.tsx`), disimpan sekitar 1 menit. Foto WebP belum bisa digambar, jadi diganti persentasenya. Aplikasi seperti WhatsApp hanya bisa membacanya bila situsnya sudah online.
+- **Perayaan target**: lencana saat dana melewati 50% dan 100%, dengan konfeti sekali per tonggak di tiap browser.
 - **Pengaturan privasi** (`/dashboard?tab=privacy`): setiap pengguna bisa menyembunyikan badge tier, menyembunyikan diri dari leaderboard, atau menyamarkan namanya menjadi "Orang Baik" di semua donasinya (termasuk yang sudah lewat) dan di leaderboard. Admin tetap melihat nama aslinya.
 - **Pengaturan akun** (`/dashboard?tab=account`): reset password dengan memasukkan password saat ini; sesi di perangkat lain ikut dikeluarkan. Akun Google yang belum punya password (`users.has_password = false`) bisa langsung membuat password pertamanya.
 - **Aktivitas** (`/dashboard?tab=activity`): donasi, suka, tidak suka, kampanye yang dibuat, dan kabar yang ditulis pengguna dalam satu daftar, dengan tab per jenis, filter kategori kampanye, dan pencarian. Dibaca langsung dari tabel asalnya (`ActivityService`), jadi suka yang dibatalkan ikut hilang.
@@ -186,3 +191,8 @@ cd backend && php artisan test
 cd frontend && npx tsc --noEmit && npm run lint
 ```
 Test backend memakai SQLite in-memory (butuh ekstensi `pdo_sqlite`), sehingga database PostgreSQL tidak tersentuh.
+
+### Mencegah SQL injection
+- Input pengguna selalu dikirim sebagai parameter: lewat query builder, atau `?` beserta binding-nya di `whereRaw`, `selectRaw`, dan `orderByRaw`. Jangan menyambungnya ke teks SQL.
+- Nama kolom dan arah urutan tidak bisa menjadi parameter. Pilih dari daftar tetap di kode, bukan langsung dari request.
+- `SqlInjectionTest` menyerang semua endpoint baca dan gagal bila teks serangan masuk ke perintah SQL. Bila menambah filter baru, tambahkan namanya di `PARAMETERS`.

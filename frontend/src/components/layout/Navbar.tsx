@@ -11,8 +11,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
+import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { ROLE_LABELS } from "@/lib/role";
+import { cn } from "@/lib/utils";
 
 export function Navbar() {
   const { user, loading, logout } = useAuth();
@@ -39,7 +41,8 @@ export function Navbar() {
             <span className="flex size-10 items-center justify-center rounded-base border-2 border-border bg-main text-lg font-heading">
               U
             </span>
-            <span className="text-xl font-heading tracking-tight">Urunan</span>
+            {/* Setelah masuk, tombolnya lebih banyak; di ponsel sempit cukup logonya supaya navbar tidak melebihi layar */}
+            <span className={cn("text-xl font-heading tracking-tight", user && "max-[419px]:sr-only")}>Urunan</span>
             <Badge className="hidden bg-warning lg:inline-flex">Mahasiswa</Badge>
           </Link>
 
@@ -52,6 +55,7 @@ export function Navbar() {
             <Spinner className="size-6" aria-label="Memuat akun" />
           ) : user ? (
             <>
+              <NotificationBell />
               <Link href="/profile" aria-label={`Profil ${user.name}`} className="flex items-center gap-2 text-sm">
                 <UserAvatar name={user.name} src={user.avatar} size="sm" />
                 <span className="hidden max-w-30 truncate font-heading lg:inline">{user.name}</span>

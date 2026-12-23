@@ -6,6 +6,12 @@ export function fundingPercent(campaign: Pick<Campaign, "collected_amount" | "ta
   return Math.round((campaign.collected_amount / Math.max(1, campaign.target_amount)) * 100);
 }
 
+/** Tonggak target yang sudah dilewati. Dihitung dari nominalnya, karena persen yang dibulatkan bisa 100 sebelum waktunya. */
+export function fundingMilestone(campaign: Pick<Campaign, "collected_amount" | "target_amount">): 50 | 100 | null {
+  if (campaign.collected_amount >= campaign.target_amount) return 100;
+  return campaign.collected_amount * 2 >= campaign.target_amount ? 50 : null;
+}
+
 /** Profil publik penggalang dana baru ada setelah kampanyenya lolos peninjauan. */
 export function isPublished(campaign: Pick<Campaign, "status">): boolean {
   return !["draft", "pending_review", "rejected", "suspended"].includes(campaign.status);

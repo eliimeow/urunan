@@ -13,6 +13,7 @@ require __DIR__ . '/api/files.php';
 require __DIR__ . '/api/campaigns.php';
 require __DIR__ . '/api/donations.php';
 require __DIR__ . '/api/activity.php';
+require __DIR__ . '/api/notifications.php';
 require __DIR__ . '/api/students.php';
 require __DIR__ . '/api/admin.php';
 require __DIR__ . '/api/web-config.php';
